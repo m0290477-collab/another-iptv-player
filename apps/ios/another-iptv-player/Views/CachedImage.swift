@@ -42,7 +42,21 @@ enum IPTVRemoteImagePipeline {
         // negatively cached, so a slow-but-alive host still gets its
         // poster on the next appearance/retry. The 20s resource
         // timeout (whole-transfer bound) is unchanged.
-        urlConf.timeoutIntervalForRequest = 5
+        // Build 105 (owner's slow-connection report): the balance
+        // shifts back to 10 s. Build 98's F2 note already documents
+        // the 5 s timeout firing on HEALTHY URLs under queue
+        // pressure, and on the owner's weak/LTE connection a slow
+        // first byte past 5 s is routine — posters timed out,
+        // entered the retry/memo path and read as "posters don't
+        // open" even though the panel was alive. The hostage cost
+        // round 20 feared is now bounded by mechanisms that did
+        // not exist then: 12 connections/host, demote-on-disappear
+        // for shelf/grid loads, keyed prefetch retraction, and the
+        // failure memo keeping genuinely dead URLs off the wire.
+        // The 20 s resource timeout still bounds the whole
+        // transfer, so a dead host cannot hold a connection
+        // indefinitely.
+        urlConf.timeoutIntervalForRequest = 10
         urlConf.timeoutIntervalForResource = 20
         urlConf.waitsForConnectivity = false
         let loader = DataLoader(configuration: urlConf)
@@ -64,7 +78,8 @@ enum IPTVRemoteImagePipeline {
         // ≈ 2.4 MB and a typical phone grid poster (300×450 px)
         // ≈ 0.5 MB — so the 150 MB cost limit holds roughly ten
         // worst-case heroes or hundreds of scroll-cell posters,
-        // and the 4-wide decode queue bounds transient full-size
+        // and the decode queue (4-wide then; 6-wide since
+        // build 105) bounds transient full-size
         // decodes of "original" sources to a handful at a time
         // (heroes are not scroll cells; they never decode in a
         // fast-scroll storm). `.storeAll` disk behaviour is
@@ -113,7 +128,16 @@ enum IPTVRemoteImagePipeline {
             // overtake render work; it only removes the artificial
             // serialization.
             $0.dataLoadingQueue.maxConcurrentOperationCount = 12
-            $0.imageDecodingQueue.maxConcurrentOperationCount = 4
+            // Build 105: decode width 4 → 6. The queues stay
+            // priority-aware (render work preempts prefetch), and
+            // every decode is of a size-capped bitmap (see
+            // `downsamplePixelSize` — grid ≤ 768 px), so two extra
+            // concurrent decodes cost a few MB of transient bitmap
+            // memory while a Movies/Series grid burst fills
+            // noticeably faster on the 6-core phones this app
+            // targets. Processing/decompressing stay at 4 — the
+            // resize stage was never the documented pinch.
+            $0.imageDecodingQueue.maxConcurrentOperationCount = 6
             $0.imageProcessingQueue.maxConcurrentOperationCount = 4
             $0.imageDecompressingQueue.maxConcurrentOperationCount = 4
             // Build 89 (item 8): the default data-cache policy

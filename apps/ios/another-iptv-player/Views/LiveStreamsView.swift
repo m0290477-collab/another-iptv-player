@@ -125,9 +125,6 @@ struct LiveStreamsView: View {
     // recompute token), and the grid reads `gridItems` directly.
     // Build 61 (B8, Z6): recompute when the empty-category toggle flips.
     @AppStorage(EmptyCategoryVisibility.defaultsKey) private var showEmptyCategories = false
-    // === B5 (build 61) Item 11: Multiview entry state — wave-2 (B8) preserve ===
-    @State private var showMultiview = false
-    // === End B5 Item 11 state ===
     // B3 (Round 14): Live tab Favorites filter chip — when on, the
     // shelves/queue below contain favorite channels only (real
     // DBFavorite rows via FavoriteLiveRequest).
@@ -456,7 +453,7 @@ struct LiveStreamsView: View {
         // tab — the owner's order is that the whole top block
         // (title, toolbar pill, search, chips) scrolls WITH the
         // content instead of staying pinned. The bar's actions
-        // (Favorites star, Multiview, grid/list toggle, category
+        // (Favorites star, grid/list toggle, category
         // jump, and the grid's sort/filter) live in the in-scroll
         // header pill now (`liveTabHeaderRow`), rendered as the
         // first element of each mode's scroll flow; the scroll
@@ -478,10 +475,6 @@ struct LiveStreamsView: View {
         // in on this tab (the pill's instance is the single
         // entry), while on All Channels the same toolbar item
         // still renders in that page's own bar, as before.
-        // === B5 (build 61) Item 11: Multiview entry — wave-2 (B8):
-        // the entry moved into the header pill (same action, same
-        // disabled state, same accessibility label) — see
-        // `liveTabHeaderRow`. ===
         // Round 8 (D-2): still NO second AllLiveView entry — the
         // Trending shelf's "See all" stays the ONE path.
         .sheet(isPresented: $showingCategoryPicker) {
@@ -555,11 +548,6 @@ struct LiveStreamsView: View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
         }
-        // === B5 (build 61) Item 11: Multiview sheet — wave-2 (B8) preserve ===
-        .fullScreenCover(isPresented: $showMultiview) {
-            MultiviewView(playlist: playlist)
-        }
-        // === End B5 Item 11 sheet ===
         .cinematicBackground()
     }
 
@@ -637,7 +625,7 @@ struct LiveStreamsView: View {
     /// hidden on this tab — see the body note). The pill carries
     /// the exact actions the nav toolbar carried: the Favorites
     /// star (the same `FavoritesView` destination the dashboard
-    /// chrome linked to), Multiview, the grid/list view toggle
+    /// chrome linked to), the grid/list view toggle
     /// and the category jump; the grid header additionally
     /// carries the grid's sort/filter entry. One pill, one place
     /// — no action exists twice on this tab.
@@ -670,19 +658,6 @@ struct LiveStreamsView: View {
                 }
                 .buttonStyle(PressOpacityButtonStyle())
                 .accessibilityLabel(L("favorites.title"))
-
-                // === B5 (build 61) Item 11: Multiview entry ===
-                Button {
-                    showMultiview = true
-                } label: {
-                    Image(systemName: "rectangle.split.2x1")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 40, height: 40)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressOpacityButtonStyle())
-                .disabled(contentStore.liveCategories.isEmpty)
-                .accessibilityLabel(L("multiview.title"))
 
                 // Build 61 (B8, Z13): grid/list view toggle — one
                 // tap switches the main browsing surface; the

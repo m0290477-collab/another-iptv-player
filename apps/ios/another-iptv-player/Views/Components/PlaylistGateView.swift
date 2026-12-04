@@ -103,6 +103,16 @@ struct PlaylistGateView: View {
     @State private var m3uUserAgent = ""
     @State private var m3uHeadersText = ""
 
+    // Build 105 (owner order — gate simplification): the gate's
+    // default surface shows ONLY the essential fields (Xtream:
+    // name / server / username / password; M3U: name / URL).
+    // Everything else — the adult-filter toggle, the local-file
+    // picker (M3U) and the connection extras — lives in the
+    // collapsed-by-default Advanced section built by
+    // `advancedSection` below. HIDDEN, never removed: every
+    // binding, action and save path is the existing one.
+    @State private var showAdvancedOptions = false
+
     // Build 61 (B10, L1/L2/L3): staged add progress + summary.
     @State private var addStages: [PlaylistValidationService.Stage: PlaylistValidationService.StageState] = [:]
     @State private var addSummary: PlaylistValidationService.AddSummary?
@@ -1151,6 +1161,42 @@ struct PlaylistGateView: View {
         }
     }
 
+    /// Build 105 (gate simplification): the Advanced disclosure —
+    /// a quiet header row (label + chevron) in the card's own row
+    /// style; expanded, it reveals the caller's rows under a
+    /// hairline. Collapsed by default (`showAdvancedOptions`), so
+    /// the gate opens on the essential fields only. The rows
+    /// inside keep their existing bindings and behaviour — this
+    /// container only governs their visibility.
+    private func advancedSection<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            Button {
+                showAdvancedOptions.toggle()
+            } label: {
+                HStack(spacing: 12) {
+                    Text(L("settings.group.advanced"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Image(systemName: showAdvancedOptions ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("settings.group.advanced"))
+
+            if showAdvancedOptions {
+                gateHairline
+                content()
+            }
+        }
+        .animation(Motion.animate(.easeInOut(duration: 0.25)), value: showAdvancedOptions)
+    }
+
     /// Trims an optional field to nil-when-empty for the model.
     private func optionalField(_ text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1421,11 +1467,19 @@ struct PlaylistGateView: View {
 
             gateHairline
 
-            filterRow(isOn: $filterAdultContent)
+            // Build 105 (gate simplification): the adult-filter
+            // toggle and the connection extras move under the
+            // Advanced disclosure — same bindings, hidden by
+            // default (see `advancedSection`).
+            advancedSection {
+                VStack(spacing: 0) {
+                    filterRow(isOn: $filterAdultContent)
 
-            gateHairline
+                    gateHairline
 
-            connectionFields(backup: $xtreamBackupURL, userAgent: $xtreamUserAgent, headers: $xtreamHeadersText)
+                    connectionFields(backup: $xtreamBackupURL, userAgent: $xtreamUserAgent, headers: $xtreamHeadersText)
+                }
+            }
         }
     }
 
@@ -1476,68 +1530,78 @@ struct PlaylistGateView: View {
 
             gateHairline
 
-            HStack {
-                Button {
-                    focusedField = nil
-                    showFileImporter = true
-                } label: {
-                    Label(hasLocalFile ? L("add_m3u.pick_another_file") : L("add_m3u.pick_file"),
-                          systemImage: "doc.badge.plus")
-                        .font(.subheadline.weight(.semibold))
+            // Build 105 (gate simplification): everything past
+            // the URL — the local-file picker, the adult-filter
+            // toggle, the connection extras and the helper line —
+            // moves under the Advanced disclosure, hidden by
+            // default (see `advancedSection`). All rows keep
+            // their existing bindings and actions.
+            advancedSection {
+                VStack(spacing: 0) {
+                    HStack {
+                        Button {
+                            focusedField = nil
+                            showFileImporter = true
+                        } label: {
+                            Label(hasLocalFile ? L("add_m3u.pick_another_file") : L("add_m3u.pick_file"),
+                                  systemImage: "doc.badge.plus")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(AppTheme.accent)
+                        }
+                        .buttonStyle(.plain)
+
+                        Spacer()
+
+                        if let local = localFileName {
+                            Text(local)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 11)
+
+                    if hasLocalFile {
+                        gateHairline
+
+                        Button(role: .destructive) {
+                            localFileName = nil
+                            localContent = nil
+                        } label: {
+                            Label(L("add_m3u.remove_file"), systemImage: "xmark.circle")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .buttonStyle(.plain)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                    }
+
+                    gateHairline
+
+                    // Round 14 (B13): adult-filter toggle — parity with
+                    // the Xtream form.
+                    filterRow(isOn: $m3uFilterAdultContent)
+
+                    gateHairline
+
+                    connectionFields(backup: $m3uBackupURL, userAgent: $m3uUserAgent, headers: $m3uHeadersText)
+
+                    gateHairline
+
+                    // Design-4: the helper line under the M3U fields is
+                    // small accent text (the mockup's "Load your .m3u or
+                    // .m3u8 playlist").
+                    Text(L("add_m3u.section.source_footer"))
+                        .font(.caption.weight(.medium))
                         .foregroundColor(AppTheme.accent)
-                }
-                .buttonStyle(.plain)
-
-                Spacer()
-
-                if let local = localFileName {
-                    Text(local)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-
-            if hasLocalFile {
-                gateHairline
-
-                Button(role: .destructive) {
-                    localFileName = nil
-                    localContent = nil
-                } label: {
-                    Label(L("add_m3u.remove_file"), systemImage: "xmark.circle")
-                        .font(.subheadline.weight(.semibold))
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 11)
-            }
-
-            gateHairline
-
-            // Round 14 (B13): adult-filter toggle — parity with
-            // the Xtream form.
-            filterRow(isOn: $m3uFilterAdultContent)
-
-            gateHairline
-
-            connectionFields(backup: $m3uBackupURL, userAgent: $m3uUserAgent, headers: $m3uHeadersText)
-
-            gateHairline
-
-            // Design-4: the helper line under the M3U fields is
-            // small accent text (the mockup's "Load your .m3u or
-            // .m3u8 playlist").
-            Text(L("add_m3u.section.source_footer"))
-                .font(.caption.weight(.medium))
-                .foregroundColor(AppTheme.accent)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 11)
         }
         // Build 87 (per-surface motion): the file rows
         // appear/disappear on the standard token when a local
@@ -1549,10 +1613,12 @@ struct PlaylistGateView: View {
         Button(action: action) {
             // Design-4 primary button: big solid accent fill, BLACK
             // bold text (the mockup's Load Playlist / Connect).
-            // Build 88 (gate max): the approved gate mockup's
-            // shine sweep across the entry pill — a soft light
-            // band crossing every few seconds (GateShineBand,
-            // effects-gated, clipped to the pill's corners).
+            // Build 105 (owner order — lightness): build 88's
+            // shine sweep (GateShineBand, a repeatForever light
+            // band across this pill) is REMOVED — a continuous
+            // decorative animation on the app's entry screen is
+            // exactly the dead weight the owner ordered out. The
+            // pill is a plain solid fill now.
             Text(title)
                 .font(.headline.weight(.black))
                 .tracking(0.2)
@@ -1561,7 +1627,6 @@ struct PlaylistGateView: View {
                 .padding(.vertical, 16)
                 .background(AppTheme.accent)
                 .cornerRadius(AppTheme.cornerRadius)
-                .overlay { GateShineBand() }
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
                 .shadow(color: enabled ? SignatureGlow.color : Color.clear, radius: SignatureGlow.radius, y: SignatureGlow.y)
         }
@@ -2484,31 +2549,9 @@ private struct CheckDrawView: View {
 /// between sweeps). Renders NOTHING when the effects
 /// gate is closed (Reduce Motion / Q21 / motion off) —
 /// the pill is then a plain pill. Never hit-tested.
-private struct GateShineBand: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var sweep = false
-
-    var body: some View {
-        if EffectsGate.allowsHeavyEffects(reduceMotion: reduceMotion) {
-            GeometryReader { proxy in
-                LinearGradient(
-                    colors: [.clear, Color.white.opacity(0.30), .clear],
-                    startPoint: .leading, endPoint: .trailing
-                )
-                .frame(width: proxy.size.width * 0.45, height: proxy.size.height * 2.4)
-                .rotationEffect(.degrees(16))
-                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-                .offset(x: sweep ? proxy.size.width * 0.95 : -proxy.size.width * 0.95)
-            }
-            .allowsHitTesting(false)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 4.4).repeatForever(autoreverses: false)) {
-                    sweep = true
-                }
-            }
-        }
-    }
-}
+// Build 105: GateShineBand (build 88's repeatForever shine
+// sweep over the submit pill) was removed with its only use —
+// see the note in `submitButton`.
 
 /// An indeterminate activity bar for the timeline's current
 /// step: a short accent segment sliding across a quiet
