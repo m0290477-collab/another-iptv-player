@@ -10,12 +10,12 @@ struct MovieDetailView: View {
     /// Oynatıcıda önceki/sonraki film için kuyruk. Boşsa tek film olarak açılır.
     var queue: [DBVODStream] = []
 
-    @Environment(\.posterMetrics) private var posterMetrics
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var enlargedImage: IdentifiableURL?
     @State private var showNavTitle: Bool = false
     @State private var pendingMovieDetail: DBVODStream?
+    @State private var plotExpanded = false
     @EnvironmentObject private var playerOverlay: PlayerOverlayController
     @ObservedObject private var contentStore = PlaylistContentStore.shared
     @Query<VODByIDRequest> private var movieRecord: DBVODStream?
@@ -57,19 +57,38 @@ struct MovieDetailView: View {
         return URL(string: "https://www.youtube.com/watch?v=\(raw)")
     }
 
-    private var heroConfig: DetailHeroConfig {
-        DetailHeroConfig(
-            title: currentMovie.name,
-            backdropURL: currentMovie.backdropPath.flatMap { URL(string: $0) },
-            posterURL: currentMovie.streamIcon.flatMap { URL(string: $0) },
-            year: DetailFormatting.year(from: currentMovie.releaseDate),
-            runtime: currentMovie.duration?.trimmingCharacters(in: .whitespaces),
-            rating10: currentMovie.rating5Based.map { $0 * 2 },
-            ratingText: currentMovie.rating,
-            posterIconName: "film",
-            backdropIconName: "film",
-            microLabel: L("stream.vod")
-        )
+    private var backdropURL: URL? {
+        currentMovie.backdropPath.flatMap { URL(string: $0) } ?? posterURL
+    }
+
+    private var posterURL: URL? {
+        currentMovie.streamIcon.flatMap { URL(string: $0) }
+    }
+
+    /// Meta line under the title: year \u{00B7} duration \u{00B7} rating (real fields only).
+    private var heroMetaLine: String {
+        var parts: [String] = []
+        if let year = DetailFormatting.year(from: currentMovie.releaseDate), !year.isEmpty {
+            parts.append(year)
+        }
+        if let runtime = currentMovie.duration?.trimmingCharacters(in: .whitespaces), !runtime.isEmpty {
+            parts.append(runtime)
+        }
+        if let rating10 = currentMovie.rating5Based.map({ $0 * 2 }), rating10 > 0 {
+            parts.append("\u{2605} " + String(format: "%.1f", rating10))
+        } else if let rating = currentMovie.rating?.trimmingCharacters(in: .whitespaces), !rating.isEmpty {
+            parts.append("\u{2605} " + rating)
+        }
+        return parts.joined(separator: " \u{00B7} ")
+    }
+
+    private var genreLine: String {
+        DetailFormatting.genreList(currentMovie.genre).joined(separator: " \u{00B7} ")
+    }
+
+    private var qualityText: String? {
+        guard let ext = currentMovie.containerExtension?.trimmingCharacters(in: .whitespacesAndNewlines), !ext.isEmpty else { return nil }
+        return ext.uppercased()
     }
 
     /// Same-category titles for the "More Like This" row (mockup 06).
@@ -96,7 +115,7 @@ struct MovieDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: toggleFavorite) {
                     Image(systemName: isFavorite ? "heart.fill" : "heart")
-                        .foregroundColor(isFavorite ? Noir.liveRed : .primary)
+                        .foregroundColor(isFavorite ? Ondo.liveRed : .primary)
                 }
             }
         }
@@ -132,77 +151,68 @@ struct MovieDetailView: View {
 
     private var contentScroll: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                DetailHero(config: heroConfig, heroHeight: 430) { url in
-                    enlargedImage = IdentifiableURL(url: url)
-                }
+            VStack(alignment: .leading, spacing: 24) {
+                heroHeader
 
-                GenreChipRow(genres: DetailFormatting.genreList(currentMovie.genre))
+                VStack(alignment: .leading, spacing: 22) {
+                    OndoPlayButton(
+                        title: resumeMs != nil ? L("detail.resume") : L("detail.watch_now"),
+                        icon: "play.fill"
+                    ) {
+                        presentMoviePlayer(resume: true)
+                    }
 
-                DetailActionBar(
-                    primaryTitle: resumeMs != nil ? L("detail.resume") : L("detail.watch_now"),
-                    primarySubtitle: resumeMs.map { DetailFormatting.formatMs($0) },
-                    primaryIcon: resumeMs != nil ? "play.circle.fill" : "play.fill",
-                    progress: resumeProgress,
-                    onPrimary: { presentMoviePlayer(resume: true) },
-                    restartTitle: resumeMs != nil ? L("detail.restart") : nil,
-                    onRestart: resumeMs != nil ? { presentMoviePlayer(resume: false) } : nil,
-                    trailerURL: trailerURL
-                )
+                    if let resumeProgress {
+                        VStack(alignment: .leading, spacing: 6) {
+                            OndoProgressBar(fraction: resumeProgress)
+                            if let resumeMs {
+                                Text(DetailFormatting.formatMs(resumeMs))
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(Ondo.textSecondary)
+                            }
+                        }
+                    }
 
-                if let remoteURL = PlaybackURLBuilder(playlist: playlist).movieURL(
-                    streamId: currentMovie.streamId,
-                    containerExtension: currentMovie.containerExtension
-                ) {
-                    DownloadButton(
-                        id: DownloadManager.idFor(vod: playlist.id, streamId: currentMovie.streamId),
-                        playlistId: playlist.id,
-                        streamId: String(currentMovie.streamId),
-                        type: "vod",
-                        title: currentMovie.name,
-                        secondaryTitle: currentMovie.genre,
-                        imageURL: currentMovie.streamIcon,
-                        remoteURL: remoteURL,
+                    actionsRow
+
+                    if let remoteURL = PlaybackURLBuilder(playlist: playlist).movieURL(
+                        streamId: currentMovie.streamId,
                         containerExtension: currentMovie.containerExtension
-                    )
-                    .padding(.horizontal, 16)
-                    // Fragman satırıyla aynı sıkı aralık; VStack spacing 20'yi -10 ile nötrleyip
-                    // DetailActionBar içindeki 10pt ritme hizalar.
-                    .padding(.top, -10)
-                }
+                    ) {
+                        DownloadButton(
+                            id: DownloadManager.idFor(vod: playlist.id, streamId: currentMovie.streamId),
+                            playlistId: playlist.id,
+                            streamId: String(currentMovie.streamId),
+                            type: "vod",
+                            title: currentMovie.name,
+                            secondaryTitle: currentMovie.genre,
+                            imageURL: currentMovie.streamIcon,
+                            remoteURL: remoteURL,
+                            containerExtension: currentMovie.containerExtension
+                        )
+                    }
 
-                if let plot = currentMovie.plot?.trimmingCharacters(in: .whitespacesAndNewlines), !plot.isEmpty {
-                    DetailPlotBlock(plot: plot)
-                        .padding(.top, 4)
-                }
+                    if let plot = currentMovie.plot?.trimmingCharacters(in: .whitespacesAndNewlines), !plot.isEmpty {
+                        plotBlock(plot)
+                    }
 
-                if let director = currentMovie.director?.trimmingCharacters(in: .whitespacesAndNewlines), !director.isEmpty {
-                    DetailInfoTextBlock(label: L("movie.director"), value: director)
+                    metaRows
                 }
-
-                if let cast = currentMovie.cast?.trimmingCharacters(in: .whitespacesAndNewlines), !cast.isEmpty {
-                    DetailInfoTextBlock(label: L("movie.cast"), value: cast, lineLimit: 3)
-                }
-
-                if let ext = currentMovie.containerExtension?.trimmingCharacters(in: .whitespacesAndNewlines), !ext.isEmpty {
-                    DetailInfoTextBlock(label: L("noir.quality"), value: ext.uppercased())
-                }
+                .padding(.horizontal, 20)
 
                 if !moreLikeThis.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        NoirMicroLabel(text: L("noir.more_like_this"))
-                            .padding(.horizontal, 16)
+                        OndoSectionHeader(title: L("noir.more_like_this"))
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 2.5) {
+                            HStack(alignment: .top, spacing: 12) {
                                 ForEach(moreLikeThis) { item in
                                     Button {
                                         pendingMovieDetail = item
                                     } label: {
-                                        NoirPosterCell(
+                                        OndoPosterCell(
                                             imageURL: item.streamIcon.flatMap { URL(string: $0) },
                                             title: item.name,
-                                            year: DetailFormatting.year(from: item.releaseDate),
-                                            ratingText: item.rating,
+                                            subtitle: DetailFormatting.year(from: item.releaseDate),
                                             iconName: "film"
                                         )
                                         .frame(width: 104)
@@ -210,15 +220,14 @@ struct MovieDetailView: View {
                                     .buttonStyle(.plain)
                                 }
                             }
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, 20)
                         }
                     }
-                    .padding(.top, 6)
                 }
             }
-            .padding(.bottom, Noir.dockClearance)
+            .padding(.bottom, 32)
         }
-        .background(Noir.bg.ignoresSafeArea())
+        .background(Ondo.bg.ignoresSafeArea())
         .scrollIndicators(.hidden)
         .onScrollGeometryChange(for: Bool.self) { geo in
             geo.contentOffset.y > 240
@@ -228,6 +237,198 @@ struct MovieDetailView: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+    }
+
+    // MARK: - Ondo hero (backdrop + overlapping poster card)
+
+    private var heroHeader: some View {
+        ZStack(alignment: .bottomLeading) {
+            backdropLayer
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .clear, location: 0.45),
+                    .init(color: Ondo.bg.opacity(0.82), location: 0.82),
+                    .init(color: Ondo.bg, location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            HStack(alignment: .bottom, spacing: 16) {
+                Button {
+                    if let posterURL { enlargedImage = IdentifiableURL(url: posterURL) }
+                } label: {
+                    CachedImage(
+                        url: posterURL,
+                        width: 104,
+                        height: 156,
+                        cornerRadius: Ondo.posterRadius,
+                        contentMode: .fill,
+                        iconName: "film",
+                        loadProfile: .high
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(posterURL == nil)
+
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(currentMovie.name)
+                        .font(.system(size: 25, weight: .bold, design: .rounded))
+                        .foregroundStyle(Ondo.textPrimary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !heroMetaLine.isEmpty {
+                        Text(heroMetaLine)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Ondo.textSecondary)
+                            .lineLimit(2)
+                    }
+                    if !genreLine.isEmpty {
+                        Text(genreLine)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Ondo.textSecondary)
+                            .lineLimit(1)
+                    }
+                    if let qualityText {
+                        HStack(spacing: 6) {
+                            OndoMetaChip(text: qualityText)
+                        }
+                        .padding(.top, 2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 18)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 400)
+    }
+
+    @ViewBuilder
+    private var backdropLayer: some View {
+        if let backdropURL {
+            GeometryReader { proxy in
+                CachedImage(
+                    url: backdropURL,
+                    width: proxy.size.width,
+                    height: 400,
+                    cornerRadius: 0,
+                    contentMode: .fill,
+                    iconName: "film",
+                    loadProfile: .high
+                )
+                .frame(width: proxy.size.width, height: 400)
+                .blur(radius: currentMovie.backdropPath == nil ? 24 : 0)
+                .opacity(currentMovie.backdropPath == nil ? 0.55 : 1)
+            }
+            .frame(height: 400)
+        } else {
+            Ondo.surface.frame(height: 400)
+        }
+    }
+
+    // MARK: - Circle actions (only actions this screen already has)
+
+    private var actionsRow: some View {
+        HStack(alignment: .top, spacing: 26) {
+            OndoCircleAction(
+                icon: isFavorite ? "heart.fill" : "heart",
+                label: L("noir.my_list"),
+                isActive: isFavorite,
+                action: toggleFavorite
+            )
+            if resumeMs != nil {
+                OndoCircleAction(
+                    icon: "arrow.counterclockwise",
+                    label: L("detail.restart")
+                ) {
+                    presentMoviePlayer(resume: false)
+                }
+            }
+            if let trailerURL {
+                Link(destination: trailerURL) {
+                    VStack(spacing: 7) {
+                        Image(systemName: "play.rectangle.on.rectangle")
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 54, height: 54)
+                            .background(Ondo.surface, in: Circle())
+                        Text(L("movie.trailer"))
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Ondo.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: - Overview
+
+    private func plotBlock(_ plot: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("movie.plot"))
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .foregroundStyle(Ondo.textPrimary)
+            Text(plot)
+                .font(.system(size: 15))
+                .foregroundStyle(Ondo.textSecondary)
+                .lineLimit(plotExpanded ? nil : 5)
+                .fixedSize(horizontal: false, vertical: true)
+            if plot.count > 240 {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { plotExpanded.toggle() }
+                } label: {
+                    Text(plotExpanded ? L("detail.show_less") : L("detail.show_more"))
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(Ondo.accentStart)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - Metadata rows (gray label / white value, real fields only)
+
+    @ViewBuilder
+    private var metaRows: some View {
+        let director = currentMovie.director?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cast = currentMovie.cast?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let genre = currentMovie.genre?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let release = currentMovie.releaseDate?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let duration = currentMovie.duration?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rating = currentMovie.rating?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if (director?.isEmpty == false) || (cast?.isEmpty == false) || (genre?.isEmpty == false)
+            || (release?.isEmpty == false) || (duration?.isEmpty == false) || (rating?.isEmpty == false)
+            || qualityText != nil {
+            VStack(alignment: .leading, spacing: 13) {
+                if let director, !director.isEmpty {
+                    OndoMetaRow(label: L("movie.director"), value: director)
+                }
+                if let cast, !cast.isEmpty {
+                    OndoMetaRow(label: L("movie.cast"), value: cast)
+                }
+                if let genre, !genre.isEmpty {
+                    OndoMetaRow(label: L("movie.genre"), value: genre)
+                }
+                if let release, !release.isEmpty {
+                    OndoMetaRow(label: L("movie.release_date"), value: release)
+                }
+                if let duration, !duration.isEmpty {
+                    OndoMetaRow(label: L("movie.duration"), value: duration)
+                }
+                if let rating, !rating.isEmpty {
+                    OndoMetaRow(label: L("movie.rating"), value: rating)
+                }
+                if let qualityText {
+                    OndoMetaRow(label: L("noir.quality"), value: qualityText)
+                }
+            }
+        }
     }
 
     private func presentMoviePlayer(resume: Bool) {

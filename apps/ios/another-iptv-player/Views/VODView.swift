@@ -34,13 +34,9 @@ struct VODView: View {
     @State private var showingCategoryPicker = false
     @State private var pendingScrollTarget: String? = nil
 
-    /// Noir rail selection: "all" or a category id.
+    /// Ondo chip-rail selection: "all" or a category id.
     @State private var selectedCategoryId: String = "all"
     @AppStorage(VODSortOption.storageKey) private var sortOption: VODSortOption = .defaultOrder
-
-    private var totalCount: Int {
-        displayCategories.reduce(0) { $0 + (displayItemsByCategory[$1.id]?.count ?? 0) }
-    }
 
     private var wallItems: [VODWithCategory] {
         if selectedCategoryId == "all" {
@@ -77,31 +73,32 @@ struct VODView: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    NoirPageHeader(micro: L("noir.titles_count_format", totalCount), title: L("dashboard.movies")) {
-                        HStack(spacing: 8) {
-                            NavigationLink {
-                                FavoritesView(playlist: playlist, initialType: "vod")
-                            } label: {
-                                Image(systemName: "heart.fill")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(Noir.textPrimary)
-                                    .frame(width: 38, height: 38)
-                                    .background(.ultraThinMaterial, in: Circle())
-                                    .background(Color.black.opacity(0.25), in: Circle())
-                                    .overlay(Circle().strokeBorder(Noir.glassBorder, lineWidth: 1))
-                            }
-                            .buttonStyle(.plain)
-                            NoirGlassIconButton(icon: "gearshape.fill", action: onOpenSettings)
+                    HStack(alignment: .center, spacing: 4) {
+                        OndoPageTitle(title: L("dashboard.movies"))
+                        Spacer(minLength: 0)
+                        NavigationLink {
+                            FavoritesView(playlist: playlist, initialType: "vod")
+                        } label: {
+                            Image(systemName: "heart.fill")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(Ondo.textPrimary)
+                                .frame(width: 40, height: 40)
                         }
+                        .buttonStyle(.plain)
+                        OndoHeaderIconButton(icon: "magnifyingglass") {
+                            NotificationCenter.default.post(name: .superXOpenSearch, object: nil)
+                        }
+                        OndoHeaderIconButton(icon: "gearshape.fill", action: onOpenSettings)
                     }
+                    .padding(.horizontal, 20)
                     .padding(.top, 14)
 
                     if debouncedQuery.isEmpty {
-                        NoirCategoryRail(
+                        OndoChipRail(
                             items: [(id: "all", title: L("search.all"))] + displayCategories.map { (id: $0.id, title: $0.name) },
                             selection: $selectedCategoryId
                         )
-                        .padding(.top, 14)
+                        .padding(.top, 16)
 
                         HStack {
                             Spacer()
@@ -114,15 +111,19 @@ struct VODView: View {
                             } label: {
                                 HStack(spacing: 5) {
                                     Text(L(sortOption.titleKey))
-                                        .font(.system(size: 12.5, weight: .semibold))
+                                        .font(.system(size: 13, weight: .semibold))
                                     Image(systemName: "chevron.down")
                                         .font(.system(size: 9, weight: .bold))
                                 }
-                                .foregroundStyle(Noir.microGray)
+                                .foregroundStyle(Ondo.textPrimary)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(Ondo.surface, in: Capsule())
                             }
                         }
                         .padding(.horizontal, 20)
-                        .padding(.bottom, 10)
+                        .padding(.top, 12)
+                        .padding(.bottom, 12)
                     }
 
                     VODCategoryContent(playlist: playlist, items: wallItems, wallStyle: true)
@@ -130,7 +131,8 @@ struct VODView: View {
                 }
             }
         }
-        .noirBackground()
+        .ondoBackground()
+        .ondoTabClearance()
         .searchable(text: $searchText, isPresented: $isSearchActive, prompt: L("vod.search_placeholder"))
         .onChange(of: searchText) { _, new in
             debounceTask?.cancel()
@@ -580,9 +582,9 @@ struct VODCategoryDetailView: View {
 struct VODCategoryContent: View, Equatable {
     let playlist: Playlist
     let items: [VODWithCategory]
-    /// Noir poster-wall rendering (build 101): edge-to-edge 3-column wall with
-    /// overlay titles/badges; the tab root provides its own sort row, so the
-    /// toolbar menu is hidden in this mode.
+    /// Ondo grid rendering (build 102): rounded 3-column poster grid with
+    /// title + meta below each poster; the tab root provides its own sort
+    /// row, so the toolbar menu is hidden in this mode.
     var wallStyle: Bool = false
 
     /// Cheap signature compare so a parent re-render (e.g. `applyVODMetadata`'s
@@ -625,16 +627,24 @@ struct VODCategoryContent: View, Equatable {
         _progressMap = Query(WatchProgressMapRequest(playlistId: playlist.id, type: "vod"), in: \.appDatabase)
     }
 
-    private var categoryGridColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: posterMetrics.categoryGridPosterWidth), spacing: posterMetrics.gridSpacing)]
+    /// Ondo grid: 3 columns, normal spacing (not the build-101 edge-to-edge wall).
+    private var ondoColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: 12),
+            GridItem(.flexible(), spacing: 12),
+            GridItem(.flexible(), spacing: 12)
+        ]
     }
 
-    private var wallColumns: [GridItem] {
-        [
-            GridItem(.flexible(), spacing: 2.5),
-            GridItem(.flexible(), spacing: 2.5),
-            GridItem(.flexible(), spacing: 2.5)
-        ]
+    private func posterSubtitle(for item: VODWithCategory) -> String? {
+        var parts: [String] = []
+        if let year = DetailFormatting.year(from: item.stream.releaseDate), !year.isEmpty {
+            parts.append(year)
+        }
+        if let rating = item.stream.rating?.trimmingCharacters(in: .whitespaces), !rating.isEmpty {
+            parts.append("\u{2605} \(rating)")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
     }
 
     /// Cheap O(1) change signal for `items`; avoids O(n) array equality in `.task(id:)`
@@ -688,30 +698,18 @@ struct VODCategoryContent: View, Equatable {
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVGrid(columns: wallStyle ? wallColumns : categoryGridColumns, spacing: wallStyle ? 2.5 : posterMetrics.gridRowSpacing) {
+                        LazyVGrid(columns: ondoColumns, spacing: 20) {
                             ForEach(Array(displayItems.prefix(visibleCount).enumerated()), id: \.element.stream.id) { index, item in
                                 NavigationLink {
                                     MovieDetailView(playlist: playlist, movie: item.stream, queue: streamQueue)
                                 } label: {
-                                    if wallStyle {
-                                        NoirPosterCell(
-                                            imageURL: item.stream.streamIcon.flatMap { URL(string: $0) },
-                                            title: item.stream.name,
-                                            year: DetailFormatting.year(from: item.stream.releaseDate),
-                                            ratingText: item.stream.rating,
-                                            progress: progressMap[String(item.stream.streamId)],
-                                            iconName: "film"
-                                        )
-                                    } else {
-                                        VODStreamCard(
-                                            playlistId: playlist.id,
-                                            stream: item.stream,
-                                            posterWidth: posterMetrics.categoryGridPosterWidth,
-                                            posterHeight: posterMetrics.categoryGridPosterHeight,
-                                            imageLoadProfile: .grid,
-                                            watchProgress: progressMap[String(item.stream.streamId)]
-                                        )
-                                    }
+                                    OndoPosterCell(
+                                        imageURL: item.stream.streamIcon.flatMap { URL(string: $0) },
+                                        title: item.stream.name,
+                                        subtitle: posterSubtitle(for: item),
+                                        progress: progressMap[String(item.stream.streamId)],
+                                        iconName: "film"
+                                    )
                                 }
                                 .buttonStyle(.plain)
                                 // Load the next page while cells near the end scroll into view.
@@ -719,7 +717,8 @@ struct VODCategoryContent: View, Equatable {
                                 .onAppear { if index >= visibleCount - 15 { loadMore() } }
                             }
                         }
-                        .padding(wallStyle ? 0 : 16)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 6)
                         .id(Self.gridTopID)
 
                         if visibleCount < displayItems.count {
@@ -729,10 +728,11 @@ struct VODCategoryContent: View, Equatable {
                         }
 
                         if wallStyle {
-                            NoirMicroLabel(text: L("noir.showing_format", min(visibleCount, displayItems.count), displayItems.count))
+                            Text(L("noir.showing_format", min(visibleCount, displayItems.count), displayItems.count))
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(Ondo.textSecondary)
                                 .frame(maxWidth: .infinity, alignment: .center)
                                 .padding(.vertical, 16)
-                            Color.clear.frame(height: Noir.dockClearance)
                         }
                     }
                     .onChange(of: sortOption) { _, _ in
