@@ -3140,9 +3140,6 @@ struct LivePlayerShell: View {
                     // User-Agent reaches the engine's existing
                     // load path through the shell.
                     userAgent: playlist.playbackUserAgent(channelUserAgent: nil),
-                    // Build 61 (FA, F-2/G2): the playlist's custom
-                    // headers reach playback alongside the UA.
-                    customHeaders: playlist.customHeaders,
                     canGoToPreviousChannel: (currentIndex ?? 0) > 0,
                     canGoToNextChannel: {
                         guard let index = currentIndex else { return false }

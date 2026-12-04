@@ -15,23 +15,18 @@ struct SubtitleAppearanceSheet: View {
 
     init(player: VideoPlayerController?) {
         self.player = player
-        // Build 96 (X-3): with a live player, start the draft from
-        // the player's EFFECTIVE appearance — the global settings
-        // with the per-content subtitle delay for the loaded
-        // content when one is stored — i.e. the delay the engine
-        // is actually running with. It used to load the global
-        // store only, so the timing stepper displayed (and, on an
-        // Apply-less close, restored) a delay the engine was not
-        // using, and the first stepper move overwrote both stores
-        // from that wrong start. With no player (the Settings
-        // path) the loaded value is the global store, exactly as
-        // before. Writes are unchanged: the delay stepper still
-        // goes through `player.applySubtitleDelaySeconds` and
-        // Apply still goes through
-        // `player.applySubtitleAppearanceSettings` /
+        // Build 100: the draft starts from the global store —
+        // exactly the build-33 sheet's behavior. Build 96's
+        // "effective appearance" (global settings merged with the
+        // per-content delay) lived on the build-99
+        // VideoPlayerController / PerContentTrackPreferences,
+        // both removed with the player revert, so there is no
+        // per-content delay to merge. Writes are unchanged: the
+        // delay stepper still goes through
+        // `player.applySubtitleDelaySeconds` and Apply still goes
+        // through `player.applySubtitleAppearanceSettings` /
         // `SubtitleAppearancePersistence.save`.
-        let loaded = player?.effectiveSubtitleAppearanceSettings
-            ?? SubtitleAppearancePersistence.load()
+        let loaded = SubtitleAppearancePersistence.load()
         _draft = State(initialValue: loaded)
         _initial = State(initialValue: loaded)
     }

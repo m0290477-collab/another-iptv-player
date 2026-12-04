@@ -224,9 +224,11 @@ final class HeroPreviewController: ObservableObject {
         // ACTIVE playlist's custom User-Agent like every other load
         // path — it used to pass nil, silently dropping the user's
         // per-playlist UA on this one surface.
-        // Build 96 (headers, F1): the preview now also carries the
-        // playlist's custom headers like every other load path.
-        engine.load(url, play: true, startSeconds: nil, liveLowLatency: true, userAgent: userAgent, customHeaders: customHeaders)
+        // Build 100: the build-33 engine's load path takes the
+        // User-Agent only — it has no custom-headers parameter
+        // (the `customHeaders` argument stays on `start(...)` for
+        // call-site compatibility but is not forwarded).
+        engine.load(url, play: true, startSeconds: nil, liveLowLatency: true, userAgent: userAgent)
         applyMute()
         timeoutTask?.cancel()
         timeoutTask = Task { [weak self] in

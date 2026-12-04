@@ -1457,9 +1457,6 @@ struct M3UPlayerShell: View {
                     // Build 61 (B10, G2): the playlist's own
                     // User-Agent wins over the per-channel one.
                     userAgent: playlist.playbackUserAgent(channelUserAgent: activeChannel.userAgent),
-                    referrer: activeChannel.referrer,
-                    // Build 61 (FA, F-2/G2): custom headers alongside the UA.
-                    customHeaders: playlist.customHeaders,
                     canGoToPreviousChannel: hasQueueNav && currentIndex > 0,
                     canGoToNextChannel: hasQueueNav && currentIndex < queue.count - 1,
                     onPreviousChannel: hasQueueNav ? { jump(offset: -1) } : nil,

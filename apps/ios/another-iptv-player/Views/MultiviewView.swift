@@ -252,8 +252,10 @@ final class MultiviewPane: ObservableObject {
     private var lastURL: URL?
     private var lastUserAgent: String?
 
-    // Build 96 (headers, F1): panes previously dropped the playlist's
-    // custom headers so every pane failed on header-gated panels.
+    // Build 100: the build-33 engine's load path takes the
+    // User-Agent only — no custom-headers parameter (the
+    // `customHeaders` argument stays on `play(...)` for call-site
+    // compatibility but is not forwarded).
     func play(stream: DBLiveStream, url: URL, userAgent: String?, customHeaders: [String: String] = [:]) {
         self.stream = stream
         lastURL = url
@@ -263,8 +265,7 @@ final class MultiviewPane: ObservableObject {
             play: true,
             startSeconds: nil,
             liveLowLatency: true,
-            userAgent: userAgent,
-            customHeaders: customHeaders
+            userAgent: userAgent
         )
         applyAudioFocus(isFocused)
     }
@@ -316,10 +317,12 @@ private struct MultiviewPaneView: View {
     /// rendered / established — the same pre-establishment flags
     /// the main player's loading UI keys on.
     private var isPaneLoading: Bool {
+        // Build 100: keyed on the build-33 engine's establishment
+        // flag only — `hasRenderedFirstFrame` was a build-99 engine
+        // addition and does not exist in the reverted engine.
         pane.stream != nil
             && engine.playbackFailureMessage == nil
             && !engine.isPlaybackEstablished
-            && !engine.hasRenderedFirstFrame
     }
 
     var body: some View {

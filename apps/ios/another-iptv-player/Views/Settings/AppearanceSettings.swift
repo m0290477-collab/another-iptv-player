@@ -109,7 +109,6 @@ struct AppearanceSettingsSection: View {
             // store; hidden sections leave the tab bar AND Home.
             sectionToggle(.movies, titleKey: "sections.movies", systemImage: "film.fill", tint: AppTheme.accent)
             sectionToggle(.series, titleKey: "sections.series", systemImage: "play.tv.fill", tint: SectionTheme.series)
-            sectionToggle(.matches, titleKey: "sections.matches", systemImage: "sportscourt.fill", tint: .green)
             sectionToggle(.library, titleKey: "sections.library", systemImage: "star.fill", tint: .yellow)
 
             Toggle(isOn: $showEmptyCategories) {

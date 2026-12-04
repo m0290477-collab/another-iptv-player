@@ -3325,15 +3325,14 @@ struct SeriesDetailView: View {
                 seriesId: String(currentSeries.seriesId),
                 resumeTimeMs: history?.lastTimeMs,
                 containerExtension: ep.containerExtension,
-                // Build 92 (a04 F1): the playlist's User-Agent +
-                // custom headers ride EVERY series playback —
-                // this detail-page shell was the one series path
-                // still dropping them (HistorySeriesPlayerShell
-                // passes both), so a UA/header-gated provider
-                // played from the shell but failed from an
-                // episode tap here.
+                // Build 92 (a04 F1): the playlist's User-Agent
+                // rides EVERY series playback — this detail-page
+                // shell was the one series path still dropping it,
+                // so a UA-gated provider played from the shell but
+                // failed from an episode tap here. (Build 100: the
+                // build-33 PlayerView has no custom-headers
+                // parameter, so headers are not passed here.)
                 userAgent: playlist.playbackUserAgent(channelUserAgent: nil),
-                customHeaders: playlist.customHeaders,
                 canGoToPreviousEpisode: episodeNavPrevious != nil,
                 canGoToNextEpisode: episodeNavNext != nil,
                 onPreviousEpisode: { selectAdjacentEpisode(goBack: true) },
