@@ -18,6 +18,7 @@ struct AddPlaylistView: View {
     @State private var password: String
     
     @State private var filterAdultContent: Bool
+    @State private var showPassword = false
 
     @State private var isLoading = false
     @State private var progressMessage: String?
@@ -33,6 +34,19 @@ struct AddPlaylistView: View {
         _filterAdultContent = State(initialValue: editingPlaylist?.filterAdultContent ?? false)
     }
     
+    private var isValidServerURL: Bool {
+        let trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let parsed = URL(string: trimmed),
+              let scheme = parsed.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = parsed.host, !host.isEmpty else { return false }
+        return true
+    }
+
+    private var canSave: Bool {
+        !name.isEmpty && !url.isEmpty && !username.isEmpty && !password.isEmpty && !isLoading
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -44,14 +58,22 @@ struct AddPlaylistView: View {
                         .submitLabel(.next)
                         .onSubmit { focusedField = .url }
 
-                    TextField(L("add_playlist.server_url"), text: $url)
-                        .keyboardType(.URL)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .focused($focusedField, equals: .url)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .username }
+                    HStack(spacing: 8) {
+                        TextField(L("add_playlist.server_url"), text: $url)
+                            .keyboardType(.URL)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .focused($focusedField, equals: .url)
+                            .submitLabel(.next)
+                            .onSubmit { focusedField = .username }
+                        if isValidServerURL {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(.green)
+                        }
+                    }
                 }
+                .listRowBackground(Noir.panel)
 
                 Section(header: Text(L("add_playlist.section.credentials"))) {
                     TextField(L("add_playlist.username"), text: $username)
@@ -61,12 +83,30 @@ struct AddPlaylistView: View {
                         .submitLabel(.next)
                         .onSubmit { focusedField = .password }
 
-                    SecureField(L("add_playlist.password"), text: $password)
+                    HStack(spacing: 8) {
+                        Group {
+                            if showPassword {
+                                TextField(L("add_playlist.password"), text: $password)
+                            } else {
+                                SecureField(L("add_playlist.password"), text: $password)
+                            }
+                        }
                         .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
                         .focused($focusedField, equals: .password)
                         .submitLabel(.done)
                         .onSubmit { focusedField = nil }
+
+                        Button(showPassword ? L("settings.hide_password") : L("settings.show_password")) {
+                            showPassword.toggle()
+                        }
+                        .font(.system(size: 11, weight: .heavy))
+                        .tracking(1.2)
+                        .foregroundStyle(Noir.microGray)
+                        .buttonStyle(.plain)
+                    }
                 }
+                .listRowBackground(Noir.panel)
 
                 Section(header: Text(L("add_playlist.section.content_settings"))) {
                     Toggle(isOn: $filterAdultContent) {
@@ -78,7 +118,32 @@ struct AddPlaylistView: View {
                         }
                     }
                 }
+                .listRowBackground(Noir.panel)
+
+                Section {
+                    Button {
+                        Task { await savePlaylist() }
+                    } label: {
+                        Text(editingPlaylist == nil ? L("noir.sign_in") : L("common.save"))
+                            .font(.system(size: 16.5, weight: .heavy))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background(
+                                Noir.accentGradient.opacity(canSave ? 1 : 0.35),
+                                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            )
+                            .shadow(color: Noir.accentEnd.opacity(canSave ? 0.4 : 0), radius: 14, y: 6)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canSave)
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
+            .scrollContentBackground(.hidden)
+            .background(Noir.bg.ignoresSafeArea())
+            .tint(Noir.accentStart)
             .navigationTitle(editingPlaylist == nil ? L("add_playlist.xtream.title_new") : L("add_playlist.xtream.title_edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

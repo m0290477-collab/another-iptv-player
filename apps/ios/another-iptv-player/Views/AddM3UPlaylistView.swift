@@ -57,6 +57,7 @@ struct AddM3UPlaylistView: View {
                         .submitLabel(.next)
                         .onSubmit { focusedField = .url }
                 }
+                .listRowBackground(Noir.panel)
 
                 Section(header: Text(L("add_m3u.section.source")), footer: Text(L("add_m3u.section.source_footer"))) {
                     TextField(L("add_m3u.url_placeholder"), text: $url)
@@ -97,7 +98,32 @@ struct AddM3UPlaylistView: View {
                         }
                     }
                 }
+                .listRowBackground(Noir.panel)
+
+                Section {
+                    Button {
+                        Task { await savePlaylist() }
+                    } label: {
+                        Text(editingPlaylist == nil ? L("noir.sign_in") : L("common.save"))
+                            .font(.system(size: 16.5, weight: .heavy))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background(
+                                Noir.accentGradient.opacity(canSave ? 1 : 0.35),
+                                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            )
+                            .shadow(color: Noir.accentEnd.opacity(canSave ? 0.4 : 0), radius: 14, y: 6)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canSave)
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
+            .scrollContentBackground(.hidden)
+            .background(Noir.bg.ignoresSafeArea())
+            .tint(Noir.accentStart)
             .navigationTitle(editingPlaylist == nil ? L("add_m3u.title_new") : L("add_m3u.title_edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

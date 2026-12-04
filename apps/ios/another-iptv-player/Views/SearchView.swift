@@ -23,34 +23,36 @@ struct SearchView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 22) {
                     ForEach(SearchFilter.allCases, id: \.self) { filter in
                         Button {
                             selectedFilter = filter
                         } label: {
-                            Text(filter.displayName)
-                                .font(.subheadline)
-                                .fontWeight(selectedFilter == filter ? .semibold : .regular)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 7)
-                                .background(selectedFilter == filter ? Color.accentColor : Color(.systemGray5))
-                                .foregroundColor(selectedFilter == filter ? .white : .primary)
-                                .cornerRadius(20)
+                            VStack(spacing: 7) {
+                                Text(filter.displayName)
+                                    .font(.system(size: 13.5, weight: selectedFilter == filter ? .heavy : .semibold))
+                                    .foregroundStyle(selectedFilter == filter ? Noir.textPrimary : Noir.inactive)
+                                    .lineLimit(1)
+                                Rectangle()
+                                    .fill(selectedFilter == filter ? Noir.accentGradient : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
+                                    .frame(height: 2.5)
+                                    .clipShape(Capsule())
+                            }
                         }
+                        .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 4)
             }
 
-            Divider()
+            Rectangle().fill(Noir.hairline).frame(height: 1)
 
             if debouncedQuery.count < 2 {
                 Spacer()
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 44))
-                    .foregroundColor(.secondary.opacity(0.4))
-                    .padding(.bottom, 8)
+                NoirFlameMark(size: 40)
+                    .padding(.bottom, 10)
                 Text(L("search.min_chars"))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
@@ -64,6 +66,7 @@ struct SearchView: View {
                 )
             }
         }
+        .noirBackground()
         .navigationTitle(L("search.title"))
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: L("search.placeholder"))
@@ -157,7 +160,8 @@ private struct SearchResultsView: View {
                                 ResultRow(name: item.stream.name,
                                           subtitle: item.categoryName,
                                           iconURL: item.stream.streamIcon.flatMap { URL(string: $0) },
-                                          typeIcon: "tv")
+                                          typeIcon: "tv",
+                                          isLive: true)
                             }
                             .buttonStyle(.plain)
                         }
@@ -242,7 +246,8 @@ private struct SearchResultsView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .task(id: query) { await runSearch() }
         .task(id: hiddenStore.version) { await runSearch() }
         .task(id: contentStore.streamsLoaded) { await runSearch() }
@@ -311,17 +316,35 @@ private struct ResultRow: View {
     let subtitle: String
     let iconURL: URL?
     let typeIcon: String
+    var isLive: Bool = false
 
     var body: some View {
         HStack(spacing: 12) {
-            CachedImage(url: iconURL, width: 44, height: 44, iconName: typeIcon, loadProfile: .grid)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.body).lineLimit(1)
-                Text(subtitle).font(.caption).foregroundColor(.secondary).lineLimit(1)
+            CachedImage(
+                url: iconURL,
+                width: 46,
+                height: isLive ? 46 : 68,
+                cornerRadius: 6,
+                contentMode: .fill,
+                iconName: typeIcon,
+                loadProfile: .grid
+            )
+            VStack(alignment: .leading, spacing: 3) {
+                Text(name)
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if isLive {
+                NoirLiveBadge()
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
     }
 }
 
@@ -330,6 +353,11 @@ private struct SectionLabel: View {
     let count: Int
     let icon: String
     var body: some View {
-        Label("\(title) (\(count))", systemImage: icon)
+        HStack(spacing: 7) {
+            Image(systemName: icon)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(Noir.accentStart)
+            NoirMicroLabel(text: "\(title) (\(count))")
+        }
     }
 }

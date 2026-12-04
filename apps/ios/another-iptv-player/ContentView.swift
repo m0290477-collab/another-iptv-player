@@ -23,6 +23,7 @@ struct ContentView: View {
 
     var body: some View {
         storageAwareBody
+            .preferredColorScheme(.dark)
             .onAppear {
                 if AppDatabase.isEphemeral || AppDatabase.didResetCorruptStore {
                     showStorageWarning = true
@@ -85,16 +86,7 @@ struct ContentView: View {
                             playlistList
                         }
                     }
-                    .navigationTitle(L("playlists.title"))
-                    .toolbar {
-                        ToolbarItem(placement: .primaryAction) {
-                            Button {
-                                showingTypePicker = true
-                            } label: {
-                                Image(systemName: "plus")
-                            }
-                        }
-                    }
+                    .toolbar(.hidden, for: .navigationBar)
                     .sheet(isPresented: $showingTypePicker) {
                         PlaylistTypeSelectionView(
                             onSelectXtream: { showingAddXtreamPlaylist = true },
@@ -169,89 +161,231 @@ struct ContentView: View {
         }
     }
     
-    private var emptyState: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "tv.badge.wifi")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 80, height: 80)
-                .foregroundColor(.accentColor)
-            
-            Text(L("playlists.empty.title"))
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            Text(L("playlists.empty.message"))
-                .multilineTextAlignment(.center)
-                .foregroundColor(.secondary)
-                .padding(.horizontal)
-
-            Button {
-                showingTypePicker = true
-            } label: {
-                Text(L("playlists.empty.add_button"))
-                    .font(.headline)
-                    .foregroundColor(.white)
-                    .padding()
-                    .frame(maxWidth: .infinity)
-                    .background(Color.accentColor)
-                    .cornerRadius(10)
-                    .padding(.horizontal, 40)
+    private var loginHeader: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            NoirFlameMark(size: 44)
+            HStack(spacing: 0) {
+                Text("SUPER ")
+                    .foregroundStyle(Noir.textPrimary)
+                Text("X")
+                    .foregroundStyle(Noir.accentGradient)
             }
-            .padding(.top, 10)
+            .font(.system(size: 54, weight: .black))
+            .tracking(-1.5)
+            Text(L("noir.login.tagline"))
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(Noir.microGray)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 0) {
+            loginHeader
+                .padding(.horizontal, 26)
+                .padding(.top, 34)
+            Spacer(minLength: 28)
+
+            // Glass sign-in sheet: pick a source, the matching form opens.
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 22) {
+                    loginTab(title: L("playlist_type.xtream.title"), active: true) {
+                        showingAddXtreamPlaylist = true
+                    }
+                    loginTab(title: L("playlist_type.m3u.title"), active: false) {
+                        showingAddM3UPlaylist = true
+                    }
+                    loginTab(title: L("playlists.local_file"), active: false) {
+                        showingAddM3UPlaylist = true
+                    }
+                }
+                Rectangle().fill(Noir.hairline).frame(height: 1)
+
+                Text(L("playlists.empty.message"))
+                    .font(.subheadline)
+                    .foregroundStyle(Noir.microGray)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button {
+                    showingAddXtreamPlaylist = true
+                } label: {
+                    Text(L("noir.sign_in"))
+                        .font(.system(size: 16.5, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 54)
+                        .background(Noir.accentGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .shadow(color: Noir.accentEnd.opacity(0.4), radius: 14, y: 6)
+                }
+                .buttonStyle(.plain)
+
+                NoirMicroLabel(text: L("noir.login.footer"))
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(22)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background(Color(noirHex: 0x101016, opacity: 0.55), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .strokeBorder(Noir.glassBorder, lineWidth: 1)
+            )
+            .padding(.horizontal, 16)
+            .padding(.bottom, 18)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            ZStack {
+                Noir.bg
+                RadialGradient(
+                    colors: [Noir.accentEnd.opacity(0.20), .clear],
+                    center: .topTrailing, startRadius: 10, endRadius: 340
+                )
+                RadialGradient(
+                    colors: [Color(noirHex: 0x3B2A6E, opacity: 0.25), .clear],
+                    center: .leading, startRadius: 10, endRadius: 300
+                )
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    private func loginTab(title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 7) {
+                Text(title)
+                    .font(.system(size: 14.5, weight: active ? .heavy : .semibold))
+                    .foregroundStyle(active ? Noir.textPrimary : Noir.inactive)
+                    .lineLimit(1)
+                Rectangle()
+                    .fill(active ? Noir.accentGradient : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
+                    .frame(height: 2.5)
+                    .clipShape(Capsule())
+            }
+        }
+        .buttonStyle(.plain)
     }
     
 
     
     private var playlistList: some View {
-        List {
-            if let playlists = playlists {
-                ForEach(playlists) { playlist in
-                    Button {
-                        selectPlaylist(playlist)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    HStack(spacing: 8) {
-                                        Text(playlist.name)
-                                            .font(.headline)
-                                        Text(playlist.kind == .m3u ? "M3U" : "Xtream")
-                                            .font(.caption2.weight(.semibold))
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(Color.accentColor.opacity(0.15))
-                                            .foregroundColor(.accentColor)
-                                            .cornerRadius(4)
-                                    }
-                                    Text(playlist.serverURL.isEmpty ? L("playlists.local_file") : playlist.serverURL)
-                                        .font(.subheadline)
-                                        .foregroundColor(.secondary)
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                    .foregroundColor(.primary)
-                    .swipeActions(edge: .leading) {
+        VStack(spacing: 0) {
+            loginHeader
+                .padding(.horizontal, 26)
+                .padding(.top, 30)
+                .padding(.bottom, 6)
+
+            List {
+                if let playlists = playlists {
+                    ForEach(playlists) { playlist in
                         Button {
-                            playlistToEdit = playlist
+                            selectPlaylist(playlist)
                         } label: {
-                            Label(L("common.edit"), systemImage: "pencil")
+                            accountCard(playlist)
                         }
-                        .tint(.orange)
+                        .buttonStyle(.plain)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+                        .swipeActions(edge: .leading) {
+                            Button {
+                                playlistToEdit = playlist
+                            } label: {
+                                Label(L("common.edit"), systemImage: "pencil")
+                            }
+                            .tint(.orange)
+                        }
                     }
+                    .onDelete(perform: deletePlaylists)
                 }
-                .onDelete(perform: deletePlaylists)
+
+                VStack(spacing: 16) {
+                    Button {
+                        showingTypePicker = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 14, weight: .heavy))
+                            Text(L("noir.add_account"))
+                                .font(.system(size: 15, weight: .heavy))
+                        }
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(Noir.accentGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .shadow(color: Noir.accentEnd.opacity(0.35), radius: 12, y: 5)
+                    }
+                    .buttonStyle(.plain)
+
+                    NoirMicroLabel(text: L("noir.login.footer"))
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.top, 14)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+        }
+        .background {
+            ZStack {
+                Noir.bg
+                RadialGradient(
+                    colors: [Noir.accentEnd.opacity(0.16), .clear],
+                    center: .topTrailing, startRadius: 10, endRadius: 320
+                )
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    private func accountCard(_ playlist: Playlist) -> some View {
+        let isLastUsed = UserDefaults.standard.string(forKey: lastPlaylistKey) == playlist.id.uuidString
+        return HStack(spacing: 13) {
+            NoirGradientAvatar(name: playlist.name, size: 42)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(playlist.name)
+                    .font(.system(size: 15.5, weight: .bold))
+                    .foregroundStyle(Noir.textPrimary)
+                    .lineLimit(1)
+                Text(accountSubtitle(playlist, isLastUsed: isLastUsed))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Noir.microGray)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer(minLength: 8)
+            if isLastUsed {
+                Text(L("noir.switch"))
+                    .font(.system(size: 11, weight: .heavy))
+                    .tracking(1.4)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Noir.accentStart)
+            } else {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Noir.microGray)
             }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(Noir.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Noir.hairline, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+    }
+
+    private func accountSubtitle(_ playlist: Playlist, isLastUsed: Bool) -> String {
+        let kind = playlist.kind == .m3u ? "M3U" : "Xtream"
+        let source = playlist.serverURL.isEmpty ? L("playlists.local_file") : (URL(string: playlist.serverURL)?.host ?? playlist.serverURL)
+        if isLastUsed {
+            return "\(L("noir.last_used")) · \(kind) · \(source)"
+        }
+        return "\(kind) · \(source)"
     }
     
     private func deletePlaylists(offsets: IndexSet) {

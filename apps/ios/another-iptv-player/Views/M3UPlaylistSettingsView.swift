@@ -2,7 +2,8 @@ import SwiftUI
 import GRDB
 import UniformTypeIdentifiers
 
-/// M3U playlist'e özel ayarlar ekranı. Xtream'in auth/abonelik/stat bölümleri yok.
+/// M3U playlist için Noir ayar hub'ı (build 101). Xtream'in auth/abonelik
+/// bölümleri yok; detaylar alt sayfalarda yaşar.
 struct M3UPlaylistSettingsView: View {
     let playlist: Playlist
     let onDismiss: () -> Void
@@ -36,7 +37,206 @@ struct M3UPlaylistSettingsView: View {
         _filterAdultContent = State(initialValue: playlist.filterAdultContent)
     }
 
+    private var versionText: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "-"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "-"
+        return L("noir.settings.version_format", short, build, L("noir.free_forever"))
+    }
+
+    private var accountSubtitle: String {
+        if playlist.serverURL.isEmpty { return "M3U · \(L("playlists.local_file"))" }
+        return "M3U · \(URL(string: playlist.serverURL)?.host ?? playlist.serverURL)"
+    }
+
     var body: some View {
+        Form {
+            Section {
+                NavigationLink {
+                    accountDetail
+                } label: {
+                    HStack(spacing: 12) {
+                        NoirGradientAvatar(name: playlist.name, size: 34)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(playlist.name)
+                                .font(.system(size: 14.5, weight: .semibold))
+                                .foregroundStyle(Noir.textPrimary)
+                                .lineLimit(1)
+                            Text(accountSubtitle)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                Button {
+                    onDismiss()
+                } label: {
+                    hubRow(icon: "plus", title: L("noir.add_account"), subtitle: L("noir.add_account.subtitle"), chevron: true)
+                }
+            } header: {
+                NoirMicroLabel(text: L("noir.settings.account"))
+            }
+            .listRowBackground(Noir.panel)
+
+            Section {
+                hubRow(icon: "paintbrush.fill", title: L("noir.settings.theme"), value: L("noir.settings.theme_value"))
+                hubRow(icon: "swirl.circle.fill", title: L("noir.settings.accent"), value: L("noir.settings.accent_value"))
+                NavigationLink {
+                    SubtitleAppearanceSettingsPage()
+                } label: {
+                    hubRow(icon: "captions.bubble.fill", title: L("noir.settings.subtitle_appearance"), subtitle: L("noir.settings.subtitle_appearance.subtitle"))
+                }
+            } header: {
+                NoirMicroLabel(text: L("noir.settings.appearance"))
+            }
+            .listRowBackground(Noir.panel)
+
+            Section {
+                NavigationLink {
+                    NoirLanguagePage()
+                } label: {
+                    hubRow(icon: "globe", title: L("settings.language.title"))
+                }
+                NavigationLink {
+                    storageDetail
+                } label: {
+                    hubRow(
+                        icon: "arrow.down.circle.fill",
+                        title: L("noir.settings.storage"),
+                        subtitle: ByteCountFormatter.string(fromByteCount: downloadUsedBytes, countStyle: .file)
+                    )
+                }
+                NavigationLink {
+                    playbackDetail
+                } label: {
+                    hubRow(icon: "play.circle.fill", title: L("noir.settings.playback"))
+                }
+            } header: {
+                NoirMicroLabel(text: L("noir.settings.general"))
+            }
+            .listRowBackground(Noir.panel)
+
+            Section {
+                NavigationLink {
+                    NoirInfoTextPage(title: L("noir.settings.privacy"), text: L("noir.privacy.text"))
+                } label: {
+                    hubRow(icon: "lock.shield.fill", title: L("noir.settings.privacy"))
+                }
+                NavigationLink {
+                    NoirInfoTextPage(title: L("noir.settings.terms"), text: L("noir.terms.text"))
+                } label: {
+                    hubRow(icon: "doc.text.fill", title: L("noir.settings.terms"))
+                }
+                HStack {
+                    Text(L("settings.about.version"))
+                        .font(.system(size: 14.5, weight: .semibold))
+                    Spacer()
+                    Text(versionText)
+                        .font(.system(size: 13))
+                        .foregroundColor(.secondary)
+                }
+                .padding(.vertical, 2)
+            } header: {
+                NoirMicroLabel(text: L("settings.about.title"))
+            }
+            .listRowBackground(Noir.panel)
+
+            Section {
+                Text(L("noir.settings.footer"))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Noir.microGray)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .multilineTextAlignment(.center)
+            }
+            .listRowBackground(Color.clear)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Noir.bg.ignoresSafeArea())
+        .tint(Noir.accentStart)
+        .fileImporter(
+            isPresented: $showFileImporter,
+            allowedContentTypes: Self.allowedFileTypes,
+            allowsMultipleSelection: false
+        ) { result in
+            handleFileImport(result)
+        }
+        .alert(L("common.error"), isPresented: $showError, actions: {
+            Button(L("common.ok"), role: .cancel) { }
+        }, message: {
+            Text(errorMessage ?? L("common.unknown_error"))
+        })
+        .alert(L("history.clear.title"), isPresented: $showClearHistoryAlert) {
+            Button(L("common.cancel"), role: .cancel) { }
+            Button(L("common.confirm_delete_yes"), role: .destructive) {
+                Task { await clearHistory() }
+            }
+        } message: {
+            Text(L("history.clear.message.all"))
+        }
+        .alert(L("download.delete_all"), isPresented: $showingDeleteAllDownloadsAlert) {
+            Button(L("common.cancel"), role: .cancel) { }
+            Button(L("common.confirm_delete_yes"), role: .destructive) {
+                Task {
+                    await DownloadManager.shared.deleteAll(playlistId: playlist.id)
+                    await refreshDownloadUsage()
+                }
+            }
+        } message: {
+            Text(L("download.delete_all.message"))
+        }
+        .task {
+            await fetchStats()
+            await refreshDownloadUsage()
+        }
+        .refreshable {
+            await fetchStats()
+            await refreshDownloadUsage()
+        }
+    }
+
+    private func hubRow(icon: String, title: String, subtitle: String? = nil, value: String? = nil, chevron: Bool = false) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Noir.textPrimary)
+                .frame(width: 30, height: 30)
+                .background(Noir.tile, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(Noir.textPrimary)
+                    .lineLimit(1)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+            Spacer(minLength: 6)
+            if let value {
+                Text(value)
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            }
+            if chevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Noir.microGray)
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+    }
+
+    // MARK: - Account detail
+
+    private var accountDetail: some View {
         Form {
             Section {
                 Button {
@@ -79,7 +279,90 @@ struct M3UPlaylistSettingsView: View {
                         .foregroundColor(.secondary)
                 }
             }
+            .listRowBackground(Noir.panel)
 
+            Section(header: Text(L("settings.playlist.info.title"))) {
+                HStack {
+                    Text(L("settings.playlist.name")); Spacer()
+                    Text(playlist.name).foregroundColor(.secondary)
+                }
+                HStack {
+                    Text(L("settings.playlist.type")); Spacer()
+                    Text(L("settings.m3u.type_label")).foregroundColor(.secondary)
+                }
+                if !playlist.serverURL.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L("settings.m3u.source_url"))
+                        Text(playlist.serverURL)
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                            .lineLimit(3)
+                    }
+                } else {
+                    HStack {
+                        Text(L("settings.m3u.source")); Spacer()
+                        Text(L("playlists.local_file")).foregroundColor(.secondary)
+                    }
+                }
+            }
+            .listRowBackground(Noir.panel)
+
+            // EPG veri ayarları — rehber ekranı yok; hesap detayının içinde.
+            M3UEPGSettingsSection(playlist: playlist)
+
+            Section(header: Text(L("settings.stats.title"))) {
+                HStack {
+                    Text(L("settings.stats.channel_count")); Spacer()
+                    Text("\(channelCount)").foregroundColor(.secondary)
+                }
+                HStack {
+                    Text(L("settings.stats.group_count")); Spacer()
+                    Text("\(groupCount)").foregroundColor(.secondary)
+                }
+                HStack {
+                    Text(L("settings.stats.history_count")); Spacer()
+                    Text(L("settings.stats.history_items_format", historyCount)).foregroundColor(.secondary)
+                }
+            }
+            .listRowBackground(Noir.panel)
+
+            Section(header: Text(L("settings.content_management.title"))) {
+                Toggle(isOn: $filterAdultContent) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("settings.filter_adult.title"))
+                        Text(L("settings.filter_adult.m3u_desc"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .onChange(of: filterAdultContent) { _, newValue in
+                    Task { await saveFilterSetting(newValue: newValue) }
+                }
+
+                Button(role: .destructive) {
+                    showClearHistoryAlert = true
+                } label: {
+                    HStack {
+                        Text(L("history.clear.button_entry"))
+                        Spacer()
+                        Image(systemName: "trash")
+                    }
+                }
+                .disabled(historyCount == 0)
+            }
+            .listRowBackground(Noir.panel)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Noir.bg.ignoresSafeArea())
+        .tint(Noir.accentStart)
+        .navigationTitle(playlist.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: - Storage & Downloads detail
+
+    private var storageDetail: some View {
+        Form {
             Section(header: Text(L("download.title"))) {
                 NavigationLink {
                     DownloadsView(playlist: playlist)
@@ -119,9 +402,19 @@ struct M3UPlaylistSettingsView: View {
                     }
                 }
             }
+            .listRowBackground(Noir.panel)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Noir.bg.ignoresSafeArea())
+        .tint(Noir.accentStart)
+        .navigationTitle(L("noir.settings.storage"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
 
-            LanguagePickerSection()
+    // MARK: - Playback detail
 
+    private var playbackDetail: some View {
+        Form {
             Section(header: Text(L("settings.player.title"))) {
                 Toggle(isOn: $pipEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -156,135 +449,13 @@ struct M3UPlaylistSettingsView: View {
                     }
                 }
             }
-
-            Section(header: Text(L("settings.playlist.info.title"))) {
-                HStack {
-                    Text(L("settings.playlist.name")); Spacer()
-                    Text(playlist.name).foregroundColor(.secondary)
-                }
-                HStack {
-                    Text(L("settings.playlist.type")); Spacer()
-                    Text(L("settings.m3u.type_label")).foregroundColor(.secondary)
-                }
-                if !playlist.serverURL.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("settings.m3u.source_url"))
-                        Text(playlist.serverURL)
-                            .font(.footnote)
-                            .foregroundColor(.secondary)
-                            .lineLimit(3)
-                    }
-                } else {
-                    HStack {
-                        Text(L("settings.m3u.source")); Spacer()
-                        Text(L("playlists.local_file")).foregroundColor(.secondary)
-                    }
-                }
-            }
-
-            M3UEPGSettingsSection(playlist: playlist)
-
-            Section(header: Text(L("settings.stats.title"))) {
-                HStack {
-                    Text(L("settings.stats.channel_count")); Spacer()
-                    Text("\(channelCount)").foregroundColor(.secondary)
-                }
-                HStack {
-                    Text(L("settings.stats.group_count")); Spacer()
-                    Text("\(groupCount)").foregroundColor(.secondary)
-                }
-                HStack {
-                    Text(L("settings.stats.history_count")); Spacer()
-                    Text(L("settings.stats.history_items_format", historyCount)).foregroundColor(.secondary)
-                }
-            }
-
-            Section(header: Text(L("settings.content_management.title"))) {
-                Toggle(isOn: $filterAdultContent) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("settings.filter_adult.title"))
-                        Text(L("settings.filter_adult.m3u_desc"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .onChange(of: filterAdultContent) { _, newValue in
-                    Task { await saveFilterSetting(newValue: newValue) }
-                }
-
-                Button(role: .destructive) {
-                    showClearHistoryAlert = true
-                } label: {
-                    HStack {
-                        Text(L("history.clear.button_entry"))
-                        Spacer()
-                        Image(systemName: "trash")
-                    }
-                }
-                .disabled(historyCount == 0)
-            }
-
-            Section(header: Text(L("settings.about.title"))) {
-                HStack {
-                    Text(L("settings.about.version")); Spacer()
-                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "-")
-                        .foregroundColor(.secondary)
-                }
-                Link(destination: URL(string: "https://github.com/bsogulcan/another-iptv-player")!) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L("settings.about.github.title"))
-                            Text(L("settings.about.github.desc"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "arrow.up.right")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
-            }
+            .listRowBackground(Noir.panel)
         }
-        .fileImporter(
-            isPresented: $showFileImporter,
-            allowedContentTypes: Self.allowedFileTypes,
-            allowsMultipleSelection: false
-        ) { result in
-            handleFileImport(result)
-        }
-        .alert(L("common.error"), isPresented: $showError, actions: {
-            Button(L("common.ok"), role: .cancel) { }
-        }, message: {
-            Text(errorMessage ?? L("common.unknown_error"))
-        })
-        .alert(L("history.clear.title"), isPresented: $showClearHistoryAlert) {
-            Button(L("common.cancel"), role: .cancel) { }
-            Button(L("common.confirm_delete_yes"), role: .destructive) {
-                Task { await clearHistory() }
-            }
-        } message: {
-            Text(L("history.clear.message.all"))
-        }
-        .alert(L("download.delete_all"), isPresented: $showingDeleteAllDownloadsAlert) {
-            Button(L("common.cancel"), role: .cancel) { }
-            Button(L("common.confirm_delete_yes"), role: .destructive) {
-                Task {
-                    await DownloadManager.shared.deleteAll(playlistId: playlist.id)
-                    await refreshDownloadUsage()
-                }
-            }
-        } message: {
-            Text(L("download.delete_all.message"))
-        }
-        .task {
-            await fetchStats()
-            await refreshDownloadUsage()
-        }
-        .refreshable {
-            await fetchStats()
-            await refreshDownloadUsage()
-        }
+        .scrollContentBackground(.hidden)
+        .background(Noir.bg.ignoresSafeArea())
+        .tint(Noir.accentStart)
+        .navigationTitle(L("noir.settings.playback"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func refreshDownloadUsage() async {

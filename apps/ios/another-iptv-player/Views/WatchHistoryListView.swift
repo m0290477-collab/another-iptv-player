@@ -77,6 +77,8 @@ struct WatchHistoryListView: View {
                 }
             }
         }
+        .noirBackground()
+        .noirDockClearance()
         .navigationTitle(navTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)

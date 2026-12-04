@@ -6,6 +6,7 @@ import GRDBQuery
 
 struct SeriesView: View {
     let playlist: Playlist
+    var onOpenSettings: () -> Void = {}
     @ObservedObject private var contentStore = PlaylistContentStore.shared
     @ObservedObject private var hiddenStore = HiddenCategoryStore.shared
     @EnvironmentObject private var playerOverlay: PlayerOverlayController
@@ -34,6 +35,21 @@ struct SeriesView: View {
     @State private var showingCategoryPicker = false
     @State private var pendingScrollTarget: String? = nil
 
+    /// Noir rail selection: "all" or a category id.
+    @State private var selectedCategoryId: String = "all"
+    @AppStorage(SeriesSortOption.storageKey) private var sortOption: SeriesSortOption = .defaultOrder
+
+    private var totalCount: Int {
+        displayCategories.reduce(0) { $0 + (displayItemsByCategory[$1.id]?.count ?? 0) }
+    }
+
+    private var wallItems: [SeriesWithCategory] {
+        if selectedCategoryId == "all" {
+            return displayCategories.flatMap { displayItemsByCategory[$0.id] ?? [] }
+        }
+        return displayItemsByCategory[selectedCategoryId] ?? []
+    }
+
     var body: some View {
         Group {
             if displayCategories.isEmpty {
@@ -61,88 +77,61 @@ struct SeriesView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        ContinueWatchingRow(
-                            playlist: playlist,
-                            typeFilter: "series",
-                            destination: {
-                                WatchHistoryListView(playlist: playlist, typeFilter: "series") { item in
-                                    presentSeriesHistoryItem(item)
-                                }
-                            },
-                            onPlay: { item in
-                                presentSeriesHistoryItem(item)
+                VStack(spacing: 0) {
+                    NoirPageHeader(micro: L("noir.titles_count_format", totalCount), title: L("dashboard.series")) {
+                        HStack(spacing: 8) {
+                            NavigationLink {
+                                FavoritesView(playlist: playlist, initialType: "series")
+                            } label: {
+                                Image(systemName: "heart.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Noir.textPrimary)
+                                    .frame(width: 38, height: 38)
+                                    .background(.ultraThinMaterial, in: Circle())
+                                    .background(Color.black.opacity(0.25), in: Circle())
+                                    .overlay(Circle().strokeBorder(Noir.glassBorder, lineWidth: 1))
                             }
+                            .buttonStyle(.plain)
+                            NoirGlassIconButton(icon: "gearshape.fill", action: onOpenSettings)
+                        }
+                    }
+                    .padding(.top, 14)
+
+                    if debouncedQuery.isEmpty {
+                        NoirCategoryRail(
+                            items: [(id: "all", title: L("search.all"))] + displayCategories.map { (id: $0.id, title: $0.name) },
+                            selection: $selectedCategoryId
                         )
+                        .padding(.top, 14)
 
-                        if !recentlyAddedSeries.isEmpty {
-                            RecentlyAddedSeriesShelf(playlist: playlist, items: recentlyAddedSeries)
-                        }
-
-                        LazyVStack(spacing: 0) {
-                            ForEach(displayCategories) { category in
-                                SeriesCategoryShelfRow(
-                                    playlist: playlist,
-                                    category: category,
-                                    items: displayItemsByCategory[category.id] ?? [],
-                                    isStreamsLoading: !contentStore.streamsLoaded
-                                )
-                                .equatable()
-                                .id(category.id)
+                        HStack {
+                            Spacer()
+                            Menu {
+                                Picker(L("sort.title"), selection: $sortOption) {
+                                    ForEach(SeriesSortOption.allCases) { option in
+                                        Label(L(option.titleKey), systemImage: option.systemImage).tag(option)
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Text(L(sortOption.titleKey))
+                                        .font(.system(size: 12.5, weight: .semibold))
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 9, weight: .bold))
+                                }
+                                .foregroundStyle(Noir.microGray)
                             }
                         }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 10)
                     }
-                    .refreshable {
-                        // Bağımsız Task: refreshable iptali isteklere yayılmasın (bkz. LiveStreamsView).
-                        let work = Task { await contentStore.refreshFromNetwork(playlist: playlist, only: .series) }
-                        await work.value
-                    }
-                    .onChange(of: pendingScrollTarget) { _, target in
-                        guard let target else { return }
-                        withAnimation(.easeOut(duration: 0.25)) {
-                            proxy.scrollTo(target, anchor: .top)
-                        }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            pendingScrollTarget = nil
-                        }
-                    }
+
+                    SeriesCategoryContent(playlist: playlist, items: wallItems, wallStyle: true)
+                        .equatable()
                 }
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                NavigationLink {
-                    AllSeriesView(playlist: playlist)
-                } label: {
-                    Image(systemName: "square.grid.2x2")
-                        .font(.body.weight(.semibold))
-                }
-                .disabled(contentStore.seriesItems.isEmpty)
-                .accessibilityLabel(L("browse.all_series"))
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    showingCategoryPicker = true
-                } label: {
-                    Image(systemName: "list.bullet.indent")
-                        .font(.body.weight(.semibold))
-                }
-                .disabled(contentStore.seriesCategories.isEmpty)
-                .accessibilityLabel(L("list.jump_to_category"))
-            }
-        }
-        .sheet(isPresented: $showingCategoryPicker) {
-            CategoryPickerSheet(
-                title: L("category_picker.title"),
-                entries: pickerEntries,
-                playlistId: playlist.id,
-                type: "series"
-            ) { id in
-                showingCategoryPicker = false
-                pendingScrollTarget = id
-            }
-        }
+        .noirBackground()
         .searchable(text: $searchText, isPresented: $isSearchActive, prompt: L("series.search_placeholder"))
         .onChange(of: searchText) { _, new in
             debounceTask?.cancel()
@@ -562,6 +551,8 @@ struct SeriesCategoryDetailView: View {
 struct SeriesCategoryContent: View, Equatable {
     let playlist: Playlist
     let items: [SeriesWithCategory]
+    /// Noir poster-wall rendering (build 101); see VODCategoryContent.wallStyle.
+    var wallStyle: Bool = false
 
     /// Cheap signature compare so a parent @Published re-render doesn't force SwiftUI
     /// to re-process a huge item list. Internal @State/@Query updates still invalidate.
@@ -595,6 +586,14 @@ struct SeriesCategoryContent: View, Equatable {
 
     private var categoryGridColumns: [GridItem] {
         [GridItem(.adaptive(minimum: posterMetrics.categoryGridPosterWidth), spacing: posterMetrics.gridSpacing)]
+    }
+
+    private var wallColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: 2.5),
+            GridItem(.flexible(), spacing: 2.5),
+            GridItem(.flexible(), spacing: 2.5)
+        ]
     }
 
     /// Cheap O(1) change signal for `items`; avoids O(n) array equality in `.task(id:)`.
@@ -643,34 +642,54 @@ struct SeriesCategoryContent: View, Equatable {
                 }
             } else {
                 ScrollView {
-                    LazyVGrid(columns: categoryGridColumns, spacing: posterMetrics.gridRowSpacing) {
+                    LazyVGrid(columns: wallStyle ? wallColumns : categoryGridColumns, spacing: wallStyle ? 2.5 : posterMetrics.gridRowSpacing) {
                         ForEach(Array(displayItems.prefix(visibleCount).enumerated()), id: \.element.series.seriesId) { index, item in
                             NavigationLink(destination: SeriesDetailView(playlist: playlist, series: item.series)) {
-                                SeriesCard(
-                                    playlistId: playlist.id,
-                                    stream: item.series,
-                                    posterWidth: posterMetrics.categoryGridPosterWidth,
-                                    posterHeight: posterMetrics.categoryGridPosterHeight,
-                                    imageLoadProfile: .grid,
-                                    watchProgress: progressMap[String(item.series.seriesId)]
-                                )
+                                if wallStyle {
+                                    NoirPosterCell(
+                                        imageURL: item.series.cover.flatMap { URL(string: $0) },
+                                        title: item.series.name,
+                                        year: DetailFormatting.year(from: item.series.releaseDate),
+                                        ratingText: item.series.rating,
+                                        progress: progressMap[String(item.series.seriesId)],
+                                        iconName: "play.tv"
+                                    )
+                                } else {
+                                    SeriesCard(
+                                        playlistId: playlist.id,
+                                        stream: item.series,
+                                        posterWidth: posterMetrics.categoryGridPosterWidth,
+                                        posterHeight: posterMetrics.categoryGridPosterHeight,
+                                        imageLoadProfile: .grid,
+                                        watchProgress: progressMap[String(item.series.seriesId)]
+                                    )
+                                }
                             }
                             .onAppear { if index >= visibleCount - 15 { loadMore() } }
                         }
                     }
-                    .padding()
+                    .padding(wallStyle ? 0 : 16)
 
                     if visibleCount < displayItems.count {
                         ProgressView()
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 24)
                     }
+
+                    if wallStyle {
+                        NoirMicroLabel(text: L("noir.showing_format", min(visibleCount, displayItems.count), displayItems.count))
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.vertical, 16)
+                        Color.clear.frame(height: Noir.dockClearance)
+                    }
                 }
             }
         }
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                sortFilterMenu
+            if !wallStyle {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    sortFilterMenu
+                }
             }
         }
         .task(id: itemsToken) { await recompute() }
@@ -832,7 +851,8 @@ struct SeriesDetailView: View {
             rating10: currentSeries.rating5Based.map { $0 * 2 },
             ratingText: currentSeries.rating,
             posterIconName: "play.tv",
-            backdropIconName: "play.tv"
+            backdropIconName: "play.tv",
+            microLabel: L("stream.series")
         )
     }
 
@@ -879,8 +899,8 @@ struct SeriesDetailView: View {
                 Button(action: {
                     Task { await toggleFavorite() }
                 }) {
-                    Image(systemName: isFavorite ? "star.fill" : "star")
-                        .foregroundColor(isFavorite ? .yellow : .primary)
+                    Image(systemName: isFavorite ? "heart.fill" : "heart")
+                        .foregroundColor(isFavorite ? Noir.liveRed : .primary)
                 }
             }
         }
@@ -956,7 +976,7 @@ struct SeriesDetailView: View {
     private var contentScroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                DetailHero(config: heroConfig, heroHeight: 380) { url in
+                DetailHero(config: heroConfig, heroHeight: 392) { url in
                     enlargedImage = IdentifiableURL(url: url)
                 }
 
@@ -988,8 +1008,9 @@ struct SeriesDetailView: View {
 
                 seasonsSection
             }
-            .padding(.bottom, 48)
+            .padding(.bottom, Noir.dockClearance)
         }
+        .background(Noir.bg.ignoresSafeArea())
         .scrollIndicators(.hidden)
         .onScrollGeometryChange(for: Bool.self) { geo in
             geo.contentOffset.y > 240
@@ -1012,15 +1033,12 @@ struct SeriesDetailView: View {
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(L("series.seasons"))
-                        .font(.title3.weight(.bold))
+                    NoirMicroLabel(text: L("series.seasons"))
                     Spacer()
                     if let sid = selectedSeasonId,
                        let s = seasons.first(where: { $0.id == sid }),
                        let count = s.episodeCount {
-                        Text(L("detail.episode_count_plural", count))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                        NoirMicroLabel(text: L("detail.episode_count_plural", count))
                     }
                 }
                 .padding(.horizontal, 16)
@@ -1307,6 +1325,7 @@ struct EpisodesPanel: View {
                         EpisodeDetailRow(
                             playlist: playlist,
                             episode: episode,
+                            index: index,
                             seriesId: seriesId,
                             seriesName: seriesName,
                             seriesCover: seriesCover
@@ -1315,17 +1334,17 @@ struct EpisodesPanel: View {
                         }
                         if index < observer.episodes.count - 1 {
                             Divider()
-                                .padding(.leading, posterMetrics.episodeRowDividerLeading)
+                                .padding(.leading, 16)
                         }
                     }
                 }
                 .onChange(of: observer.episodes) { _, newValue in
                     let urls = newValue.compactMap(\.cover).compactMap { URL(string: $0) }
-                    ListImagePrefetch.start(urls: urls, width: posterMetrics.episodeThumbWidth, height: posterMetrics.episodeThumbHeight, contentMode: .fill, loadProfile: .grid)
+                    ListImagePrefetch.start(urls: urls, width: 104, height: 60, contentMode: .fill, loadProfile: .grid)
                 }
                 .onAppear {
                     let urls = observer.episodes.compactMap(\.cover).compactMap { URL(string: $0) }
-                    ListImagePrefetch.start(urls: urls, width: posterMetrics.episodeThumbWidth, height: posterMetrics.episodeThumbHeight, contentMode: .fill, loadProfile: .grid)
+                    ListImagePrefetch.start(urls: urls, width: 104, height: 60, contentMode: .fill, loadProfile: .grid)
                 }
             }
         }
@@ -1341,6 +1360,7 @@ struct EpisodesPanel: View {
 private struct EpisodeDetailRow: View {
     let playlist: Playlist
     let episode: DBEpisode
+    let index: Int
     let seriesId: String
     let seriesName: String
     let seriesCover: String?
@@ -1352,6 +1372,7 @@ private struct EpisodeDetailRow: View {
     init(
         playlist: Playlist,
         episode: DBEpisode,
+        index: Int,
         seriesId: String,
         seriesName: String,
         seriesCover: String?,
@@ -1359,6 +1380,7 @@ private struct EpisodeDetailRow: View {
     ) {
         self.playlist = playlist
         self.episode = episode
+        self.index = index
         self.seriesId = seriesId
         self.seriesName = seriesName
         self.seriesCover = seriesCover
@@ -1374,36 +1396,33 @@ private struct EpisodeDetailRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
+                NoirGhostNumber(value: episode.episodeNum ?? (index + 1), size: 27)
+                    .frame(width: 30, alignment: .center)
+
                 ZStack(alignment: .bottom) {
                     CachedImage(
                         url: episode.cover.flatMap { URL(string: $0) },
-                        width: posterMetrics.episodeThumbWidth,
-                        height: posterMetrics.episodeThumbHeight,
-                        cornerRadius: 8,
+                        width: 104,
+                        height: 60,
+                        cornerRadius: 6,
                         contentMode: .fill,
                         iconName: "play.rectangle.fill",
                         loadProfile: .grid
                     )
-                    
+
                     if let history = watchHistory, history.durationMs > 0 {
                         let progress = Double(history.lastTimeMs) / Double(history.durationMs)
-                        Rectangle()
-                            .fill(Color.accentColor)
-                            .frame(height: 3)
-                            .frame(width: posterMetrics.episodeThumbWidth * min(max(progress, 0), 1))
-                            .frame(maxWidth: posterMetrics.episodeThumbWidth, alignment: .leading)
-                            .background(Color.black.opacity(0.3))
-                            .cornerRadius(1.5)
-                            .padding(.bottom, 2)
-                            .padding(.horizontal, 4)
+                        NoirGradientProgress(fraction: progress, height: 3)
+                            .frame(width: 104)
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(episodeTitle)
-                        .font(.subheadline.weight(.semibold))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(displayTitle)
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.primary)
+                        .lineLimit(2)
 
                     FlowMetaRow(episode: episode)
 
@@ -1414,12 +1433,12 @@ private struct EpisodeDetailRow: View {
                                 .font(.caption)
                                 .foregroundStyle(.green)
                                 .labelStyle(.titleAndIcon)
-                        } else {
-                            let remainingMs = history.durationMs - history.lastTimeMs
-                            Label(L("detail.remaining_format", formatWatchMs(remainingMs)), systemImage: "play.circle")
-                                .font(.caption)
-                                .foregroundStyle(Color.accentColor)
-                                .labelStyle(.titleAndIcon)
+                        } else if progress > 0.02 {
+                            Text(L("detail.resume"))
+                                .font(.system(size: 10.5, weight: .heavy))
+                                .tracking(1.6)
+                                .textCase(.uppercase)
+                                .foregroundStyle(Noir.accentGradient)
                         }
                     }
 
@@ -1427,7 +1446,7 @@ private struct EpisodeDetailRow: View {
                         Text(plot)
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            .lineLimit(5)
+                            .lineLimit(3)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -1467,6 +1486,12 @@ private struct EpisodeDetailRow: View {
         let raw = episode.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let title = raw.isEmpty ? L("detail.episode_fallback") : raw
         return "\(num)\(title)"
+    }
+
+    /// Display title without the numeric prefix — the ghost numeral carries it.
+    private var displayTitle: String {
+        let raw = episode.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return raw.isEmpty ? L("detail.episode_fallback") : raw
     }
 
     private func formatWatchMs(_ ms: Int) -> String {

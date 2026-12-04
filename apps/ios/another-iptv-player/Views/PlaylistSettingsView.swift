@@ -1,6 +1,9 @@
 import SwiftUI
 import GRDB
 
+/// Noir Settings hub (build 101, round-1 approved mockup 12): grouped cards —
+/// Account / Appearance / General / About. All detailed settings live on
+/// subpages so no base functionality is lost.
 struct PlaylistSettingsView: View {
     let playlist: Playlist
     let onDismiss: () -> Void
@@ -33,14 +36,203 @@ struct PlaylistSettingsView: View {
 
     @State private var downloadUsedBytes: Int64 = 0
     @State private var showingDeleteAllDownloadsAlert = false
-    
+
     init(playlist: Playlist, onDismiss: @escaping () -> Void) {
         self.playlist = playlist
         self.onDismiss = onDismiss
         _filterAdultContent = State(initialValue: playlist.filterAdultContent)
     }
 
+    private var versionText: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "-"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "-"
+        return L("noir.settings.version_format", short, build, L("noir.free_forever"))
+    }
+
     var body: some View {
+        Form {
+            Section {
+                NavigationLink {
+                    accountDetail
+                } label: {
+                    HStack(spacing: 12) {
+                        NoirGradientAvatar(name: playlist.name, size: 34)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(playlist.name)
+                                .font(.system(size: 14.5, weight: .semibold))
+                                .foregroundStyle(Noir.textPrimary)
+                                .lineLimit(1)
+                            Text(accountSubtitle)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                Button {
+                    onDismiss()
+                } label: {
+                    hubRow(icon: "plus", title: L("noir.add_account"), subtitle: L("noir.add_account.subtitle"), chevron: true)
+                }
+            } header: {
+                NoirMicroLabel(text: L("noir.settings.account"))
+            }
+            .listRowBackground(Noir.panel)
+
+            Section {
+                hubRow(icon: "paintbrush.fill", title: L("noir.settings.theme"), value: L("noir.settings.theme_value"))
+                hubRow(icon: "swirl.circle.fill", title: L("noir.settings.accent"), value: L("noir.settings.accent_value"))
+                NavigationLink {
+                    SubtitleAppearanceSettingsPage()
+                } label: {
+                    hubRow(icon: "captions.bubble.fill", title: L("noir.settings.subtitle_appearance"), subtitle: L("noir.settings.subtitle_appearance.subtitle"))
+                }
+            } header: {
+                NoirMicroLabel(text: L("noir.settings.appearance"))
+            }
+            .listRowBackground(Noir.panel)
+
+            Section {
+                NavigationLink {
+                    NoirLanguagePage()
+                } label: {
+                    hubRow(icon: "globe", title: L("settings.language.title"))
+                }
+                NavigationLink {
+                    storageDetail
+                } label: {
+                    hubRow(
+                        icon: "arrow.down.circle.fill",
+                        title: L("noir.settings.storage"),
+                        subtitle: ByteCountFormatter.string(fromByteCount: downloadUsedBytes, countStyle: .file)
+                    )
+                }
+                NavigationLink {
+                    playbackDetail
+                } label: {
+                    hubRow(icon: "play.circle.fill", title: L("noir.settings.playback"))
+                }
+            } header: {
+                NoirMicroLabel(text: L("noir.settings.general"))
+            }
+            .listRowBackground(Noir.panel)
+
+            Section {
+                NavigationLink {
+                    NoirInfoTextPage(title: L("noir.settings.privacy"), text: L("noir.privacy.text"))
+                } label: {
+                    hubRow(icon: "lock.shield.fill", title: L("noir.settings.privacy"))
+                }
+                NavigationLink {
+                    NoirInfoTextPage(title: L("noir.settings.terms"), text: L("noir.terms.text"))
+                } label: {
+                    hubRow(icon: "doc.text.fill", title: L("noir.settings.terms"))
+                }
+                HStack {
+                    Text(L("settings.about.version"))
+                        .font(.system(size: 14.5, weight: .semibold))
+                    Spacer()
+                    Text(versionText)
+                        .font(.system(size: 13))
+                        .foregroundColor(.secondary)
+                }
+                .padding(.vertical, 2)
+            } header: {
+                NoirMicroLabel(text: L("settings.about.title"))
+            }
+            .listRowBackground(Noir.panel)
+
+            Section {
+                Text(L("noir.settings.footer"))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Noir.microGray)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .multilineTextAlignment(.center)
+            }
+            .listRowBackground(Color.clear)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Noir.bg.ignoresSafeArea())
+        .tint(Noir.accentStart)
+        .alert(L("history.clear.title"), isPresented: $showClearHistoryAlert) {
+            Button(L("common.cancel"), role: .cancel) { }
+            Button(L("common.confirm_delete_yes"), role: .destructive) {
+                Task { await clearHistory() }
+            }
+        } message: {
+            Text(L("history.clear.message.all"))
+        }
+        .alert(L("download.delete_all"), isPresented: $showingDeleteAllDownloadsAlert) {
+            Button(L("common.cancel"), role: .cancel) { }
+            Button(L("common.confirm_delete_yes"), role: .destructive) {
+                Task {
+                    await DownloadManager.shared.deleteAll(playlistId: playlist.id)
+                    await refreshDownloadUsage()
+                }
+            }
+        } message: {
+            Text(L("download.delete_all.message"))
+        }
+        .task {
+            await fetchAuthInfo()
+            await fetchLocalStats()
+            await refreshDownloadUsage()
+        }
+        .refreshable {
+            await fetchAuthInfo()
+            await fetchLocalStats()
+            await refreshDownloadUsage()
+        }
+    }
+
+    private var accountSubtitle: String {
+        let source = playlist.serverURL.isEmpty ? L("playlists.local_file") : (URL(string: playlist.serverURL)?.host ?? playlist.serverURL)
+        return "Xtream · \(source)"
+    }
+
+    private func hubRow(icon: String, title: String, subtitle: String? = nil, value: String? = nil, chevron: Bool = false) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Noir.textPrimary)
+                .frame(width: 30, height: 30)
+                .background(Noir.tile, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(Noir.textPrimary)
+                    .lineLimit(1)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+            Spacer(minLength: 6)
+            if let value {
+                Text(value)
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            }
+            if chevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Noir.microGray)
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+    }
+
+    // MARK: - Account detail (switch / refresh / info / stats / content)
+
+    private var accountDetail: some View {
         Form {
             Section {
                 Button {
@@ -84,87 +276,7 @@ struct PlaylistSettingsView: View {
                     }
                 }
             }
-
-            Section(header: Text(L("download.title"))) {
-                NavigationLink {
-                    DownloadsView(playlist: playlist)
-                } label: {
-                    HStack {
-                        Text(L("download.title"))
-                        Spacer()
-                        Image(systemName: "arrow.down.circle")
-                    }
-                }
-
-                Toggle(isOn: $downloadWifiOnly) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("download.wifi_only.title"))
-                        Text(L("download.wifi_only.desc"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                HStack {
-                    Text(L("download.storage_used"))
-                    Spacer()
-                    Text(ByteCountFormatter.string(fromByteCount: downloadUsedBytes, countStyle: .file))
-                        .foregroundColor(.secondary)
-                }
-
-                if downloadUsedBytes > 0 {
-                    Button(role: .destructive) {
-                        showingDeleteAllDownloadsAlert = true
-                    } label: {
-                        HStack {
-                            Text(L("download.delete_all"))
-                            Spacer()
-                            Image(systemName: "trash")
-                        }
-                    }
-                }
-            }
-
-            LanguagePickerSection()
-
-            // — Player Settings —
-            Section(header: Text(L("settings.player.title"))) {
-                Toggle(isOn: $pipEnabled) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("settings.player.pip.title"))
-                        Text(L("settings.player.pip.desc"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Toggle(isOn: $continuePlayingInBackground) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("settings.player.background.title"))
-                        Text(L("settings.player.background.desc"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Toggle(isOn: $speedUpOnLongPress) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("settings.player.longpress.title"))
-                        Text(L("settings.player.longpress.desc"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Toggle(isOn: $autoPlayNextEpisode) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("settings.player.autonext.title"))
-                        Text(L("settings.player.autonext.desc"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
+            .listRowBackground(Noir.panel)
 
             // — Playlist & Abonelik Bilgileri (birleşik) —
             Section(header: HStack {
@@ -258,6 +370,7 @@ struct PlaylistSettingsView: View {
                     }
                 }
             }
+            .listRowBackground(Noir.panel)
 
             // — İçerik İstatistikleri + Sunucu Bilgileri —
             if authResponse?.userInfo != nil {
@@ -290,6 +403,7 @@ struct PlaylistSettingsView: View {
                             .foregroundColor(.secondary)
                     }
                 }
+                .listRowBackground(Noir.panel)
 
                 if authResponse?.serverInfo?.timezone != nil
                     || (authResponse?.userInfo?.message.map { !$0.isEmpty } ?? false) {
@@ -312,9 +426,12 @@ struct PlaylistSettingsView: View {
                             }
                         }
                     }
+                    .listRowBackground(Noir.panel)
                 }
 
-                // — EPG (TV Rehberi) —
+                // EPG veri ayarları — rehber ekranı yok (sahibi kesti); bu bölüm
+                // yalnızca oynatıcının now/next verisini yapılandırır, hesap
+                // detayının içinde yaşar, hub'da satırı yoktur.
                 XtreamEPGSettingsSection(playlist: playlist)
 
                 // — İçerik Yönetimi —
@@ -342,63 +459,118 @@ struct PlaylistSettingsView: View {
                     }
                     .disabled(historyCount == 0)
                 }
+                .listRowBackground(Noir.panel)
             }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Noir.bg.ignoresSafeArea())
+        .tint(Noir.accentStart)
+        .navigationTitle(playlist.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
 
-            Section(header: Text(L("settings.about.title"))) {
+    // MARK: - Storage & Downloads detail
+
+    private var storageDetail: some View {
+        Form {
+            Section(header: Text(L("download.title"))) {
+                NavigationLink {
+                    DownloadsView(playlist: playlist)
+                } label: {
+                    HStack {
+                        Text(L("download.title"))
+                        Spacer()
+                        Image(systemName: "arrow.down.circle")
+                    }
+                }
+
+                Toggle(isOn: $downloadWifiOnly) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("download.wifi_only.title"))
+                        Text(L("download.wifi_only.desc"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 HStack {
-                    Text(L("settings.about.version"))
+                    Text(L("download.storage_used"))
                     Spacer()
-                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "-")
+                    Text(ByteCountFormatter.string(fromByteCount: downloadUsedBytes, countStyle: .file))
                         .foregroundColor(.secondary)
                 }
 
-                Link(destination: URL(string: "https://github.com/bsogulcan/another-iptv-player")!) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L("settings.about.github.title"))
-                            Text(L("settings.about.github.desc"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                if downloadUsedBytes > 0 {
+                    Button(role: .destructive) {
+                        showingDeleteAllDownloadsAlert = true
+                    } label: {
+                        HStack {
+                            Text(L("download.delete_all"))
+                            Spacer()
+                            Image(systemName: "trash")
                         }
-                        Spacer()
-                        Image(systemName: "arrow.up.right")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
                     }
                 }
             }
+            .listRowBackground(Noir.panel)
         }
-        .alert(L("history.clear.title"), isPresented: $showClearHistoryAlert) {
-            Button(L("common.cancel"), role: .cancel) { }
-            Button(L("common.confirm_delete_yes"), role: .destructive) {
-                Task { await clearHistory() }
-            }
-        } message: {
-            Text(L("history.clear.message.all"))
-        }
-        .alert(L("download.delete_all"), isPresented: $showingDeleteAllDownloadsAlert) {
-            Button(L("common.cancel"), role: .cancel) { }
-            Button(L("common.confirm_delete_yes"), role: .destructive) {
-                Task {
-                    await DownloadManager.shared.deleteAll(playlistId: playlist.id)
-                    await refreshDownloadUsage()
+        .scrollContentBackground(.hidden)
+        .background(Noir.bg.ignoresSafeArea())
+        .tint(Noir.accentStart)
+        .navigationTitle(L("noir.settings.storage"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: - Playback detail
+
+    private var playbackDetail: some View {
+        Form {
+            Section(header: Text(L("settings.player.title"))) {
+                Toggle(isOn: $pipEnabled) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("settings.player.pip.title"))
+                        Text(L("settings.player.pip.desc"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Toggle(isOn: $continuePlayingInBackground) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("settings.player.background.title"))
+                        Text(L("settings.player.background.desc"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Toggle(isOn: $speedUpOnLongPress) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("settings.player.longpress.title"))
+                        Text(L("settings.player.longpress.desc"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Toggle(isOn: $autoPlayNextEpisode) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("settings.player.autonext.title"))
+                        Text(L("settings.player.autonext.desc"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
-        } message: {
-            Text(L("download.delete_all.message"))
+            .listRowBackground(Noir.panel)
         }
-        .task {
-            await fetchAuthInfo()
-            await fetchLocalStats()
-            await refreshDownloadUsage()
-        }
-        .refreshable {
-            await fetchAuthInfo()
-            await fetchLocalStats()
-            await refreshDownloadUsage()
-        }
+        .scrollContentBackground(.hidden)
+        .background(Noir.bg.ignoresSafeArea())
+        .tint(Noir.accentStart)
+        .navigationTitle(L("noir.settings.playback"))
+        .navigationBarTitleDisplayMode(.inline)
     }
-    
+
     private func refreshDownloadUsage() async {
         let pid = playlist.id
         let bytes = await Task.detached(priority: .utility) {
@@ -417,7 +589,7 @@ struct PlaylistSettingsView: View {
                 let history = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM watchHistory WHERE playlistId = ?", arguments: [pid]) ?? 0
                 return (live, vod, series, history)
             }
-            
+
             await MainActor.run {
                 self.liveCount = counts.0
                 self.vodCount = counts.1
@@ -428,7 +600,7 @@ struct PlaylistSettingsView: View {
             print("Stats fetch error: \(error)")
         }
     }
-    
+
     private func clearHistory() async {
         do {
             let pid = playlist.id
@@ -442,7 +614,7 @@ struct PlaylistSettingsView: View {
             print("History clear error: \(error)")
         }
     }
-    
+
     private func fetchAuthInfo() async {
         isLoading = true
         errorMessage = nil
@@ -468,7 +640,7 @@ struct PlaylistSettingsView: View {
             }
         }
     }
-    
+
     private func calculateRemainingDays(expDate: String?) -> String {
         guard let expDateStr = expDate, let timestamp = TimeInterval(expDateStr) else {
             return L("settings.playlist.unlimited_or_unknown")
@@ -490,7 +662,7 @@ struct PlaylistSettingsView: View {
         }
         return L("settings.playlist.unknown")
     }
-    
+
     private func saveFilterSetting(newValue: Bool) async {
         var updated = playlist
         updated.filterAdultContent = newValue
@@ -534,3 +706,41 @@ struct PlaylistSettingsView: View {
     }
 }
 
+// MARK: - Shared Noir settings pages
+
+/// Language picker hosted on its own page (the picker itself is a Form section).
+struct NoirLanguagePage: View {
+    var body: some View {
+        Form {
+            LanguagePickerSection()
+        }
+        .scrollContentBackground(.hidden)
+        .background(Noir.bg.ignoresSafeArea())
+        .tint(Noir.accentStart)
+        .navigationTitle(L("settings.language.title"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Plain-text info page (Privacy / Terms) with factual, on-device statements.
+struct NoirInfoTextPage: View {
+    let title: String
+    let text: String
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                NoirMicroLabel(text: title, accent: true)
+                Text(text)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Color.white.opacity(0.88))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+        }
+        .noirBackground()
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

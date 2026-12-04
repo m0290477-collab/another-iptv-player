@@ -12,6 +12,8 @@ struct DetailHeroConfig {
     var ratingText: String?
     var posterIconName: String
     var backdropIconName: String
+    /// Noir micro line above the title (e.g. "MOVIE"), build 101.
+    var microLabel: String? = nil
 }
 
 // MARK: - Cinematic Hero
@@ -73,8 +75,8 @@ struct DetailHero: View {
         } else {
             LinearGradient(
                 colors: [
-                    Color.accentColor.opacity(0.28),
-                    Color(UIColor.systemBackground)
+                    Noir.accentEnd.opacity(0.28),
+                    Noir.bg
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -88,8 +90,8 @@ struct DetailHero: View {
             stops: [
                 .init(color: .clear, location: 0),
                 .init(color: .clear, location: 0.5),
-                .init(color: Color(UIColor.systemBackground).opacity(0.78), location: 0.85),
-                .init(color: Color(UIColor.systemBackground), location: 1)
+                .init(color: Noir.bg.opacity(0.78), location: 0.85),
+                .init(color: Noir.bg, location: 1)
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -99,45 +101,27 @@ struct DetailHero: View {
     }
 
     private var overlayLayer: some View {
-        HStack(alignment: .bottom, spacing: 16) {
-            CachedImage(
-                url: config.posterURL,
-                width: metrics.seriesDetailHeroWidth,
-                height: metrics.seriesDetailHeroHeight,
-                cornerRadius: 14,
-                contentMode: .fill,
-                iconName: config.posterIconName
-            )
-            .shadow(color: .black.opacity(0.45), radius: 14, y: 8)
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
-            )
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if let url = config.posterURL {
-                    onPosterTap?(url)
-                }
+        VStack(alignment: .leading, spacing: 9) {
+            if let micro = config.microLabel {
+                NoirMicroLabel(text: micro, accent: true)
             }
-            .allowsHitTesting(config.posterURL != nil)
+            Text(config.title)
+                .font(.system(size: 38, weight: .black))
+                .tracking(-0.6)
+                .textCase(.uppercase)
+                .foregroundStyle(.white)
+                .lineLimit(3)
+                .multilineTextAlignment(.leading)
+                .shadow(color: .black.opacity(0.55), radius: 10, y: 3)
 
-            VStack(alignment: .leading, spacing: 10) {
-                Text(config.title)
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-
-                DetailHeroMetaRow(
-                    year: config.year,
-                    runtime: config.runtime,
-                    rating10: config.rating10,
-                    ratingText: config.ratingText
-                )
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 4)
+            DetailHeroMetaRow(
+                year: config.year,
+                runtime: config.runtime,
+                rating10: config.rating10,
+                ratingText: config.ratingText
+            )
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -209,44 +193,35 @@ struct DetailActionBar: View {
     private var primaryCTA: some View {
         Button(action: onPrimary) {
             VStack(spacing: 0) {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Image(systemName: primaryIcon)
-                        .font(.title3)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(primaryTitle)
-                            .font(.subheadline.weight(.bold))
-                        if let sub = primarySubtitle, !sub.isEmpty {
-                            Text(sub)
-                                .font(.caption2)
-                                .opacity(0.82)
-                                .lineLimit(1)
-                        }
+                        .font(.system(size: 15, weight: .bold))
+                    Text(primaryTitle)
+                        .font(.system(size: 16, weight: .heavy))
+                        .lineLimit(1)
+                    if let sub = primarySubtitle, !sub.isEmpty {
+                        Text("· \(sub)")
+                            .font(.system(size: 12, weight: .bold))
+                            .opacity(0.85)
+                            .lineLimit(1)
                     }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.bold))
-                        .opacity(0.85)
+                    Spacer(minLength: 0)
                 }
                 .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
+                .padding(.horizontal, 20)
+                .frame(height: 52)
 
                 if let progress {
                     ProgressView(value: min(max(progress, 0), 1))
                         .tint(.white)
-                        .padding(.horizontal, 18)
-                        .padding(.bottom, 10)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 8)
+                        .offset(y: -6)
                 }
             }
-            .background(
-                LinearGradient(
-                    colors: [Color.accentColor, Color.accentColor.opacity(0.78)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .shadow(color: Color.accentColor.opacity(0.35), radius: 12, y: 6)
+            .background(Noir.accentGradient)
+            .clipShape(Capsule())
+            .shadow(color: Noir.accentEnd.opacity(0.4), radius: 12, y: 6)
         }
         .buttonStyle(.plain)
     }
@@ -303,12 +278,16 @@ private struct DetailSecondaryLabel: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            Capsule()
                 .fill(.ultraThinMaterial)
         )
+        .background(
+            Capsule()
+                .fill(Color.black.opacity(0.22))
+        )
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+            Capsule()
+                .strokeBorder(Noir.glassBorder, lineWidth: 1)
         )
     }
 }
@@ -328,10 +307,10 @@ struct GenreChipRow: View {
                             .foregroundStyle(.primary.opacity(0.85))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(Capsule().fill(.ultraThinMaterial))
+                            .background(Capsule().fill(Noir.panel))
                             .overlay(
                                 Capsule()
-                                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+                                    .strokeBorder(Noir.hairline, lineWidth: 1)
                             )
                     }
                 }
@@ -357,12 +336,10 @@ struct DetailPlotBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("movie.plot"))
-                .font(.headline)
-                .foregroundStyle(.primary)
+            NoirMicroLabel(text: L("movie.plot"))
 
             Text(plot)
-                .font(.subheadline)
+                .font(.system(size: 14))
                 .foregroundStyle(.secondary)
                 .lineLimit(expanded ? nil : Self.collapsedLineLimit)
                 .fixedSize(horizontal: false, vertical: true)
@@ -370,14 +347,14 @@ struct DetailPlotBlock: View {
                 .background(alignment: .topLeading) {
                     ZStack(alignment: .topLeading) {
                         Text(plot)
-                            .font(.subheadline)
+                            .font(.system(size: 14))
                             .lineLimit(Self.collapsedLineLimit)
                             .fixedSize(horizontal: false, vertical: true)
                             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { newValue in
                                 limitedHeight = newValue
                             }
                         Text(plot)
-                            .font(.subheadline)
+                            .font(.system(size: 14))
                             .lineLimit(nil)
                             .fixedSize(horizontal: false, vertical: true)
                             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { newValue in
@@ -412,14 +389,15 @@ struct DetailInfoTextBlock: View {
     var lineLimit: Int? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label.uppercased())
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(.tertiary)
-                .tracking(0.4)
+        VStack(alignment: .leading, spacing: 5) {
+            Rectangle()
+                .fill(Noir.hairline)
+                .frame(height: 1)
+                .padding(.bottom, 7)
+            NoirMicroLabel(text: label)
             Text(value)
-                .font(.subheadline)
-                .foregroundStyle(.primary.opacity(0.9))
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(.primary.opacity(0.92))
                 .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -437,7 +415,7 @@ struct DetailSeasonTabBar: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 22) {
                     ForEach(seasons) { season in
                         let isSelected = selectedId == season.id
                         Button {
@@ -445,22 +423,16 @@ struct DetailSeasonTabBar: View {
                                 selectedId = season.id
                             }
                         } label: {
-                            Text(season.name ?? L("series.season_format", season.seasonNumber))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.85))
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .background(
-                                    Capsule()
-                                        .fill(isSelected ? Color.accentColor : Color.clear)
-                                )
-                                .overlay(
-                                    Capsule()
-                                        .strokeBorder(
-                                            isSelected ? Color.clear : Color.primary.opacity(0.14),
-                                            lineWidth: 1
-                                        )
-                                )
+                            VStack(spacing: 7) {
+                                Text(season.name ?? L("series.season_format", season.seasonNumber))
+                                    .font(.system(size: 13.5, weight: isSelected ? .heavy : .semibold))
+                                    .foregroundStyle(isSelected ? Noir.textPrimary : Noir.inactive)
+                                    .lineLimit(1)
+                                Rectangle()
+                                    .fill(isSelected ? Noir.accentGradient : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
+                                    .frame(height: 2.5)
+                                    .clipShape(Capsule())
+                            }
                         }
                         .buttonStyle(.plain)
                         .id(season.id)

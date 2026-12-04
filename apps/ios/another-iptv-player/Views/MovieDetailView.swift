@@ -17,6 +17,7 @@ struct MovieDetailView: View {
     @State private var showNavTitle: Bool = false
     @State private var pendingMovieDetail: DBVODStream?
     @EnvironmentObject private var playerOverlay: PlayerOverlayController
+    @ObservedObject private var contentStore = PlaylistContentStore.shared
     @Query<VODByIDRequest> private var movieRecord: DBVODStream?
     @Query<IsFavoriteRequest> private var isFavorite: Bool
     @Query<WatchHistoryRequest> private var watchHistory: DBWatchHistory?
@@ -66,8 +67,16 @@ struct MovieDetailView: View {
             rating10: currentMovie.rating5Based.map { $0 * 2 },
             ratingText: currentMovie.rating,
             posterIconName: "film",
-            backdropIconName: "film"
+            backdropIconName: "film",
+            microLabel: L("stream.vod")
         )
+    }
+
+    /// Same-category titles for the "More Like This" row (mockup 06).
+    private var moreLikeThis: [DBVODStream] {
+        guard let categoryId = currentMovie.categoryId else { return [] }
+        let items = contentStore.vodStreamsByCategoryId[categoryId] ?? []
+        return Array(items.map(\.stream).filter { $0.streamId != currentMovie.streamId }.prefix(12))
     }
 
     var body: some View {
@@ -86,8 +95,8 @@ struct MovieDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: toggleFavorite) {
-                    Image(systemName: isFavorite ? "star.fill" : "star")
-                        .foregroundColor(isFavorite ? .yellow : .primary)
+                    Image(systemName: isFavorite ? "heart.fill" : "heart")
+                        .foregroundColor(isFavorite ? Noir.liveRed : .primary)
                 }
             }
         }
@@ -124,7 +133,7 @@ struct MovieDetailView: View {
     private var contentScroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                DetailHero(config: heroConfig, heroHeight: 380) { url in
+                DetailHero(config: heroConfig, heroHeight: 430) { url in
                     enlargedImage = IdentifiableURL(url: url)
                 }
 
@@ -174,9 +183,42 @@ struct MovieDetailView: View {
                 if let cast = currentMovie.cast?.trimmingCharacters(in: .whitespacesAndNewlines), !cast.isEmpty {
                     DetailInfoTextBlock(label: L("movie.cast"), value: cast, lineLimit: 3)
                 }
+
+                if let ext = currentMovie.containerExtension?.trimmingCharacters(in: .whitespacesAndNewlines), !ext.isEmpty {
+                    DetailInfoTextBlock(label: L("noir.quality"), value: ext.uppercased())
+                }
+
+                if !moreLikeThis.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        NoirMicroLabel(text: L("noir.more_like_this"))
+                            .padding(.horizontal, 16)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 2.5) {
+                                ForEach(moreLikeThis) { item in
+                                    Button {
+                                        pendingMovieDetail = item
+                                    } label: {
+                                        NoirPosterCell(
+                                            imageURL: item.streamIcon.flatMap { URL(string: $0) },
+                                            title: item.name,
+                                            year: DetailFormatting.year(from: item.releaseDate),
+                                            ratingText: item.rating,
+                                            iconName: "film"
+                                        )
+                                        .frame(width: 104)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                        }
+                    }
+                    .padding(.top, 6)
+                }
             }
-            .padding(.bottom, 48)
+            .padding(.bottom, Noir.dockClearance)
         }
+        .background(Noir.bg.ignoresSafeArea())
         .scrollIndicators(.hidden)
         .onScrollGeometryChange(for: Bool.self) { geo in
             geo.contentOffset.y > 240

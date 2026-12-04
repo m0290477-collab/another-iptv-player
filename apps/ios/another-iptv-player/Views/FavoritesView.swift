@@ -34,15 +34,19 @@ struct FavoritesView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            Picker(L("favorites.type"), selection: $selectedType) {
-                Text(L("dashboard.live")).tag("live")
-                Text(L("dashboard.movies")).tag("vod")
-                Text(L("dashboard.series")).tag("series")
+            // Noir tabs with counts (mockup 09) instead of a segmented picker.
+            HStack(spacing: 22) {
+                favTab(title: L("dashboard.movies"), count: favoriteVODs.count, tag: "vod")
+                favTab(title: L("dashboard.series"), count: favoriteSeries.count, tag: "series")
+                favTab(title: L("dashboard.live"), count: favoriteLive.count, tag: "live")
+                Spacer()
             }
-            .pickerStyle(.segmented)
-            .padding()
-            .background(.ultraThinMaterial)
-            
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+
+            Rectangle().fill(Noir.hairline).frame(height: 1)
+
             Group {
                 if selectedType == "live" {
                     liveGrid
@@ -53,9 +57,33 @@ struct FavoritesView: View {
                 }
             }
         }
-        .navigationTitle(L("favorites.title"))
+        .noirBackground()
+        .navigationTitle(L("noir.my_list"))
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: L("favorites.search_placeholder"))
+    }
+
+    private func favTab(title: String, count: Int, tag: String) -> some View {
+        Button {
+            selectedType = tag
+        } label: {
+            VStack(spacing: 7) {
+                HStack(spacing: 5) {
+                    Text(title)
+                        .font(.system(size: 13.5, weight: selectedType == tag ? .heavy : .semibold))
+                    Text("\(count)")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(selectedType == tag ? Noir.accentStart : Noir.microGray)
+                }
+                .foregroundStyle(selectedType == tag ? Noir.textPrimary : Noir.inactive)
+                .lineLimit(1)
+                Rectangle()
+                    .fill(selectedType == tag ? Noir.accentGradient : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
+                    .frame(height: 2.5)
+                    .clipShape(Capsule())
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Search filtering (favori listeleri küçük olduğundan render başına filtre yeterli)
@@ -104,75 +132,106 @@ struct FavoritesView: View {
             emptyState(icon: "tv", message: trimmedQuery.isEmpty ? L("favorites.empty.live") : L("list.no_result"))
         } else {
             ScrollView {
-                LazyVGrid(columns: gridColumns, spacing: posterMetrics.gridRowSpacing) {
+                LazyVStack(spacing: 0) {
                     ForEach(displayedLive) { item in
-                        LiveStreamCard(
-                            playlistId: playlist.id,
-                            stream: item.stream,
-                            width: posterMetrics.liveGridIconSize,
-                            iconSize: posterMetrics.liveGridIconSize,
-                            imageLoadProfile: .grid,
-                            onStreamSelected: { stream, history in
-                                presentFavoriteLive(stream: stream, history: history)
+                        Button {
+                            presentFavoriteLive(stream: item.stream, history: nil)
+                        } label: {
+                            HStack(spacing: 13) {
+                                CachedImage(
+                                    url: item.stream.streamIcon.flatMap { URL(string: $0) },
+                                    width: 46,
+                                    height: 46,
+                                    cornerRadius: 12,
+                                    iconName: "tv",
+                                    loadProfile: .grid
+                                )
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(item.stream.name)
+                                        .font(.system(size: 15, weight: .bold))
+                                        .foregroundStyle(Noir.textPrimary)
+                                        .lineLimit(1)
+                                    Text(item.categoryName)
+                                        .font(.system(size: 11.5))
+                                        .foregroundStyle(Noir.microGray)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 8)
+                                Image(systemName: "heart.fill")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(Noir.liveRed)
                             }
-                        )
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 12)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        Rectangle().fill(Noir.hairline).frame(height: 1)
                     }
+                    Color.clear.frame(height: Noir.dockClearance)
                 }
-                .padding()
             }
         }
     }
-    
+
     @ViewBuilder
     private var vodGrid: some View {
         if displayedVODs.isEmpty {
             emptyState(icon: "film", message: trimmedQuery.isEmpty ? L("favorites.empty.movie") : L("list.no_result"))
         } else {
             ScrollView {
-                LazyVGrid(columns: gridColumns, spacing: posterMetrics.gridRowSpacing) {
+                LazyVGrid(columns: wallColumns, spacing: 2.5) {
                     ForEach(displayedVODs) { item in
                         NavigationLink(destination: MovieDetailView(playlist: playlist, movie: item.stream)) {
-                            VODStreamCard(
-                                playlistId: playlist.id,
-                                stream: item.stream,
-                                categoryName: item.categoryName,
-                                posterWidth: posterMetrics.categoryGridPosterWidth,
-                                posterHeight: posterMetrics.categoryGridPosterHeight,
-                                imageLoadProfile: ImageLoadProfile.grid,
-                                watchProgress: vodProgressMap[String(item.stream.streamId)]
+                            NoirPosterCell(
+                                imageURL: item.stream.streamIcon.flatMap { URL(string: $0) },
+                                title: item.stream.name,
+                                ratingText: item.stream.rating,
+                                progress: vodProgressMap[String(item.stream.streamId)],
+                                showFavoriteBadge: true,
+                                iconName: "film"
                             )
                         }
+                        .buttonStyle(.plain)
                     }
                 }
-                .padding()
+                Color.clear.frame(height: Noir.dockClearance)
             }
         }
     }
-    
+
     @ViewBuilder
     private var seriesGrid: some View {
         if displayedSeries.isEmpty {
             emptyState(icon: "play.tv", message: trimmedQuery.isEmpty ? L("favorites.empty.series") : L("list.no_result"))
         } else {
             ScrollView {
-                LazyVGrid(columns: gridColumns, spacing: posterMetrics.gridRowSpacing) {
+                LazyVGrid(columns: wallColumns, spacing: 2.5) {
                     ForEach(displayedSeries) { item in
                         NavigationLink(destination: SeriesDetailView(playlist: playlist, series: item.series)) {
-                            SeriesCard(
-                                playlistId: playlist.id,
-                                stream: item.series,
-                                categoryName: item.categoryName,
-                                posterWidth: posterMetrics.categoryGridPosterWidth,
-                                posterHeight: posterMetrics.categoryGridPosterHeight,
-                                imageLoadProfile: ImageLoadProfile.grid,
-                                watchProgress: seriesProgressMap[String(item.series.seriesId)]
+                            NoirPosterCell(
+                                imageURL: item.series.cover.flatMap { URL(string: $0) },
+                                title: item.series.name,
+                                ratingText: item.series.rating,
+                                progress: seriesProgressMap[String(item.series.seriesId)],
+                                showFavoriteBadge: true,
+                                iconName: "play.tv"
                             )
                         }
+                        .buttonStyle(.plain)
                     }
                 }
-                .padding()
+                Color.clear.frame(height: Noir.dockClearance)
             }
         }
+    }
+
+    private var wallColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: 2.5),
+            GridItem(.flexible(), spacing: 2.5),
+            GridItem(.flexible(), spacing: 2.5)
+        ]
     }
     
     private func emptyState(icon: String, message: String) -> some View {

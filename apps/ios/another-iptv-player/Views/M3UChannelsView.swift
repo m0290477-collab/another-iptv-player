@@ -28,6 +28,17 @@ struct M3UChannelsView: View {
         return displayGroups.filter { !hidden.contains($0) }
     }
 
+    /// Noir rail selection: nil = all groups.
+    @State private var selectedGroup: String? = nil
+    @State private var visibleCount = 90
+
+    private var displayedChannels: [DBM3UChannel] {
+        if let group = selectedGroup, visibleShelfGroups.contains(group) {
+            return displayChannelsByGroup[group] ?? []
+        }
+        return visibleShelfGroups.flatMap { displayChannelsByGroup[$0] ?? [] }
+    }
+
     var body: some View {
         Group {
             if store.isLoading && store.channels.isEmpty {
@@ -58,57 +69,10 @@ struct M3UChannelsView: View {
                     Spacer()
                 }
             } else {
-                shelvesList
+                channelsLayout
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                NavigationLink {
-                    EPGGuideView(source: .m3u(playlist))
-                } label: {
-                    Image(systemName: "calendar.day.timeline.left")
-                        .font(.body.weight(.semibold))
-                }
-                .accessibilityLabel(L("epg.guide.title"))
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                NavigationLink {
-                    M3UFavoritesView(playlist: playlist)
-                } label: {
-                    Image(systemName: "star.fill")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
-                }
-                .accessibilityLabel(L("favorites.title"))
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    showingCategoryPicker = true
-                } label: {
-                    Image(systemName: "list.bullet.indent")
-                        .font(.body.weight(.semibold))
-                }
-                .disabled(displayGroups.isEmpty)
-                .accessibilityLabel(L("list.jump_to_category"))
-            }
-        }
-        .sheet(isPresented: $showingCategoryPicker) {
-            CategoryPickerSheet(
-                title: L("category_picker.title"),
-                entries: displayGroups.map { g in
-                    CategoryPickerSheet.Entry(
-                        id: g,
-                        name: M3UContentStore.displayName(forGroup: g),
-                        count: displayChannelsByGroup[g]?.count ?? 0
-                    )
-                },
-                playlistId: playlist.id,
-                type: Self.hiddenCategoryType
-            ) { id in
-                showingCategoryPicker = false
-                pendingScrollTarget = id
-            }
-        }
+        .noirBackground()
         .searchable(text: $searchText, isPresented: $isSearchActive, prompt: L("m3u.search_placeholder"))
         .onChange(of: searchText) { _, new in
             debounceTask?.cancel()
@@ -148,53 +112,78 @@ struct M3UChannelsView: View {
         displayChannelsByGroup = store.channelsByGroup
     }
 
-    private var shelvesList: some View {
-        ScrollViewReader { proxy in
+    private var channelsLayout: some View {
+        VStack(spacing: 0) {
+            NoirPageHeader(
+                micro: L("noir.channels_on_air_format", displayedChannels.count),
+                microAccent: true,
+                title: L("dashboard.live")
+            ) {
+                HStack(spacing: 10) {
+                    NoirGlassIconButton(icon: "magnifyingglass") {
+                        isSearchActive = true
+                    }
+                    .accessibilityLabel(L("dashboard.search"))
+
+                    NavigationLink {
+                        M3UFavoritesView(playlist: playlist)
+                    } label: {
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Noir.textPrimary)
+                            .frame(width: 38, height: 38)
+                            .background(.ultraThinMaterial, in: Circle())
+                            .background(Color.black.opacity(0.25), in: Circle())
+                            .overlay(Circle().strokeBorder(Noir.glassBorder, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("favorites.title"))
+                }
+            }
+            .padding(.top, 14)
+
+            if debouncedQuery.isEmpty {
+                NoirCategoryRail(
+                    items: [(id: "all", title: L("search.all"))] + visibleShelfGroups.map {
+                        (id: $0, title: M3UContentStore.displayName(forGroup: $0))
+                    },
+                    selection: Binding(
+                        get: { selectedGroup ?? "all" },
+                        set: { selectedGroup = $0 == "all" ? nil : $0 }
+                    )
+                )
+                .padding(.top, 14)
+            }
+
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    // İzlemeye devam: arama yokken üstte.
-                    if debouncedQuery.isEmpty {
-                        ContinueWatchingRow(
-                            playlist: playlist,
-                            destination: {
-                                WatchHistoryListView(playlist: playlist, typeFilter: nil) { item in
-                                    presentHistoryItem(item)
-                                }
-                            },
-                            onPlay: { item in
-                                presentHistoryItem(item)
+                    ForEach(Array(displayedChannels.prefix(visibleCount).enumerated()), id: \.element.id) { index, channel in
+                        NoirM3UChannelRow(channel: channel) { ch in
+                            present(ch, queue: displayedChannels)
+                        }
+                        .onAppear {
+                            if index >= visibleCount - 15 {
+                                visibleCount = min(visibleCount + 90, displayedChannels.count)
                             }
-                        )
+                        }
                     }
 
-                    ForEach(visibleShelfGroups, id: \.self) { group in
-                        M3UGroupShelfRow(
-                            playlist: playlist,
-                            group: group,
-                            items: displayChannelsByGroup[group] ?? [],
-                            onChannelSelected: { channel in
-                                present(channel)
-                            }
-                        )
-                        .equatable()
-                        .id(group)
+                    if visibleCount < displayedChannels.count {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 24)
                     }
+
+                    NoirMicroLabel(text: L("noir.showing_format", min(visibleCount, displayedChannels.count), displayedChannels.count))
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 16)
+                    Color.clear.frame(height: Noir.dockClearance)
                 }
             }
             .refreshable {
                 // Bağımsız Task: refreshable iptali isteklere yayılmasın (bkz. LiveStreamsView).
                 let work = Task { await refreshCatalog() }
                 await work.value
-            }
-            .onChange(of: pendingScrollTarget) { _, target in
-                guard let target else { return }
-                withAnimation(.easeOut(duration: 0.25)) {
-                    proxy.scrollTo(target, anchor: .top)
-                }
-                // Reset; aynı grup tekrar seçilirse onChange yeniden tetiklensin.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    pendingScrollTarget = nil
-                }
             }
         }
     }
@@ -264,6 +253,17 @@ struct M3UChannelsView: View {
     private func present(_ channel: DBM3UChannel) {
         guard M3UParser.sanitizedURL(from: channel.url) != nil else { return }
         let queue = queueForChannel(channel)
+        playerOverlay.present {
+            M3UPlayerShell(
+                playlist: playlist,
+                channel: channel,
+                queue: queue
+            )
+        }
+    }
+
+    private func present(_ channel: DBM3UChannel, queue: [DBM3UChannel]) {
+        guard M3UParser.sanitizedURL(from: channel.url) != nil else { return }
         playerOverlay.present {
             M3UPlayerShell(
                 playlist: playlist,
@@ -865,5 +865,97 @@ enum M3UStreamClassifier {
         }
         // Bilinen live indikatörleri veya uzantısız Xtream-style: canlı varsay.
         return Classification(isLive: true, playbackType: "live", containerExtension: ext.isEmpty ? nil : ext)
+    }
+}
+
+// MARK: - Noir M3U channel row (build 101)
+
+struct NoirM3UChannelRow: View {
+    let channel: DBM3UChannel
+    var onSelect: ((DBM3UChannel) -> Void)? = nil
+
+    @Environment(\.epgSnapshot) private var epgSnapshot
+
+    private var nowNext: EPGNowNext? {
+        epgSnapshot?[EPGChannelKey.forM3U(channel)] ?? nil
+    }
+
+    var body: some View {
+        Button {
+            onSelect?(channel)
+        } label: {
+            VStack(spacing: 0) {
+                HStack(alignment: .center, spacing: 13) {
+                    CachedImage(
+                        url: channel.tvgLogo.flatMap { URL(string: $0) },
+                        width: 46,
+                        height: 46,
+                        cornerRadius: 12,
+                        iconName: "tv",
+                        loadProfile: .grid
+                    )
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 8) {
+                            Text(channel.name)
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Noir.textPrimary)
+                                .lineLimit(1)
+                            if let group = channel.groupTitle, !group.isEmpty {
+                                Text(group)
+                                    .font(.system(size: 9.5, weight: .bold))
+                                    .tracking(1.4)
+                                    .textCase(.uppercase)
+                                    .foregroundStyle(Noir.microGray)
+                                    .lineLimit(1)
+                            }
+                        }
+                        if let now = nowNext?.now {
+                            HStack(spacing: 5) {
+                                Text(now.title)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Color.white.opacity(0.88))
+                                    .lineLimit(1)
+                                Text("· \(EPGTimeFormat.time(now.start))")
+                                    .font(.system(size: 12.5))
+                                    .foregroundStyle(Noir.microGray)
+                            }
+                            if let next = nowNext?.next {
+                                Text("\(L("noir.next_format", next.title)) · \(EPGTimeFormat.time(next.start))")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(Noir.microGray)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if nowNext?.now != nil {
+                        NoirLiveBadge()
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 13)
+                .contentShape(Rectangle())
+
+                if let now = nowNext?.now, let fraction = now.progress(at: Date()) {
+                    NoirGradientProgress(fraction: fraction, height: 2.5)
+                } else {
+                    Rectangle()
+                        .fill(Noir.hairline)
+                        .frame(height: 1)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            let isFavorite = M3UFavoriteStore.shared.isFavorite(channelId: channel.id)
+            Button {
+                Task { await M3UFavoriteStore.shared.toggle(channel: channel) }
+            } label: {
+                Label(isFavorite ? L("favorites.remove") : L("favorites.add"),
+                      systemImage: isFavorite ? "star.slash" : "star")
+            }
+        }
     }
 }

@@ -4,6 +4,7 @@ import GRDBQuery
 
 struct LiveStreamsView: View {
     let playlist: Playlist
+    var onOpenSettings: () -> Void = {}
     @ObservedObject private var contentStore = PlaylistContentStore.shared
     @ObservedObject private var hiddenStore = HiddenCategoryStore.shared
     @EnvironmentObject private var playerOverlay: PlayerOverlayController
@@ -18,6 +19,20 @@ struct LiveStreamsView: View {
 
     @State private var showingCategoryPicker = false
     @State private var pendingScrollTarget: String? = nil
+
+    /// Noir rail selection: "all" or a category id.
+    @State private var selectedCategoryId: String = "all"
+
+    private var totalChannelCount: Int {
+        displayCategories.reduce(0) { $0 + (displayItemsByCategory[$1.id]?.count ?? 0) }
+    }
+
+    private var railItems: [LiveStreamWithCategory] {
+        if selectedCategoryId == "all" {
+            return displayCategories.flatMap { displayItemsByCategory[$0.id] ?? [] }
+        }
+        return displayItemsByCategory[selectedCategoryId] ?? []
+    }
 
     private var livePlaybackQueue: [DBLiveStream] {
         displayCategories.flatMap { displayItemsByCategory[$0.id]?.map(\.stream) ?? [] }
@@ -72,9 +87,49 @@ struct LiveStreamsView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                contentList
+                VStack(spacing: 0) {
+                    NoirPageHeader(
+                        micro: L("noir.channels_on_air_format", totalChannelCount),
+                        microAccent: true,
+                        title: L("dashboard.live")
+                    ) {
+                        HStack(spacing: 8) {
+                            NavigationLink {
+                                FavoritesView(playlist: playlist, initialType: "live")
+                            } label: {
+                                Image(systemName: "heart.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Noir.textPrimary)
+                                    .frame(width: 38, height: 38)
+                                    .background(.ultraThinMaterial, in: Circle())
+                                    .background(Color.black.opacity(0.25), in: Circle())
+                                    .overlay(Circle().strokeBorder(Noir.glassBorder, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            NoirGlassIconButton(icon: "gearshape.fill", action: onOpenSettings)
+                        }
+                    }
+                    .padding(.top, 14)
+
+                    if debouncedQuery.isEmpty {
+                        NoirCategoryRail(
+                            items: [(id: "all", title: L("search.all"))] + displayCategories.map { (id: $0.id, title: $0.name) },
+                            selection: $selectedCategoryId
+                        )
+                        .padding(.top, 14)
+                    }
+
+                    NoirLiveChannelList(
+                        playlist: playlist,
+                        items: railItems,
+                        onStreamSelected: { stream, history in
+                            presentLiveSelection(LivePlayerSelection(stream: stream, history: history))
+                        }
+                    )
+                }
             }
         }
+        .noirBackground()
         .searchable(text: $searchText, isPresented: $isSearchActive, prompt: L("live.search_placeholder"))
         .onChange(of: searchText) { _, new in
             debounceTask?.cancel()
@@ -90,48 +145,6 @@ struct LiveStreamsView: View {
         .task(id: debouncedQuery) { await recomputeFilter() }
         .task(id: contentStore.streamsLoaded) { await recomputeFilter() }
         .task(id: hiddenStore.hiddenIds(playlistId: playlist.id, type: "live")) { await recomputeFilter() }
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                NavigationLink {
-                    EPGGuideView(source: .xtream(playlist))
-                } label: {
-                    Image(systemName: "calendar.day.timeline.left")
-                        .font(.body.weight(.semibold))
-                }
-                .accessibilityLabel(L("epg.guide.title"))
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                NavigationLink {
-                    AllLiveView(playlist: playlist)
-                } label: {
-                    Image(systemName: "square.grid.2x2")
-                        .font(.body.weight(.semibold))
-                }
-                .disabled(contentStore.liveStreams.isEmpty)
-                .accessibilityLabel(L("browse.all_live"))
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    showingCategoryPicker = true
-                } label: {
-                    Image(systemName: "list.bullet.indent")
-                        .font(.body.weight(.semibold))
-                }
-                .disabled(contentStore.liveCategories.isEmpty)
-                .accessibilityLabel(L("list.jump_to_category"))
-            }
-        }
-        .sheet(isPresented: $showingCategoryPicker) {
-            CategoryPickerSheet(
-                title: L("category_picker.title"),
-                entries: pickerEntries,
-                playlistId: playlist.id,
-                type: "live"
-            ) { id in
-                showingCategoryPicker = false
-                pendingScrollTarget = id
-            }
-        }
     }
 
     private func presentLiveSelection(_ selection: LivePlayerSelection) {
@@ -956,4 +969,224 @@ struct LivePlaybackSession: Equatable {
     var stream: DBLiveStream
     var url: URL?
     var resumeTimeMs: Int?
+}
+
+// MARK: - Noir channel rows (build 101)
+
+/// Hairline channel rows for the Channels tab: logo tile, name, now/next
+/// programme lines and a full-bleed gradient progress rule per row.
+/// Sort/filter behaviour mirrors `LiveCategoryContent`.
+struct NoirLiveChannelList: View {
+    let playlist: Playlist
+    let items: [LiveStreamWithCategory]
+    var onStreamSelected: ((DBLiveStream, DBWatchHistory?) -> Void)? = nil
+
+    @AppStorage(LiveSortOption.storageKey) private var sortOption: LiveSortOption = .defaultOrder
+    @State private var filter: LiveStreamFilter = []
+    @State private var displayItems: [LiveStreamWithCategory] = []
+    @State private var visibleCount = Self.pageSize
+
+    private static let pageSize = 90
+
+    private var itemsToken: Int {
+        var hasher = Hasher()
+        hasher.combine(items.count)
+        hasher.combine(items.first?.stream.streamId)
+        hasher.combine(items.last?.stream.streamId)
+        return hasher.finalize()
+    }
+
+    private var isFilterActive: Bool {
+        sortOption != .defaultOrder || !filter.isEmpty
+    }
+
+    private func recompute() async {
+        let source = items
+        let sort = sortOption
+        let activeFilter = filter
+        let result = await Task.detached(priority: .userInitiated) {
+            sort.apply(to: LiveStreamFilter.apply(source, activeFilter))
+        }.value
+        guard !Task.isCancelled else { return }
+        displayItems = result
+        visibleCount = min(Self.pageSize, result.count)
+    }
+
+    private func loadMore() {
+        guard visibleCount < displayItems.count else { return }
+        visibleCount = min(visibleCount + Self.pageSize, displayItems.count)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Menu {
+                    Picker(L("sort.title"), selection: $sortOption) {
+                        ForEach(LiveSortOption.allCases) { option in
+                            Label(L(option.titleKey), systemImage: option.systemImage).tag(option)
+                        }
+                    }
+                    Section(L("filter.title")) {
+                        Button {
+                            filter.formSymmetricDifference(.catchup)
+                        } label: {
+                            if filter.contains(.catchup) {
+                                Label(L("filter.catchup"), systemImage: "checkmark")
+                            } else {
+                                Text(L("filter.catchup"))
+                            }
+                        }
+                        Button {
+                            filter.formSymmetricDifference(.hasEPG)
+                        } label: {
+                            if filter.contains(.hasEPG) {
+                                Label(L("filter.has_epg"), systemImage: "checkmark")
+                            } else {
+                                Text(L("filter.has_epg"))
+                            }
+                        }
+                        if !filter.isEmpty {
+                            Button(role: .destructive) {
+                                filter = []
+                            } label: {
+                                Label(L("filter.clear"), systemImage: "xmark.circle")
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(L(sortOption.titleKey))
+                            .font(.system(size: 12.5, weight: .semibold))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(isFilterActive ? Noir.accentStart : Noir.microGray)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+
+            if displayItems.isEmpty {
+                VStack(spacing: 12) {
+                    Spacer()
+                    Image(systemName: "magnifyingglass")
+                        .font(.largeTitle)
+                        .foregroundColor(.secondary)
+                    Text(L("list.no_channel"))
+                        .foregroundColor(.secondary)
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(displayItems.prefix(visibleCount).enumerated()), id: \.element.stream.streamId) { index, item in
+                            NoirLiveChannelRow(
+                                stream: item.stream,
+                                categoryName: item.categoryName
+                            ) { stream in
+                                onStreamSelected?(stream, nil)
+                            }
+                            .onAppear { if index >= visibleCount - 15 { loadMore() } }
+                        }
+
+                        if visibleCount < displayItems.count {
+                            ProgressView()
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 24)
+                        }
+
+                        NoirMicroLabel(text: L("noir.showing_format", min(visibleCount, displayItems.count), displayItems.count))
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.vertical, 16)
+                        Color.clear.frame(height: Noir.dockClearance)
+                    }
+                }
+            }
+        }
+        .task(id: itemsToken) { await recompute() }
+        .task(id: sortOption) { await recompute() }
+        .task(id: filter.rawValue) { await recompute() }
+    }
+}
+
+struct NoirLiveChannelRow: View {
+    let stream: DBLiveStream
+    let categoryName: String
+    var onSelect: ((DBLiveStream) -> Void)? = nil
+
+    @Environment(\.epgSnapshot) private var epgSnapshot
+
+    private var nowNext: EPGNowNext? {
+        epgSnapshot?[EPGChannelKey.forXtream(stream)] ?? nil
+    }
+
+    var body: some View {
+        Button {
+            onSelect?(stream)
+        } label: {
+            VStack(spacing: 0) {
+                HStack(alignment: .center, spacing: 13) {
+                    CachedImage(
+                        url: stream.streamIcon.flatMap { URL(string: $0) },
+                        width: 46,
+                        height: 46,
+                        cornerRadius: 12,
+                        iconName: "tv",
+                        loadProfile: .grid
+                    )
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 8) {
+                            Text(stream.name)
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Noir.textPrimary)
+                                .lineLimit(1)
+                            Text(categoryName)
+                                .font(.system(size: 9.5, weight: .bold))
+                                .tracking(1.4)
+                                .textCase(.uppercase)
+                                .foregroundStyle(Noir.microGray)
+                                .lineLimit(1)
+                        }
+                        if let now = nowNext?.now {
+                            HStack(spacing: 5) {
+                                Text(now.title)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Color.white.opacity(0.88))
+                                    .lineLimit(1)
+                                Text("· \(EPGTimeFormat.time(now.start))")
+                                    .font(.system(size: 12.5))
+                                    .foregroundStyle(Noir.microGray)
+                            }
+                            if let next = nowNext?.next {
+                                Text("\(L("noir.next_format", next.title)) · \(EPGTimeFormat.time(next.start))")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(Noir.microGray)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if nowNext?.now != nil {
+                        NoirLiveBadge()
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 13)
+                .contentShape(Rectangle())
+
+                if let now = nowNext?.now, let fraction = now.progress(at: Date()) {
+                    NoirGradientProgress(fraction: fraction, height: 2.5)
+                } else {
+                    Rectangle()
+                        .fill(Noir.hairline)
+                        .frame(height: 1)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
 }

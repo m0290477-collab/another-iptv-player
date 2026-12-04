@@ -4,6 +4,7 @@ import GRDB
 
 struct VODView: View {
     let playlist: Playlist
+    var onOpenSettings: () -> Void = {}
     @ObservedObject private var contentStore = PlaylistContentStore.shared
     @ObservedObject private var hiddenStore = HiddenCategoryStore.shared
     @EnvironmentObject private var playerOverlay: PlayerOverlayController
@@ -33,6 +34,21 @@ struct VODView: View {
     @State private var showingCategoryPicker = false
     @State private var pendingScrollTarget: String? = nil
 
+    /// Noir rail selection: "all" or a category id.
+    @State private var selectedCategoryId: String = "all"
+    @AppStorage(VODSortOption.storageKey) private var sortOption: VODSortOption = .defaultOrder
+
+    private var totalCount: Int {
+        displayCategories.reduce(0) { $0 + (displayItemsByCategory[$1.id]?.count ?? 0) }
+    }
+
+    private var wallItems: [VODWithCategory] {
+        if selectedCategoryId == "all" {
+            return displayCategories.flatMap { displayItemsByCategory[$0.id] ?? [] }
+        }
+        return displayItemsByCategory[selectedCategoryId] ?? []
+    }
+
     var body: some View {
         Group {
             if displayCategories.isEmpty {
@@ -60,88 +76,61 @@ struct VODView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        ContinueWatchingRow(
-                            playlist: playlist,
-                            typeFilter: "vod",
-                            destination: {
-                                WatchHistoryListView(playlist: playlist, typeFilter: "vod") { item in
-                                    presentHistoryPlayer(item)
-                                }
-                            },
-                            onPlay: { item in
-                                presentHistoryPlayer(item)
+                VStack(spacing: 0) {
+                    NoirPageHeader(micro: L("noir.titles_count_format", totalCount), title: L("dashboard.movies")) {
+                        HStack(spacing: 8) {
+                            NavigationLink {
+                                FavoritesView(playlist: playlist, initialType: "vod")
+                            } label: {
+                                Image(systemName: "heart.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Noir.textPrimary)
+                                    .frame(width: 38, height: 38)
+                                    .background(.ultraThinMaterial, in: Circle())
+                                    .background(Color.black.opacity(0.25), in: Circle())
+                                    .overlay(Circle().strokeBorder(Noir.glassBorder, lineWidth: 1))
                             }
+                            .buttonStyle(.plain)
+                            NoirGlassIconButton(icon: "gearshape.fill", action: onOpenSettings)
+                        }
+                    }
+                    .padding(.top, 14)
+
+                    if debouncedQuery.isEmpty {
+                        NoirCategoryRail(
+                            items: [(id: "all", title: L("search.all"))] + displayCategories.map { (id: $0.id, title: $0.name) },
+                            selection: $selectedCategoryId
                         )
+                        .padding(.top, 14)
 
-                        if !recentlyAddedVODs.isEmpty {
-                            RecentlyAddedVODShelf(playlist: playlist, items: recentlyAddedVODs)
-                        }
-
-                        LazyVStack(spacing: 0) {
-                            ForEach(displayCategories) { category in
-                                VODCategoryShelfRow(
-                                    playlist: playlist,
-                                    category: category,
-                                    items: displayItemsByCategory[category.id] ?? [],
-                                    isStreamsLoading: !contentStore.streamsLoaded
-                                )
-                                .equatable()
-                                .id(category.id)
+                        HStack {
+                            Spacer()
+                            Menu {
+                                Picker(L("sort.title"), selection: $sortOption) {
+                                    ForEach(VODSortOption.allCases) { option in
+                                        Label(L(option.titleKey), systemImage: option.systemImage).tag(option)
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Text(L(sortOption.titleKey))
+                                        .font(.system(size: 12.5, weight: .semibold))
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 9, weight: .bold))
+                                }
+                                .foregroundStyle(Noir.microGray)
                             }
                         }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 10)
                     }
-                    .refreshable {
-                        // Bağımsız Task: refreshable iptali isteklere yayılmasın (bkz. LiveStreamsView).
-                        let work = Task { await contentStore.refreshFromNetwork(playlist: playlist, only: .vod) }
-                        await work.value
-                    }
-                    .onChange(of: pendingScrollTarget) { _, target in
-                        guard let target else { return }
-                        withAnimation(.easeOut(duration: 0.25)) {
-                            proxy.scrollTo(target, anchor: .top)
-                        }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            pendingScrollTarget = nil
-                        }
-                    }
+
+                    VODCategoryContent(playlist: playlist, items: wallItems, wallStyle: true)
+                        .equatable()
                 }
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                NavigationLink {
-                    AllVODView(playlist: playlist)
-                } label: {
-                    Image(systemName: "square.grid.2x2")
-                        .font(.body.weight(.semibold))
-                }
-                .disabled(contentStore.vodStreams.isEmpty)
-                .accessibilityLabel(L("browse.all_movies"))
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    showingCategoryPicker = true
-                } label: {
-                    Image(systemName: "list.bullet.indent")
-                        .font(.body.weight(.semibold))
-                }
-                .disabled(contentStore.vodCategories.isEmpty)
-                .accessibilityLabel(L("list.jump_to_category"))
-            }
-        }
-        .sheet(isPresented: $showingCategoryPicker) {
-            CategoryPickerSheet(
-                title: L("category_picker.title"),
-                entries: pickerEntries,
-                playlistId: playlist.id,
-                type: "vod"
-            ) { id in
-                showingCategoryPicker = false
-                pendingScrollTarget = id
-            }
-        }
+        .noirBackground()
         .searchable(text: $searchText, isPresented: $isSearchActive, prompt: L("vod.search_placeholder"))
         .onChange(of: searchText) { _, new in
             debounceTask?.cancel()
@@ -591,6 +580,10 @@ struct VODCategoryDetailView: View {
 struct VODCategoryContent: View, Equatable {
     let playlist: Playlist
     let items: [VODWithCategory]
+    /// Noir poster-wall rendering (build 101): edge-to-edge 3-column wall with
+    /// overlay titles/badges; the tab root provides its own sort row, so the
+    /// toolbar menu is hidden in this mode.
+    var wallStyle: Bool = false
 
     /// Cheap signature compare so a parent re-render (e.g. `applyVODMetadata`'s
     /// @Published storm) doesn't force SwiftUI to re-process a 10k-item view — that
@@ -633,6 +626,14 @@ struct VODCategoryContent: View, Equatable {
 
     private var categoryGridColumns: [GridItem] {
         [GridItem(.adaptive(minimum: posterMetrics.categoryGridPosterWidth), spacing: posterMetrics.gridSpacing)]
+    }
+
+    private var wallColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: 2.5),
+            GridItem(.flexible(), spacing: 2.5),
+            GridItem(.flexible(), spacing: 2.5)
+        ]
     }
 
     /// Cheap O(1) change signal for `items`; avoids O(n) array equality in `.task(id:)`
@@ -686,19 +687,30 @@ struct VODCategoryContent: View, Equatable {
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVGrid(columns: categoryGridColumns, spacing: posterMetrics.gridRowSpacing) {
+                        LazyVGrid(columns: wallStyle ? wallColumns : categoryGridColumns, spacing: wallStyle ? 2.5 : posterMetrics.gridRowSpacing) {
                             ForEach(Array(displayItems.prefix(visibleCount).enumerated()), id: \.element.stream.id) { index, item in
                                 NavigationLink {
                                     MovieDetailView(playlist: playlist, movie: item.stream, queue: streamQueue)
                                 } label: {
-                                    VODStreamCard(
-                                        playlistId: playlist.id,
-                                        stream: item.stream,
-                                        posterWidth: posterMetrics.categoryGridPosterWidth,
-                                        posterHeight: posterMetrics.categoryGridPosterHeight,
-                                        imageLoadProfile: .grid,
-                                        watchProgress: progressMap[String(item.stream.streamId)]
-                                    )
+                                    if wallStyle {
+                                        NoirPosterCell(
+                                            imageURL: item.stream.streamIcon.flatMap { URL(string: $0) },
+                                            title: item.stream.name,
+                                            year: DetailFormatting.year(from: item.stream.releaseDate),
+                                            ratingText: item.stream.rating,
+                                            progress: progressMap[String(item.stream.streamId)],
+                                            iconName: "film"
+                                        )
+                                    } else {
+                                        VODStreamCard(
+                                            playlistId: playlist.id,
+                                            stream: item.stream,
+                                            posterWidth: posterMetrics.categoryGridPosterWidth,
+                                            posterHeight: posterMetrics.categoryGridPosterHeight,
+                                            imageLoadProfile: .grid,
+                                            watchProgress: progressMap[String(item.stream.streamId)]
+                                        )
+                                    }
                                 }
                                 .buttonStyle(.plain)
                                 // Load the next page while cells near the end scroll into view.
@@ -706,13 +718,20 @@ struct VODCategoryContent: View, Equatable {
                                 .onAppear { if index >= visibleCount - 15 { loadMore() } }
                             }
                         }
-                        .padding()
+                        .padding(wallStyle ? 0 : 16)
                         .id(Self.gridTopID)
 
                         if visibleCount < displayItems.count {
                             ProgressView()
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 24)
+                        }
+
+                        if wallStyle {
+                            NoirMicroLabel(text: L("noir.showing_format", min(visibleCount, displayItems.count), displayItems.count))
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.vertical, 16)
+                            Color.clear.frame(height: Noir.dockClearance)
                         }
                     }
                     .onChange(of: sortOption) { _, _ in
@@ -729,8 +748,10 @@ struct VODCategoryContent: View, Equatable {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                sortFilterMenu
+            if !wallStyle {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    sortFilterMenu
+                }
             }
         }
         .task(id: itemsToken) { await recompute() }

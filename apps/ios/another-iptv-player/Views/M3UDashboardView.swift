@@ -22,10 +22,12 @@ struct M3UDashboardView: View {
                 Tab(L("dashboard.channels"), systemImage: "tv", value: 0) {
                     NavigationStack {
                         M3UChannelsView(playlist: playlist)
-                            .navigationTitle(L("dashboard.channels"))
-                            .navigationBarTitleDisplayMode(.large)
-                            .toolbar(.visible, for: .navigationBar)
-                            .toolbarBackground(.visible, for: .navigationBar)
+                            // The nav bar stays (inline, empty title) so the
+                            // in-list search field remains reachable for M3U.
+                            .navigationTitle("")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar(.hidden, for: .tabBar)
+                            .toolbarBackground(Noir.bg, for: .navigationBar)
                     }
                 }
 
@@ -33,12 +35,30 @@ struct M3UDashboardView: View {
                     NavigationStack {
                         M3UPlaylistSettingsView(playlist: playlist, onDismiss: onDismiss)
                             .navigationTitle(L("dashboard.settings"))
-                            .navigationBarTitleDisplayMode(.large)
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar(.hidden, for: .tabBar)
+                            .noirDockClearance()
                     }
                 }
             }
             .tabViewStyle(.sidebarAdaptable)
             .environment(\.posterMetrics, posterMetrics)
+
+            // Floating glass dock (Noir) — replaces the system tab bar visually.
+            // Hidden while the mini player is docked at the bottom.
+            if playerOverlay.presentation == nil || playerOverlay.mode != .mini {
+                VStack {
+                    Spacer()
+                    NoirDock(
+                        items: [
+                            NoirDockItem(value: 0, icon: "tv.fill", title: L("dashboard.channels")),
+                            NoirDockItem(value: 1, icon: "gearshape.fill", title: L("dashboard.settings"))
+                        ],
+                        selection: $selectedTab
+                    )
+                }
+                .zIndex(5_000)
+            }
 
             ZStack {
                 if let item = playerOverlay.presentation {

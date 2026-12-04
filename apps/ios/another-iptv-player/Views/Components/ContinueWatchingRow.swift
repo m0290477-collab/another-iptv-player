@@ -26,18 +26,22 @@ struct ContinueWatchingRow<Destination: View>: View {
 
     var body: some View {
         if !historyItems.isEmpty {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 NavigationLink {
                     destination()
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
                         Text(L("continue_watching.title"))
-                            .font(.title2.weight(.bold))
-                            .foregroundStyle(.primary)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+                            .font(.system(size: 23, weight: .black))
+                            .tracking(-0.4)
+                            .textCase(.uppercase)
+                            .foregroundStyle(Noir.textPrimary)
                         Spacer()
+                        Text(L("noir.see_all"))
+                            .font(.system(size: 11, weight: .bold))
+                            .tracking(1.6)
+                            .textCase(.uppercase)
+                            .foregroundStyle(Noir.accentStart)
                     }
                 }
                 .buttonStyle(.plain)
@@ -69,42 +73,44 @@ struct HistoryCard: View {
             ZStack(alignment: .bottom) {
                 CachedImage(
                     url: item.imageURL.flatMap { URL(string: $0) },
-                    width: 160,
-                    height: 90,
-                    cornerRadius: 12,
+                    width: 168,
+                    height: 96,
+                    cornerRadius: 8,
                     contentMode: .fill,
                     iconName: item.type == "live" ? "tv" : "film"
                 )
 
                 if item.type != "live" && item.durationMs > 0 {
                     let progress = Double(item.lastTimeMs) / Double(item.durationMs)
-                    ZStack(alignment: .leading) {
-                        Rectangle()
-                            .fill(.black.opacity(0.5))
-                            .frame(height: 3)
-
-                        Rectangle()
-                            .fill(Color.accentColor)
-                            .frame(width: 160 * min(max(progress, 0), 1), height: 3)
-                    }
-                    .cornerRadius(1.5)
+                    NoirGradientProgress(fraction: progress, height: 3)
+                        .frame(width: 168)
                 }
             }
-            .frame(width: 160, height: 90)
+            .frame(width: 168, height: 96)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
-                    .font(.caption.weight(.bold))
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Noir.textPrimary)
                     .lineLimit(1)
 
-                if let subtitle = item.secondaryTitle {
-                    Text(subtitle)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                HStack(spacing: 5) {
+                    if item.type != "live", item.durationMs > item.lastTimeMs, item.durationMs > 0 {
+                        let remainingMin = max(1, Int(((Double(item.durationMs - item.lastTimeMs) / 1000) / 60).rounded()))
+                        Text(L("detail.remaining_format", "\(remainingMin) MIN"))
+                            .font(.system(size: 9.5, weight: .bold))
+                            .tracking(1.2)
+                            .foregroundStyle(Noir.accentStart)
+                    }
+                    if let subtitle = item.secondaryTitle {
+                        Text(subtitle)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(Noir.microGray)
+                            .lineLimit(1)
+                    }
                 }
             }
-            .frame(width: 160, alignment: .leading)
+            .frame(width: 168, alignment: .leading)
         }
     }
 }
