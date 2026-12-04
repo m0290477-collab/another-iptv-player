@@ -19,7 +19,9 @@ extension Color {
 }
 
 enum Noir {
-    static let bg = Color(noirHex: 0x070709)
+    // Build 102: pure black so the kept Settings hub sits on the same
+    // background as the Ondo-styled screens.
+    static let bg = Color.black
     static let panel = Color(noirHex: 0x141419)
     static let tile = Color(noirHex: 0x1E1E26)
     static let hairline = Color.white.opacity(0.09)
