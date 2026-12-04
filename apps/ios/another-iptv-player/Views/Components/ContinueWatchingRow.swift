@@ -30,18 +30,19 @@ struct ContinueWatchingRow<Destination: View>: View {
                 NavigationLink {
                     destination()
                 } label: {
-                    HStack(alignment: .firstTextBaseline) {
+                    HStack(alignment: .center) {
                         Text(L("continue_watching.title"))
-                            .font(.system(size: 23, weight: .black))
-                            .tracking(-0.4)
-                            .textCase(.uppercase)
-                            .foregroundStyle(Noir.textPrimary)
+                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .foregroundStyle(Ondo.textPrimary)
+                            .lineLimit(1)
                         Spacer()
-                        Text(L("noir.see_all"))
-                            .font(.system(size: 11, weight: .bold))
-                            .tracking(1.6)
-                            .textCase(.uppercase)
-                            .foregroundStyle(Noir.accentStart)
+                        HStack(spacing: 3) {
+                            Text(L("noir.see_all"))
+                                .font(.system(size: 14, weight: .semibold))
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                        .foregroundStyle(Ondo.textSecondary)
                     }
                 }
                 .buttonStyle(.plain)
@@ -75,14 +76,16 @@ struct HistoryCard: View {
                     url: item.imageURL.flatMap { URL(string: $0) },
                     width: 168,
                     height: 96,
-                    cornerRadius: 8,
+                    cornerRadius: Ondo.posterRadius,
                     contentMode: .fill,
                     iconName: item.type == "live" ? "tv" : "film"
                 )
 
                 if item.type != "live" && item.durationMs > 0 {
                     let progress = Double(item.lastTimeMs) / Double(item.durationMs)
-                    NoirGradientProgress(fraction: progress, height: 3)
+                    OndoProgressBar(fraction: progress, height: 3)
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 6)
                         .frame(width: 168)
                 }
             }
@@ -90,22 +93,21 @@ struct HistoryCard: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Noir.textPrimary)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(Ondo.textPrimary)
                     .lineLimit(1)
 
                 HStack(spacing: 5) {
                     if item.type != "live", item.durationMs > item.lastTimeMs, item.durationMs > 0 {
                         let remainingMin = max(1, Int(((Double(item.durationMs - item.lastTimeMs) / 1000) / 60).rounded()))
                         Text(L("detail.remaining_format", "\(remainingMin) MIN"))
-                            .font(.system(size: 9.5, weight: .bold))
-                            .tracking(1.2)
-                            .foregroundStyle(Noir.accentStart)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Ondo.textSecondary)
                     }
                     if let subtitle = item.secondaryTitle {
                         Text(subtitle)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(Noir.microGray)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Ondo.textSecondary)
                             .lineLimit(1)
                     }
                 }
