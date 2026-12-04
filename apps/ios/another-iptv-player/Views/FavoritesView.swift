@@ -226,10 +226,10 @@ struct FavoritesView: View {
             Spacer()
             Image(systemName: icon)
                 .font(.system(size: 48))
-                .foregroundColor(.secondary)
+                .foregroundColor(Ondo.textTertiary)
             Text(message)
                 .font(.callout)
-                .foregroundColor(.secondary)
+                .foregroundColor(Ondo.textSecondary)
             Spacer()
         }
         .frame(maxWidth: .infinity)

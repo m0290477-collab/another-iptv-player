@@ -59,7 +59,7 @@ struct SeriesView: View {
                             .scaleEffect(1.2)
                         Text(contentStore.loadingMessage ?? L("series.empty.preparing"))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Ondo.textSecondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let loadError = contentStore.loadError, debouncedQuery.isEmpty {
@@ -70,30 +70,56 @@ struct SeriesView: View {
                     VStack(spacing: 12) {
                         Image(systemName: "play.tv")
                             .font(.largeTitle)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(Ondo.textTertiary)
                         Text(debouncedQuery.isEmpty ? L("live.empty.no_category") : L("list.no_result"))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(Ondo.textSecondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
                 VStack(spacing: 0) {
-                    HStack(alignment: .center, spacing: 4) {
-                        OndoPageTitle(title: L("dashboard.series"))
-                        Spacer()
-                        OndoHeaderIconButton(icon: "magnifyingglass") {
-                            NotificationCenter.default.post(name: .superXOpenSearch, object: nil)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: 4) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                OndoPageTitle(title: L("dashboard.series"))
+                                Text(L("noir.titles_count_format", totalCount))
+                                    .font(.system(size: 14.5, weight: .medium))
+                                    .foregroundStyle(Ondo.textSecondary)
+                            }
+                            Spacer()
+                            NavigationLink {
+                                FavoritesView(playlist: playlist, initialType: "series")
+                            } label: {
+                                Image(systemName: "heart")
+                                    .font(.system(size: 19, weight: .semibold))
+                                    .foregroundStyle(Ondo.textPrimary)
+                                    .frame(width: 42, height: 42)
+                                    .background(Ondo.surfaceRaised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                            OndoHeaderIconButton(icon: "gearshape", action: onOpenSettings)
                         }
-                        NavigationLink {
-                            FavoritesView(playlist: playlist, initialType: "series")
+
+                        Button {
+                            NotificationCenter.default.post(name: .superXOpenSearch, object: nil)
                         } label: {
-                            Image(systemName: "heart")
-                                .font(.system(size: 19, weight: .semibold))
-                                .foregroundStyle(Ondo.textPrimary)
-                                .frame(width: 40, height: 40)
+                            HStack(spacing: 9) {
+                                Image(systemName: "magnifyingglass")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Ondo.textTertiary)
+                                Text(L("series.search_placeholder"))
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Ondo.textTertiary)
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 16)
+                            .frame(height: 50)
+                            .background(Ondo.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        OndoHeaderIconButton(icon: "gearshape", action: onOpenSettings)
+                        .padding(.top, 16)
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 14)
@@ -106,9 +132,6 @@ struct SeriesView: View {
                         .padding(.top, 14)
 
                         HStack {
-                            Text(L("noir.titles_count_format", totalCount))
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(Ondo.textSecondary)
                             Spacer()
                             Menu {
                                 Picker(L("sort.title"), selection: $sortOption) {
@@ -123,7 +146,10 @@ struct SeriesView: View {
                                     Image(systemName: "chevron.down")
                                         .font(.system(size: 9, weight: .bold))
                                 }
-                                .foregroundStyle(Ondo.textSecondary)
+                                .foregroundStyle(Ondo.textPrimary)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(Ondo.surface, in: Capsule())
                             }
                         }
                         .padding(.horizontal, 20)
@@ -131,7 +157,12 @@ struct SeriesView: View {
                         .padding(.bottom, 10)
                     }
 
-                    SeriesCategoryContent(playlist: playlist, items: wallItems, wallStyle: true)
+                    SeriesCategoryContent(
+                        playlist: playlist,
+                        items: wallItems,
+                        wallStyle: true,
+                        onContinuePlay: { item in presentSeriesHistoryItem(item) }
+                    )
                         .equatable()
                 }
             }
@@ -281,22 +312,32 @@ struct RecentlyAddedSeriesShelf: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                NavigationLink {
-                    RecentlyAddedSeriesDetailView(playlist: playlist, items: items)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(L("recently_added.title"))
-                            .font(.headline)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .foregroundStyle(.primary)
+            NavigationLink {
+                RecentlyAddedSeriesDetailView(playlist: playlist, items: items)
+            } label: {
+                HStack(alignment: .center, spacing: 9) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Ondo.accentGradient)
+                        .frame(width: 4, height: 21)
+                    Text(L("recently_added.title"))
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundStyle(Ondo.textPrimary)
+                        .lineLimit(1)
+                    Text("\(items.count)")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(Ondo.gold)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Ondo.surfaceRaised, in: Capsule())
+                    Spacer()
+                    Text(L("noir.see_all"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Ondo.gold)
                 }
-                Spacer()
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 16)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
@@ -315,7 +356,7 @@ struct RecentlyAddedSeriesShelf: View, Equatable {
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 20)
             }
             .frame(height: posterMetrics.shelfRowTotalHeight)
         }
@@ -383,22 +424,32 @@ struct SeriesCategoryShelfRow: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                NavigationLink {
-                    SeriesCategoryDetailView(playlist: playlist, category: category)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(category.name)
-                            .font(.headline)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .foregroundStyle(.primary)
+            NavigationLink {
+                SeriesCategoryDetailView(playlist: playlist, category: category)
+            } label: {
+                HStack(alignment: .center, spacing: 9) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Ondo.accentGradient)
+                        .frame(width: 4, height: 21)
+                    Text(category.name)
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundStyle(Ondo.textPrimary)
+                        .lineLimit(1)
+                    Text("\(items.count)")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(Ondo.gold)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Ondo.surfaceRaised, in: Capsule())
+                    Spacer()
+                    Text(L("noir.see_all"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Ondo.gold)
                 }
-                Spacer()
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 16)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20)
 
             if items.isEmpty {
                 if isStreamsLoading {
@@ -406,8 +457,8 @@ struct SeriesCategoryShelfRow: View, Equatable {
                 } else {
                     Text(L("series.empty.no_in_category"))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 16)
+                        .foregroundStyle(Ondo.textSecondary)
+                        .padding(.horizontal, 20)
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -427,7 +478,7 @@ struct SeriesCategoryShelfRow: View, Equatable {
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 20)
                 }
                 .frame(height: posterMetrics.shelfRowTotalHeight)
                 .onAppear {
@@ -476,7 +527,7 @@ struct SeriesCard: View {
 
                 if let progress = watchProgress, progress > 0 {
                     Rectangle()
-                        .fill(Color.accentColor)
+                        .fill(Ondo.accentGradient)
                         .frame(height: 4)
                         .frame(width: posterWidth * progress)
                         .frame(maxWidth: posterWidth, alignment: .leading)
@@ -488,6 +539,24 @@ struct SeriesCard: View {
 
                 PosterRatingBadge(rating: stream.rating)
                     .padding(6)
+
+                if watchProgress == nil,
+                   let year = DetailFormatting.year(from: stream.releaseDate), !year.isEmpty {
+                    VStack {
+                        Spacer()
+                        HStack {
+                            Spacer()
+                            Text(year)
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Ondo.accentGradient, in: Capsule())
+                                .padding(6)
+                        }
+                    }
+                    .frame(width: posterWidth, height: posterHeight)
+                }
             }
 
             Text(stream.name)
@@ -496,12 +565,12 @@ struct SeriesCard: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .frame(width: posterWidth)
-                .foregroundColor(.primary)
+                .foregroundStyle(Ondo.textPrimary)
 
             if let catName = categoryName {
                 Text(catName)
                     .font(.system(size: 10))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Ondo.textSecondary)
                     .lineLimit(1)
                     .frame(width: posterWidth)
             }
@@ -554,11 +623,91 @@ struct SeriesCategoryDetailView: View {
     }
 }
 
+// MARK: - Continue watching wide card (tab root, latest in-progress episode)
+
+/// Strong-style wide card above the series grid: charcoal surface, backdrop,
+/// series title, episode (S/E) line and a gold progress bar. Data is the
+/// existing watch-history record; tapping resumes via the root's presenter.
+private struct SeriesContinueWatchingCard: View {
+    let item: DBWatchHistory
+    let onPlay: () -> Void
+
+    private var seriesTitle: String {
+        if let secondary = item.secondaryTitle, !secondary.isEmpty {
+            return secondary
+        }
+        return item.title
+    }
+
+    private var episodeLine: String? {
+        guard let secondary = item.secondaryTitle, !secondary.isEmpty,
+              !item.title.isEmpty, item.title != secondary else { return nil }
+        return item.title
+    }
+
+    private var progress: Double? {
+        guard item.durationMs > 0 else { return nil }
+        return Double(item.lastTimeMs) / Double(item.durationMs)
+    }
+
+    var body: some View {
+        Button(action: onPlay) {
+            VStack(alignment: .leading, spacing: 0) {
+                CachedImage(
+                    url: item.imageURL.flatMap { URL(string: $0) },
+                    width: UIScreen.main.bounds.width - 64,
+                    height: 150,
+                    cornerRadius: 12,
+                    contentMode: .fill,
+                    iconName: "play.tv",
+                    loadProfile: .high
+                )
+                .frame(maxWidth: .infinity)
+
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(seriesTitle)
+                            .font(.system(size: 19, weight: .bold, design: .rounded))
+                            .foregroundStyle(Ondo.textPrimary)
+                            .lineLimit(1)
+                        if let episodeLine {
+                            Text(episodeLine)
+                                .font(.system(size: 13.5, weight: .medium))
+                                .foregroundStyle(Ondo.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.black)
+                        .frame(width: 38, height: 38)
+                        .background(Ondo.accentGradient, in: Circle())
+                }
+                .padding(.top, 13)
+
+                if let progress {
+                    OndoProgressBar(fraction: progress)
+                        .padding(.top, 12)
+                }
+            }
+            .padding(12)
+            .background(Ondo.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct SeriesCategoryContent: View, Equatable {
     let playlist: Playlist
     let items: [SeriesWithCategory]
     /// Tab-root rendering (build 102 Ondo grid); see VODCategoryContent.wallStyle.
     var wallStyle: Bool = false
+    /// Tab root only: tapping the continue-watching card resumes this history
+    /// item (wired by SeriesView to its existing history presenter).
+    var onContinuePlay: ((DBWatchHistory) -> Void)? = nil
 
     /// Cheap signature compare so a parent @Published re-render doesn't force SwiftUI
     /// to re-process a huge item list. Internal @State/@Query updates still invalidate.
@@ -571,6 +720,8 @@ struct SeriesCategoryContent: View, Equatable {
 
     @Environment(\.posterMetrics) private var posterMetrics
     @Query<WatchProgressMapRequest> private var progressMap: [String: Double]
+    /// Latest in-progress series episode, for the tab root's continue card.
+    @Query<RecentWatchHistoryRequest> private var recentSeriesHistory: [DBWatchHistory]
 
     @AppStorage(SeriesSortOption.storageKey) private var sortOption: SeriesSortOption = .defaultOrder
     /// Screen-local: genres are specific to the currently shown list.
@@ -584,11 +735,13 @@ struct SeriesCategoryContent: View, Equatable {
 
     private static let pageSize = 90
 
-    init(playlist: Playlist, items: [SeriesWithCategory], wallStyle: Bool = false) {
+    init(playlist: Playlist, items: [SeriesWithCategory], wallStyle: Bool = false, onContinuePlay: ((DBWatchHistory) -> Void)? = nil) {
         self.playlist = playlist
         self.items = items
         self.wallStyle = wallStyle
+        self.onContinuePlay = onContinuePlay
         _progressMap = Query(WatchProgressMapRequest(playlistId: playlist.id, type: "series"), in: \.appDatabase)
+        _recentSeriesHistory = Query(RecentWatchHistoryRequest(playlistId: playlist.id, limit: 1, type: "series"), in: \.appDatabase)
     }
 
     private var categoryGridColumns: [GridItem] {
@@ -604,12 +757,24 @@ struct SeriesCategoryContent: View, Equatable {
         ]
     }
 
-    /// Secondary line under a poster cell: release year, else the category name.
+    /// Release year for the poster cell's gold badge (nil when unknown).
+    private func cellYear(for item: SeriesWithCategory) -> String? {
+        guard let year = DetailFormatting.year(from: item.series.releaseDate), !year.isEmpty else { return nil }
+        return year
+    }
+
+    /// Secondary line under a poster cell: year (else category name) + rating.
     private func cellSubtitle(for item: SeriesWithCategory) -> String? {
-        if let year = DetailFormatting.year(from: item.series.releaseDate), !year.isEmpty {
-            return year
+        var parts: [String] = []
+        if let year = cellYear(for: item) {
+            parts.append(year)
+        } else if !item.categoryName.isEmpty {
+            parts.append(item.categoryName)
         }
-        return item.categoryName.isEmpty ? nil : item.categoryName
+        if let rating = item.series.rating?.trimmingCharacters(in: .whitespaces), !rating.isEmpty {
+            parts.append("\u{2605} \(rating)")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
     }
 
     /// Cheap O(1) change signal for `items`; avoids O(n) array equality in `.task(id:)`.
@@ -651,13 +816,22 @@ struct SeriesCategoryContent: View, Equatable {
                     Spacer()
                     Image(systemName: "play.tv")
                         .font(.largeTitle)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Ondo.textTertiary)
                     Text(L("series.empty.no_series"))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Ondo.textSecondary)
                     Spacer()
                 }
             } else {
                 ScrollView {
+                    if wallStyle, let continueItem = recentSeriesHistory.first, let onContinuePlay {
+                        SeriesContinueWatchingCard(item: continueItem) {
+                            onContinuePlay(continueItem)
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 4)
+                        .padding(.bottom, 20)
+                    }
+
                     LazyVGrid(columns: wallStyle ? wallColumns : categoryGridColumns, spacing: wallStyle ? 18 : posterMetrics.gridRowSpacing) {
                         ForEach(Array(displayItems.prefix(visibleCount).enumerated()), id: \.element.series.seriesId) { index, item in
                             NavigationLink(destination: SeriesDetailView(playlist: playlist, series: item.series)) {
@@ -665,6 +839,7 @@ struct SeriesCategoryContent: View, Equatable {
                                     imageURL: item.series.cover.flatMap { URL(string: $0) },
                                     title: item.series.name,
                                     subtitle: cellSubtitle(for: item),
+                                    yearBadge: cellYear(for: item),
                                     progress: progressMap[String(item.series.seriesId)],
                                     iconName: "play.tv"
                                 )
@@ -685,7 +860,7 @@ struct SeriesCategoryContent: View, Equatable {
                     if wallStyle {
                         Text(L("noir.showing_format", min(visibleCount, displayItems.count), displayItems.count))
                             .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(Ondo.textTertiary)
+                            .foregroundStyle(Ondo.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.vertical, 16)
                     }
@@ -867,6 +1042,12 @@ struct SeriesDetailView: View {
 
     private var heroRating10: Double? {
         currentSeries.rating5Based.map { $0 * 2 }
+    }
+
+    /// Episode count of the selected season, shown as the section header's pill.
+    private var selectedSeasonEpisodeCount: Int? {
+        guard let sid = selectedSeasonId else { return nil }
+        return seasons.first(where: { $0.id == sid })?.episodeCount
     }
 
     /// Binding adapter so OndoSegmentedPills drives the existing season state.
@@ -1234,20 +1415,7 @@ struct SeriesDetailView: View {
                 .padding()
         } else {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(L("series.seasons"))
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundStyle(Ondo.textPrimary)
-                    Spacer()
-                    if let sid = selectedSeasonId,
-                       let s = seasons.first(where: { $0.id == sid }),
-                       let count = s.episodeCount {
-                        Text(L("detail.episode_count_plural", count))
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(Ondo.textSecondary)
-                    }
-                }
-                .padding(.horizontal, 20)
+                OndoSectionHeader(title: L("series.seasons"), count: selectedSeasonEpisodeCount)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     OndoSegmentedPills(
@@ -1532,7 +1700,7 @@ struct EpisodesPanel: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 16)
             } else {
-                LazyVStack(alignment: .leading, spacing: 20) {
+                LazyVStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(observer.episodes.enumerated()), id: \.element.id) { index, episode in
                         EpisodeDetailRow(
                             playlist: playlist,
@@ -1628,9 +1796,9 @@ private struct EpisodeDetailRow: View {
 
                     Image(systemName: "play.fill")
                         .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.black)
                         .frame(width: 24, height: 24)
-                        .background(Color.black.opacity(0.55), in: Circle())
+                        .background(Ondo.accentGradient, in: Circle())
                         .padding(6)
 
                     if let progress = watchFraction, progress > 0.02, progress < 0.95 {
@@ -1670,7 +1838,7 @@ private struct EpisodeDetailRow: View {
                 if isWatched {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(Ondo.textSecondary)
+                        .foregroundStyle(Ondo.gold)
                         .accessibilityLabel(L("detail.watched"))
                 }
 
@@ -1695,6 +1863,8 @@ private struct EpisodeDetailRow: View {
                     )
                 }
         }
+        .padding(12)
+        .background(Ondo.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(.horizontal, 20)
     }
 

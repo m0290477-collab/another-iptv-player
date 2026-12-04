@@ -165,7 +165,7 @@ private struct HistoryCardGridItem: View {
                         url: item.imageURL.flatMap { URL(string: $0) },
                         width: 160,
                         height: 95,
-                        cornerRadius: 10,
+                        cornerRadius: Ondo.posterRadius,
                         contentMode: .fill,
                         iconName: item.type == "live" ? "tv" : "film"
                     )
@@ -177,24 +177,24 @@ private struct HistoryCardGridItem: View {
                                 .fill(.black.opacity(0.55))
                                 .frame(height: 3)
                             Rectangle()
-                                .fill(Color.accentColor)
+                                .fill(Ondo.accentGradient)
                                 .frame(width: 160 * min(max(progress, 0), 1), height: 3)
                         }
                     }
                 }
                 .frame(width: 160, height: 95)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: Ondo.posterRadius))
 
                 Text(item.title)
                     .font(.caption.weight(.semibold))
-                    .foregroundColor(.primary)
+                    .foregroundColor(Ondo.textPrimary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
                 if let subtitle = item.secondaryTitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Ondo.textSecondary)
                         .lineLimit(1)
                 }
             }

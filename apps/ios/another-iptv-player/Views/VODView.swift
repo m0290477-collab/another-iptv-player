@@ -38,6 +38,10 @@ struct VODView: View {
     @State private var selectedCategoryId: String = "all"
     @AppStorage(VODSortOption.storageKey) private var sortOption: VODSortOption = .defaultOrder
 
+    private var totalCount: Int {
+        displayCategories.reduce(0) { $0 + (displayItemsByCategory[$1.id]?.count ?? 0) }
+    }
+
     private var wallItems: [VODWithCategory] {
         if selectedCategoryId == "all" {
             return displayCategories.flatMap { displayItemsByCategory[$0.id] ?? [] }
@@ -54,7 +58,7 @@ struct VODView: View {
                             .scaleEffect(1.2)
                         Text(contentStore.loadingMessage ?? L("vod.empty.preparing"))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Ondo.textSecondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let loadError = contentStore.loadError, debouncedQuery.isEmpty {
@@ -65,30 +69,56 @@ struct VODView: View {
                     VStack(spacing: 12) {
                         Image(systemName: "film")
                             .font(.largeTitle)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(Ondo.textTertiary)
                         Text(debouncedQuery.isEmpty ? L("live.empty.no_category") : L("list.no_result"))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(Ondo.textSecondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
                 VStack(spacing: 0) {
-                    HStack(alignment: .center, spacing: 4) {
-                        OndoPageTitle(title: L("dashboard.movies"))
-                        Spacer(minLength: 0)
-                        NavigationLink {
-                            FavoritesView(playlist: playlist, initialType: "vod")
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: 4) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                OndoPageTitle(title: L("dashboard.movies"))
+                                Text(L("noir.titles_count_format", totalCount))
+                                    .font(.system(size: 14.5, weight: .medium))
+                                    .foregroundStyle(Ondo.textSecondary)
+                            }
+                            Spacer(minLength: 0)
+                            NavigationLink {
+                                FavoritesView(playlist: playlist, initialType: "vod")
+                            } label: {
+                                Image(systemName: "heart.fill")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(Ondo.textPrimary)
+                                    .frame(width: 42, height: 42)
+                                    .background(Ondo.surfaceRaised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                            OndoHeaderIconButton(icon: "gearshape.fill", action: onOpenSettings)
+                        }
+
+                        Button {
+                            NotificationCenter.default.post(name: .superXOpenSearch, object: nil)
                         } label: {
-                            Image(systemName: "heart.fill")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(Ondo.textPrimary)
-                                .frame(width: 40, height: 40)
+                            HStack(spacing: 9) {
+                                Image(systemName: "magnifyingglass")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Ondo.textTertiary)
+                                Text(L("vod.search_placeholder"))
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Ondo.textTertiary)
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 16)
+                            .frame(height: 50)
+                            .background(Ondo.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        OndoHeaderIconButton(icon: "magnifyingglass") {
-                            NotificationCenter.default.post(name: .superXOpenSearch, object: nil)
-                        }
-                        OndoHeaderIconButton(icon: "gearshape.fill", action: onOpenSettings)
+                        .padding(.top, 16)
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 14)
@@ -301,22 +331,32 @@ struct RecentlyAddedVODShelf: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                NavigationLink {
-                    RecentlyAddedVODDetailView(playlist: playlist, items: items)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(L("recently_added.title"))
-                            .font(.headline)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .foregroundStyle(.primary)
+            NavigationLink {
+                RecentlyAddedVODDetailView(playlist: playlist, items: items)
+            } label: {
+                HStack(alignment: .center, spacing: 9) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Ondo.accentGradient)
+                        .frame(width: 4, height: 21)
+                    Text(L("recently_added.title"))
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundStyle(Ondo.textPrimary)
+                        .lineLimit(1)
+                    Text("\(items.count)")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(Ondo.gold)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Ondo.surfaceRaised, in: Capsule())
+                    Spacer()
+                    Text(L("noir.see_all"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Ondo.gold)
                 }
-                Spacer()
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 16)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
@@ -335,7 +375,7 @@ struct RecentlyAddedVODShelf: View, Equatable {
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 20)
             }
             .frame(height: posterMetrics.shelfRowTotalHeight)
         }
@@ -404,22 +444,32 @@ struct VODCategoryShelfRow: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                NavigationLink {
-                    VODCategoryDetailView(playlist: playlist, category: category)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(category.name)
-                            .font(.headline)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .foregroundStyle(.primary)
+            NavigationLink {
+                VODCategoryDetailView(playlist: playlist, category: category)
+            } label: {
+                HStack(alignment: .center, spacing: 9) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Ondo.accentGradient)
+                        .frame(width: 4, height: 21)
+                    Text(category.name)
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundStyle(Ondo.textPrimary)
+                        .lineLimit(1)
+                    Text("\(items.count)")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(Ondo.gold)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Ondo.surfaceRaised, in: Capsule())
+                    Spacer()
+                    Text(L("noir.see_all"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Ondo.gold)
                 }
-                Spacer()
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 16)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20)
 
             if items.isEmpty {
                 if isStreamsLoading {
@@ -427,8 +477,8 @@ struct VODCategoryShelfRow: View, Equatable {
                 } else {
                     Text(L("vod.empty.no_in_category"))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 16)
+                        .foregroundStyle(Ondo.textSecondary)
+                        .padding(.horizontal, 20)
                 }
             } else {
                 // Kuyruğu raf başına BİR kez kur: NavigationLink destination'ı hücre
@@ -452,7 +502,7 @@ struct VODCategoryShelfRow: View, Equatable {
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 20)
                 }
                 .frame(height: posterMetrics.shelfRowTotalHeight)
                 .onAppear {
@@ -501,7 +551,7 @@ struct VODStreamCard: View {
 
                 if let progress = watchProgress, progress > 0 {
                     Rectangle()
-                        .fill(Color.accentColor)
+                        .fill(Ondo.accentGradient)
                         .frame(height: 4)
                         .frame(width: posterWidth * progress)
                         .frame(maxWidth: posterWidth, alignment: .leading)
@@ -513,6 +563,24 @@ struct VODStreamCard: View {
 
                 PosterRatingBadge(rating: stream.rating)
                     .padding(6)
+
+                if watchProgress == nil,
+                   let year = DetailFormatting.year(from: stream.releaseDate), !year.isEmpty {
+                    VStack {
+                        Spacer()
+                        HStack {
+                            Spacer()
+                            Text(year)
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Ondo.accentGradient, in: Capsule())
+                                .padding(6)
+                        }
+                    }
+                    .frame(width: posterWidth, height: posterHeight)
+                }
             }
 
             Text(stream.name)
@@ -521,12 +589,12 @@ struct VODStreamCard: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .frame(width: posterWidth)
-                .foregroundColor(.primary)
+                .foregroundStyle(Ondo.textPrimary)
 
             if let catName = categoryName {
                 Text(catName)
                     .font(.system(size: 10))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Ondo.textSecondary)
                     .lineLimit(1)
                     .frame(width: posterWidth)
             }
@@ -636,9 +704,14 @@ struct VODCategoryContent: View, Equatable {
         ]
     }
 
+    private func posterYear(for item: VODWithCategory) -> String? {
+        guard let year = DetailFormatting.year(from: item.stream.releaseDate), !year.isEmpty else { return nil }
+        return year
+    }
+
     private func posterSubtitle(for item: VODWithCategory) -> String? {
         var parts: [String] = []
-        if let year = DetailFormatting.year(from: item.stream.releaseDate), !year.isEmpty {
+        if let year = posterYear(for: item) {
             parts.append(year)
         }
         if let rating = item.stream.rating?.trimmingCharacters(in: .whitespaces), !rating.isEmpty {
@@ -690,9 +763,9 @@ struct VODCategoryContent: View, Equatable {
                     Spacer()
                     Image(systemName: "film")
                         .font(.largeTitle)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Ondo.textTertiary)
                     Text(L("vod.empty.no_movie"))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Ondo.textSecondary)
                     Spacer()
                 }
             } else {
@@ -707,6 +780,7 @@ struct VODCategoryContent: View, Equatable {
                                         imageURL: item.stream.streamIcon.flatMap { URL(string: $0) },
                                         title: item.stream.name,
                                         subtitle: posterSubtitle(for: item),
+                                        yearBadge: posterYear(for: item),
                                         progress: progressMap[String(item.stream.streamId)],
                                         iconName: "film"
                                     )

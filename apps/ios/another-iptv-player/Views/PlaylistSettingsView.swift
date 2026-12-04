@@ -52,11 +52,27 @@ struct PlaylistSettingsView: View {
     var body: some View {
         Form {
             Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    OndoPageTitle(title: L("dashboard.settings"))
+                    if let userInfo = authResponse?.userInfo {
+                        Text("\(L("settings.playlist.subscription")) · \(calculateRemainingDays(expDate: userInfo.expDate))")
+                            .font(.system(size: 13.5, weight: .medium))
+                            .foregroundStyle(Ondo.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.vertical, 6)
+                .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+
+            Section {
                 NavigationLink {
                     accountDetail
                 } label: {
                     HStack(spacing: 12) {
-                        NoirGradientAvatar(name: playlist.name, size: 34)
+                        OndoAvatar(name: playlist.name, size: 34)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(playlist.name)
                                 .font(.system(size: 14.5, weight: .semibold))
@@ -134,6 +150,7 @@ struct PlaylistSettingsView: View {
                 HStack {
                     Text(L("settings.about.version"))
                         .font(.system(size: 14.5, weight: .semibold))
+                        .foregroundStyle(Noir.textPrimary)
                     Spacer()
                     Text(versionText)
                         .font(.system(size: 13))
@@ -156,7 +173,7 @@ struct PlaylistSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
         .alert(L("history.clear.title"), isPresented: $showClearHistoryAlert) {
             Button(L("common.cancel"), role: .cancel) { }
             Button(L("common.confirm_delete_yes"), role: .destructive) {
@@ -374,7 +391,7 @@ struct PlaylistSettingsView: View {
 
             // — İçerik İstatistikleri + Sunucu Bilgileri —
             if authResponse?.userInfo != nil {
-                Section(header: Text(L("settings.stats.title"))) {
+                Section(header: NoirMicroLabel(text: L("settings.stats.title"))) {
                     HStack {
                         Text(L("settings.stats.live_count"))
                         Spacer()
@@ -407,7 +424,7 @@ struct PlaylistSettingsView: View {
 
                 if authResponse?.serverInfo?.timezone != nil
                     || (authResponse?.userInfo?.message.map { !$0.isEmpty } ?? false) {
-                    Section(header: Text(L("settings.server.title"))) {
+                    Section(header: NoirMicroLabel(text: L("settings.server.title"))) {
                         if let timeZone = authResponse?.serverInfo?.timezone {
                             HStack {
                                 Text(L("settings.server.timezone"))
@@ -435,7 +452,7 @@ struct PlaylistSettingsView: View {
                 XtreamEPGSettingsSection(playlist: playlist)
 
                 // — İçerik Yönetimi —
-                Section(header: Text(L("settings.content_management.title"))) {
+                Section(header: NoirMicroLabel(text: L("settings.content_management.title"))) {
                     Toggle(isOn: $filterAdultContent) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("settings.filter_adult.title"))
@@ -464,7 +481,8 @@ struct PlaylistSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
+        .toggleStyle(SwitchToggleStyle(tint: Noir.accentEnd))
         .navigationTitle(playlist.name)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -473,7 +491,7 @@ struct PlaylistSettingsView: View {
 
     private var storageDetail: some View {
         Form {
-            Section(header: Text(L("download.title"))) {
+            Section(header: NoirMicroLabel(text: L("download.title"))) {
                 NavigationLink {
                     DownloadsView(playlist: playlist)
                 } label: {
@@ -516,7 +534,8 @@ struct PlaylistSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
+        .toggleStyle(SwitchToggleStyle(tint: Noir.accentEnd))
         .navigationTitle(L("noir.settings.storage"))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -525,7 +544,7 @@ struct PlaylistSettingsView: View {
 
     private var playbackDetail: some View {
         Form {
-            Section(header: Text(L("settings.player.title"))) {
+            Section(header: NoirMicroLabel(text: L("settings.player.title"))) {
                 Toggle(isOn: $pipEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("settings.player.pip.title"))
@@ -566,7 +585,8 @@ struct PlaylistSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
+        .toggleStyle(SwitchToggleStyle(tint: Noir.accentEnd))
         .navigationTitle(L("noir.settings.playback"))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -716,7 +736,7 @@ struct NoirLanguagePage: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
         .navigationTitle(L("settings.language.title"))
         .navigationBarTitleDisplayMode(.inline)
     }

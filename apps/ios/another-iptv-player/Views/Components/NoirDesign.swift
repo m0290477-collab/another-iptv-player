@@ -22,15 +22,15 @@ enum Noir {
     // Build 102: pure black so the kept Settings hub sits on the same
     // background as the Ondo-styled screens.
     static let bg = Color.black
-    static let panel = Color(noirHex: 0x141419)
-    static let tile = Color(noirHex: 0x1E1E26)
+    static let panel = Color(noirHex: 0x1E1E22)
+    static let tile = Color(noirHex: 0x2C2C31)
     static let hairline = Color.white.opacity(0.09)
     static let glassFill = Color(noirHex: 0x121218, opacity: 0.55)
     static let glassBorder = Color.white.opacity(0.13)
     static let microGray = Color(noirHex: 0x9A9AA5)
     static let inactive = Color(noirHex: 0x8B8B96)
-    static let accentStart = Color(noirHex: 0xFF6A2B)
-    static let accentEnd = Color(noirHex: 0xFF3D2E)
+    static let accentStart = Color(noirHex: 0xFFD34D)
+    static let accentEnd = Color(noirHex: 0xF08C0A)
     static let liveRed = Color(noirHex: 0xFF5040)
     static let gold = Color(noirHex: 0xFFC24B)
     static let textPrimary = Color(noirHex: 0xF5F5F7)
@@ -406,7 +406,7 @@ struct NoirDock: View {
                                 .lineLimit(1)
                         }
                     }
-                    .foregroundStyle(isActive ? Color.white : Noir.inactive)
+                    .foregroundStyle(isActive ? Color.black : Noir.inactive)
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
                     .background {

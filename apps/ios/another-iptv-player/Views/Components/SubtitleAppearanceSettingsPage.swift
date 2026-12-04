@@ -19,7 +19,7 @@ struct SubtitleAppearanceSettingsPage: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             } header: {
-                Text(L("subtitle.preview"))
+                NoirMicroLabel(text: L("subtitle.preview"))
             }
 
             Section {
@@ -39,7 +39,7 @@ struct SubtitleAppearanceSettingsPage: View {
                 }
                 Toggle(L("subtitle.italic"), isOn: $draft.italic)
             } header: {
-                Text(L("subtitle.font_settings"))
+                NoirMicroLabel(text: L("subtitle.font_settings"))
             }
             .listRowBackground(Noir.panel)
 
@@ -59,6 +59,7 @@ struct SubtitleAppearanceSettingsPage: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(L("subtitle.background_opacity"))
                         Slider(value: $draft.backgroundOpacity, in: SubtitleAppearanceSettings.backgroundOpacityRange)
+                            .tint(Noir.accentEnd)
                         Text("\(Int((draft.backgroundOpacity * 100).rounded()))%")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -67,7 +68,7 @@ struct SubtitleAppearanceSettingsPage: View {
                     .padding(.vertical, 4)
                 }
             } header: {
-                Text(L("subtitle.colors"))
+                NoirMicroLabel(text: L("subtitle.colors"))
             }
             .listRowBackground(Noir.panel)
 
@@ -75,6 +76,7 @@ struct SubtitleAppearanceSettingsPage: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L("subtitle.outline_size"))
                     Slider(value: $draft.outlineSize, in: SubtitleAppearanceSettings.outlineSizeRange)
+                        .tint(Noir.accentEnd)
                 }
                 .padding(.vertical, 4)
                 if draft.outlineSize > 0 {
@@ -85,7 +87,7 @@ struct SubtitleAppearanceSettingsPage: View {
                     )
                 }
             } header: {
-                Text(L("subtitle.style"))
+                NoirMicroLabel(text: L("subtitle.style"))
             }
             .listRowBackground(Noir.panel)
 
@@ -98,7 +100,8 @@ struct SubtitleAppearanceSettingsPage: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
+        .toggleStyle(SwitchToggleStyle(tint: Noir.accentEnd))
         .navigationTitle(L("noir.settings.subtitle_appearance"))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: draft) { _, newValue in
@@ -119,7 +122,7 @@ struct SubtitleAppearanceSettingsPage: View {
     private var previewCard: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(noirHex: 0x1A1A22))
+                .fill(Noir.panel)
             Text(L("subtitle.sample_text"))
                 .font(.system(size: CGFloat(draft.renderedFontPointSize), weight: previewWeight))
                 .italic(draft.italic)

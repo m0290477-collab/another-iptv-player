@@ -124,8 +124,8 @@ struct ContentView: View {
                     removal: .opacity
                 ))
             } else {
-                // Initial check in progress, show system background to prevent flicker
-                Color(UIColor.systemBackground)
+                // Initial check in progress, show the black page background to prevent flicker
+                Ondo.bg
                     .ignoresSafeArea()
             }
         }
@@ -225,7 +225,13 @@ struct ContentView: View {
                 .lineLimit(1)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 9)
-                .background(active ? Color.white : Ondo.surfaceRaised, in: Capsule())
+                .background {
+                    if active {
+                        Capsule().fill(Ondo.accentGradient)
+                    } else {
+                        Capsule().fill(Ondo.surfaceRaised)
+                    }
+                }
         }
         .buttonStyle(.plain)
     }
@@ -257,7 +263,7 @@ struct ContentView: View {
                             } label: {
                                 Label(L("common.edit"), systemImage: "pencil")
                             }
-                            .tint(.orange)
+                            .tint(Ondo.accentEnd)
                         }
                     }
                     .onDelete(perform: deletePlaylists)

@@ -12,23 +12,24 @@ struct CatalogLoadErrorView: View {
         VStack(spacing: 14) {
             Image(systemName: "wifi.exclamationmark")
                 .font(.largeTitle)
-                .foregroundColor(.secondary)
+                .foregroundStyle(Ondo.gold)
             Text(L("catalog.load_failed.title"))
                 .font(.headline)
+                .foregroundStyle(Ondo.textPrimary)
             Text(message)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Ondo.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(4)
-                .padding(.horizontal, 32)
-            Button {
+            OndoPlayButton(title: L("common.try_again"), icon: "arrow.clockwise") {
                 onRetry()
-            } label: {
-                Label(L("common.try_again"), systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.borderedProminent)
             .padding(.top, 4)
         }
+        .padding(24)
+        .background(Ondo.surface, in: RoundedRectangle(cornerRadius: Ondo.cardRadius, style: .continuous))
+        .padding(.horizontal, 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ondoBackground()
     }
 }

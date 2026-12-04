@@ -68,12 +68,12 @@ struct PlaylistTypeSelectionView: View {
                     .foregroundStyle(Ondo.textPrimary)
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Ondo.textSecondary)
             }
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(Ondo.textSecondary)
         }
         .padding(.vertical, 4)
     }

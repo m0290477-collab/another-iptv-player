@@ -34,9 +34,8 @@ struct M3UDashboardView: View {
                 Tab(L("dashboard.settings"), systemImage: "gear", value: 1) {
                     NavigationStack {
                         M3UPlaylistSettingsView(playlist: playlist, onDismiss: onDismiss)
-                            .navigationTitle(L("dashboard.settings"))
-                            .navigationBarTitleDisplayMode(.inline)
                             .toolbar(.hidden, for: .tabBar)
+                            .toolbar(.hidden, for: .navigationBar)
                             .ondoTabClearance()
                     }
                 }

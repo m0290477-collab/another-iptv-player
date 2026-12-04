@@ -51,11 +51,19 @@ struct M3UPlaylistSettingsView: View {
     var body: some View {
         Form {
             Section {
+                OndoPageTitle(title: L("dashboard.settings"))
+                    .padding(.vertical, 6)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+
+            Section {
                 NavigationLink {
                     accountDetail
                 } label: {
                     HStack(spacing: 12) {
-                        NoirGradientAvatar(name: playlist.name, size: 34)
+                        OndoAvatar(name: playlist.name, size: 34)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(playlist.name)
                                 .font(.system(size: 14.5, weight: .semibold))
@@ -133,6 +141,7 @@ struct M3UPlaylistSettingsView: View {
                 HStack {
                     Text(L("settings.about.version"))
                         .font(.system(size: 14.5, weight: .semibold))
+                        .foregroundStyle(Noir.textPrimary)
                     Spacer()
                     Text(versionText)
                         .font(.system(size: 13))
@@ -155,7 +164,7 @@ struct M3UPlaylistSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
         .fileImporter(
             isPresented: $showFileImporter,
             allowedContentTypes: Self.allowedFileTypes,
@@ -281,7 +290,7 @@ struct M3UPlaylistSettingsView: View {
             }
             .listRowBackground(Noir.panel)
 
-            Section(header: Text(L("settings.playlist.info.title"))) {
+            Section(header: NoirMicroLabel(text: L("settings.playlist.info.title"))) {
                 HStack {
                     Text(L("settings.playlist.name")); Spacer()
                     Text(playlist.name).foregroundColor(.secondary)
@@ -310,7 +319,7 @@ struct M3UPlaylistSettingsView: View {
             // EPG veri ayarları — rehber ekranı yok; hesap detayının içinde.
             M3UEPGSettingsSection(playlist: playlist)
 
-            Section(header: Text(L("settings.stats.title"))) {
+            Section(header: NoirMicroLabel(text: L("settings.stats.title"))) {
                 HStack {
                     Text(L("settings.stats.channel_count")); Spacer()
                     Text("\(channelCount)").foregroundColor(.secondary)
@@ -326,7 +335,7 @@ struct M3UPlaylistSettingsView: View {
             }
             .listRowBackground(Noir.panel)
 
-            Section(header: Text(L("settings.content_management.title"))) {
+            Section(header: NoirMicroLabel(text: L("settings.content_management.title"))) {
                 Toggle(isOn: $filterAdultContent) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("settings.filter_adult.title"))
@@ -354,7 +363,8 @@ struct M3UPlaylistSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
+        .toggleStyle(SwitchToggleStyle(tint: Noir.accentEnd))
         .navigationTitle(playlist.name)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -363,7 +373,7 @@ struct M3UPlaylistSettingsView: View {
 
     private var storageDetail: some View {
         Form {
-            Section(header: Text(L("download.title"))) {
+            Section(header: NoirMicroLabel(text: L("download.title"))) {
                 NavigationLink {
                     DownloadsView(playlist: playlist)
                 } label: {
@@ -406,7 +416,8 @@ struct M3UPlaylistSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
+        .toggleStyle(SwitchToggleStyle(tint: Noir.accentEnd))
         .navigationTitle(L("noir.settings.storage"))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -415,7 +426,7 @@ struct M3UPlaylistSettingsView: View {
 
     private var playbackDetail: some View {
         Form {
-            Section(header: Text(L("settings.player.title"))) {
+            Section(header: NoirMicroLabel(text: L("settings.player.title"))) {
                 Toggle(isOn: $pipEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("settings.player.pip.title"))
@@ -453,7 +464,8 @@ struct M3UPlaylistSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Noir.bg.ignoresSafeArea())
-        .tint(Noir.accentStart)
+        .tint(Noir.accentEnd)
+        .toggleStyle(SwitchToggleStyle(tint: Noir.accentEnd))
         .navigationTitle(L("noir.settings.playback"))
         .navigationBarTitleDisplayMode(.inline)
     }

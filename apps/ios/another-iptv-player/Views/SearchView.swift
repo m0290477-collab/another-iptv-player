@@ -223,9 +223,10 @@ private struct SearchResultsView: View {
                         Spacer()
                         VStack(spacing: 12) {
                             ProgressView()
+                                .tint(Ondo.accentStart)
                             Text(L("common.loading"))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Ondo.textSecondary)
                         }
                         Spacer()
                     }

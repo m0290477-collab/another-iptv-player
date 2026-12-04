@@ -51,12 +51,16 @@ struct DashboardView: View {
     }
 
     private var tabBarItems: [OndoTabItem] {
+        // Build 103 (Strong): Home · Live · Movies · Series · Settings.
+        // My List stays a Tab above and remains reachable from the section
+        // headers and detail screens; Settings joins the bar per the
+        // approved mockups.
         [
             OndoTabItem(value: DashboardTab.home.rawValue, icon: "house", title: L("dashboard.home")),
+            OndoTabItem(value: DashboardTab.live.rawValue, icon: "dot.radiowaves.left.and.right", title: L("dashboard.live")),
             OndoTabItem(value: DashboardTab.movies.rawValue, icon: "film", title: L("dashboard.movies")),
-            OndoTabItem(value: DashboardTab.series.rawValue, icon: "play.rectangle", title: L("dashboard.series")),
-            OndoTabItem(value: DashboardTab.live.rawValue, icon: "tv", title: L("dashboard.live")),
-            OndoTabItem(value: DashboardTab.myList.rawValue, icon: "bookmark", title: L("noir.my_list"))
+            OndoTabItem(value: DashboardTab.series.rawValue, icon: "play.tv", title: L("dashboard.series")),
+            OndoTabItem(value: DashboardTab.settings.rawValue, icon: "gearshape", title: L("dashboard.settings"))
         ]
     }
 
@@ -114,9 +118,8 @@ struct DashboardView: View {
                 Tab(L("dashboard.settings"), systemImage: "gear", value: DashboardTab.settings) {
                     NavigationStack {
                         PlaylistSettingsView(playlist: playlist, onDismiss: onDismiss)
-                            .navigationTitle(L("dashboard.settings"))
-                            .navigationBarTitleDisplayMode(.inline)
                             .toolbar(.hidden, for: .tabBar)
+                            .toolbar(.hidden, for: .navigationBar)
                             .ondoTabClearance()
                     }
                 }

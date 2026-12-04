@@ -103,12 +103,15 @@ struct DetailHero: View {
     private var overlayLayer: some View {
         VStack(alignment: .leading, spacing: 9) {
             if let micro = config.microLabel {
-                NoirMicroLabel(text: micro, accent: true)
+                // Build 103: plain gold label, sentence-case, no wide tracking
+                // (replaces the editorial NoirMicroLabel on detail heroes).
+                Text(micro)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Noir.gold)
+                    .lineLimit(1)
             }
             Text(config.title)
-                .font(.system(size: 38, weight: .black))
-                .tracking(-0.6)
-                .textCase(.uppercase)
+                .font(.system(size: 34, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(3)
                 .multilineTextAlignment(.leading)
@@ -134,25 +137,23 @@ private struct DetailHeroMetaRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if let rating10, rating10 > 0 {
+                // Build 103 mockup: gold star + gold number, no capsule.
                 HStack(spacing: 4) {
                     Image(systemName: "star.fill")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(.yellow)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Noir.gold)
                     Text(String(format: "%.1f", rating10))
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.primary)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Noir.gold)
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(.ultraThinMaterial))
             } else if let ratingText, !ratingText.isEmpty {
                 RatingLabel(rating: ratingText, style: .standard)
             }
 
             if let year, !year.isEmpty {
                 Text(year)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(Noir.microGray)
             }
 
             if let runtime, !runtime.isEmpty {
@@ -160,9 +161,9 @@ private struct DetailHeroMetaRow: View {
                     Image(systemName: "clock")
                         .font(.caption2)
                     Text(runtime)
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: 13.5, weight: .medium))
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Noir.microGray)
             }
         }
     }
@@ -207,13 +208,13 @@ struct DetailActionBar: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(.black)
                 .padding(.horizontal, 20)
                 .frame(height: 52)
 
                 if let progress {
                     ProgressView(value: min(max(progress, 0), 1))
-                        .tint(.white)
+                        .tint(.black)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 8)
                         .offset(y: -6)
@@ -273,21 +274,17 @@ private struct DetailSecondaryLabel: View {
                 .font(.footnote.weight(.semibold))
                 .lineLimit(1)
         }
-        .foregroundStyle(tinted ? Color.yellow : Color.primary)
+        .foregroundStyle(tinted ? Noir.gold : Noir.textPrimary)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
         .background(
             Capsule()
-                .fill(.ultraThinMaterial)
-        )
-        .background(
-            Capsule()
-                .fill(Color.black.opacity(0.22))
+                .fill(Noir.panel)
         )
         .overlay(
             Capsule()
-                .strokeBorder(Noir.glassBorder, lineWidth: 1)
+                .strokeBorder(Noir.hairline, lineWidth: 1)
         )
     }
 }
@@ -304,7 +301,7 @@ struct GenreChipRow: View {
                     ForEach(genres, id: \.self) { g in
                         Text(g)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary.opacity(0.85))
+                            .foregroundStyle(Noir.textPrimary.opacity(0.85))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                             .background(Capsule().fill(Noir.panel))
@@ -336,11 +333,11 @@ struct DetailPlotBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            NoirMicroLabel(text: L("movie.plot"))
+            OndoSectionHeader(title: L("movie.plot"))
 
             Text(plot)
                 .font(.system(size: 14))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Noir.microGray)
                 .lineLimit(expanded ? nil : Self.collapsedLineLimit)
                 .fixedSize(horizontal: false, vertical: true)
                 .animation(.easeInOut(duration: 0.2), value: expanded)
@@ -371,7 +368,7 @@ struct DetailPlotBlock: View {
                 } label: {
                     Text(expanded ? L("detail.show_less") : L("detail.show_more"))
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Noir.gold)
                 }
                 .buttonStyle(.plain)
             }
@@ -394,10 +391,14 @@ struct DetailInfoTextBlock: View {
                 .fill(Noir.hairline)
                 .frame(height: 1)
                 .padding(.bottom, 7)
-            NoirMicroLabel(text: label)
+            // Build 103 metadata rows: gray label (plain, sentence-case) / white value.
+            Text(label)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(Noir.microGray)
+                .lineLimit(1)
             Text(value)
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.primary.opacity(0.92))
+                .foregroundStyle(Noir.textPrimary)
                 .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -425,8 +426,8 @@ struct DetailSeasonTabBar: View {
                         } label: {
                             VStack(spacing: 7) {
                                 Text(season.name ?? L("series.season_format", season.seasonNumber))
-                                    .font(.system(size: 13.5, weight: isSelected ? .heavy : .semibold))
-                                    .foregroundStyle(isSelected ? Noir.textPrimary : Noir.inactive)
+                                    .font(.system(size: 13.5, weight: isSelected ? .bold : .semibold))
+                                    .foregroundStyle(isSelected ? Noir.gold : Noir.inactive)
                                     .lineLimit(1)
                                 Rectangle()
                                     .fill(isSelected ? Noir.accentGradient : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))

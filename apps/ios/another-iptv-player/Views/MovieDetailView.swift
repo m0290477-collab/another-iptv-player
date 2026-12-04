@@ -65,7 +65,8 @@ struct MovieDetailView: View {
         currentMovie.streamIcon.flatMap { URL(string: $0) }
     }
 
-    /// Meta line under the title: year \u{00B7} duration \u{00B7} rating (real fields only).
+    /// Meta line under the title: year \u{00B7} duration (real fields only).
+    /// The rating renders separately as a gold star + gold number (build 103).
     private var heroMetaLine: String {
         var parts: [String] = []
         if let year = DetailFormatting.year(from: currentMovie.releaseDate), !year.isEmpty {
@@ -74,12 +75,18 @@ struct MovieDetailView: View {
         if let runtime = currentMovie.duration?.trimmingCharacters(in: .whitespaces), !runtime.isEmpty {
             parts.append(runtime)
         }
-        if let rating10 = currentMovie.rating5Based.map({ $0 * 2 }), rating10 > 0 {
-            parts.append("\u{2605} " + String(format: "%.1f", rating10))
-        } else if let rating = currentMovie.rating?.trimmingCharacters(in: .whitespaces), !rating.isEmpty {
-            parts.append("\u{2605} " + rating)
-        }
         return parts.joined(separator: " \u{00B7} ")
+    }
+
+    /// Rating shown in gold next to the title (real fields only).
+    private var ratingText: String? {
+        if let rating10 = currentMovie.rating5Based.map({ $0 * 2 }), rating10 > 0 {
+            return String(format: "%.1f", rating10)
+        }
+        if let rating = currentMovie.rating?.trimmingCharacters(in: .whitespaces), !rating.isEmpty {
+            return rating
+        }
+        return nil
     }
 
     private var genreLine: String {
@@ -115,7 +122,7 @@ struct MovieDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: toggleFavorite) {
                     Image(systemName: isFavorite ? "heart.fill" : "heart")
-                        .foregroundColor(isFavorite ? Ondo.liveRed : .primary)
+                        .foregroundColor(isFavorite ? Ondo.gold : .primary)
                 }
             }
         }
@@ -155,11 +162,30 @@ struct MovieDetailView: View {
                 heroHeader
 
                 VStack(alignment: .leading, spacing: 22) {
-                    OndoPlayButton(
-                        title: resumeMs != nil ? L("detail.resume") : L("detail.watch_now"),
-                        icon: "play.fill"
-                    ) {
-                        presentMoviePlayer(resume: true)
+                    // Mockup 103: wide gold Play pill + charcoal "My List" pill.
+                    HStack(spacing: 12) {
+                        OndoPlayButton(
+                            title: resumeMs != nil ? L("detail.resume") : L("detail.watch_now"),
+                            icon: "play.fill"
+                        ) {
+                            presentMoviePlayer(resume: true)
+                        }
+
+                        Button(action: toggleFavorite) {
+                            HStack(spacing: 7) {
+                                Image(systemName: isFavorite ? "heart.fill" : "plus")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(isFavorite ? Ondo.gold : .white)
+                                Text(L("noir.my_list"))
+                                    .font(.system(size: 15.5, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, 20)
+                            .frame(height: 52)
+                            .background(Ondo.surfaceRaised, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
 
                     if let resumeProgress {
@@ -213,6 +239,7 @@ struct MovieDetailView: View {
                                             imageURL: item.streamIcon.flatMap { URL(string: $0) },
                                             title: item.name,
                                             subtitle: DetailFormatting.year(from: item.releaseDate),
+                                            yearBadge: DetailFormatting.year(from: item.releaseDate),
                                             iconName: "film"
                                         )
                                         .frame(width: 104)
@@ -273,10 +300,20 @@ struct MovieDetailView: View {
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text(currentMovie.name)
-                        .font(.system(size: 25, weight: .bold, design: .rounded))
+                        .font(.system(size: 28, weight: .bold))
                         .foregroundStyle(Ondo.textPrimary)
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let ratingText {
+                        HStack(spacing: 5) {
+                            Image(systemName: "star.fill")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Ondo.gold)
+                            Text(ratingText)
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(Ondo.gold)
+                        }
+                    }
                     if !heroMetaLine.isEmpty {
                         Text(heroMetaLine)
                             .font(.system(size: 14, weight: .medium))
@@ -330,14 +367,12 @@ struct MovieDetailView: View {
 
     // MARK: - Circle actions (only actions this screen already has)
 
+    @ViewBuilder
     private var actionsRow: some View {
+        // "My List" now lives in the charcoal pill next to Play (build 103);
+        // this row keeps only Restart / Trailer when they exist.
+        if resumeMs != nil || trailerURL != nil {
         HStack(alignment: .top, spacing: 26) {
-            OndoCircleAction(
-                icon: isFavorite ? "heart.fill" : "heart",
-                label: L("noir.my_list"),
-                isActive: isFavorite,
-                action: toggleFavorite
-            )
             if resumeMs != nil {
                 OndoCircleAction(
                     icon: "arrow.counterclockwise",
@@ -364,15 +399,14 @@ struct MovieDetailView: View {
             }
             Spacer(minLength: 0)
         }
+        }
     }
 
     // MARK: - Overview
 
     private func plotBlock(_ plot: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("movie.plot"))
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundStyle(Ondo.textPrimary)
+            OndoSectionHeader(title: L("movie.plot"))
             Text(plot)
                 .font(.system(size: 15))
                 .foregroundStyle(Ondo.textSecondary)
@@ -384,7 +418,7 @@ struct MovieDetailView: View {
                 } label: {
                     Text(plotExpanded ? L("detail.show_less") : L("detail.show_more"))
                         .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(Ondo.accentStart)
+                        .foregroundStyle(Ondo.gold)
                 }
                 .buttonStyle(.plain)
             }

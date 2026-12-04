@@ -83,7 +83,7 @@ struct AddM3UPlaylistView: View {
                         if let local = localFileName {
                             Text(local)
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                                .foregroundColor(Ondo.textSecondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
@@ -106,7 +106,7 @@ struct AddM3UPlaylistView: View {
                     } label: {
                         Text(editingPlaylist == nil ? L("noir.sign_in") : L("common.save"))
                             .font(.system(size: 16.5, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.black)
                             .frame(maxWidth: .infinity)
                             .frame(height: 54)
                             .background(
@@ -146,7 +146,7 @@ struct AddM3UPlaylistView: View {
             .overlay {
                 if isLoading {
                     VStack(spacing: 16) {
-                        ProgressView().scaleEffect(1.5)
+                        ProgressView().tint(Ondo.accentStart).scaleEffect(1.5)
                         Text(progressMessage ?? L("common.loading"))
                             .font(.headline)
                             .multilineTextAlignment(.center)

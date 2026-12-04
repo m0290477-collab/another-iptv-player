@@ -79,8 +79,10 @@ struct CategoryPickerSheet: View {
                         }
                     }
                     .listStyle(.insetGrouped)
+                    .scrollContentBackground(.hidden)
                 }
             }
+            .ondoBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
@@ -96,6 +98,8 @@ struct CategoryPickerSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .preferredColorScheme(.dark)
+        .tint(Ondo.accentStart)
     }
 
     @ViewBuilder
@@ -105,19 +109,19 @@ struct CategoryPickerSheet: View {
         } label: {
             HStack {
                 Text(entry.name)
-                    .foregroundColor(.primary)
+                    .foregroundColor(Ondo.textPrimary)
                     .lineLimit(1)
                 Spacer()
                 Text("\(entry.count)")
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Ondo.gold)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
-                    .background(Color.secondary.opacity(0.15))
-                    .cornerRadius(8)
+                    .background(Ondo.surfaceRaised, in: Capsule())
             }
         }
+        .listRowBackground(Ondo.surface)
         .opacity(isHidden ? 0.55 : 1)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             if hidingEnabled, let pid = playlistId, let t = type {
@@ -130,7 +134,7 @@ struct CategoryPickerSheet: View {
                         Label(L("category_picker.hide"), systemImage: "eye.slash")
                     }
                 }
-                .tint(isHidden ? .accentColor : .gray)
+                .tint(isHidden ? Ondo.accentEnd : .gray)
             }
         }
     }

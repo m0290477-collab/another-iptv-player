@@ -366,12 +366,12 @@ struct DownloadsView: View {
         case .failed:
             Image(systemName: "arrow.clockwise.circle.fill")
                 .font(.title2)
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(Ondo.accentEnd)
         case .completed:
             VStack(spacing: 3) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 19, weight: .bold))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Ondo.gold)
                 Text(L("noir.saved"))
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(Ondo.textSecondary)
@@ -390,23 +390,23 @@ struct DownloadsView: View {
                 HStack {
                     Text(L("download.downloading_format", Int(fraction * 100)))
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Ondo.textSecondary)
                         .monospacedDigit()
                     if let p, p.totalBytes > 0 {
                         Text(ByteCountFormatter.string(fromByteCount: p.totalBytes, countStyle: .file))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Ondo.textSecondary)
                     }
                 }
             }
         case .queued:
             Text(L("download.status.queued"))
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Ondo.textSecondary)
         case .completed:
             Text(ByteCountFormatter.string(fromByteCount: Int64(item.totalBytes), countStyle: .file))
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Ondo.textSecondary)
         case .failed:
             Text(item.errorMessage ?? L("common.unknown_error"))
                 .font(.caption2)

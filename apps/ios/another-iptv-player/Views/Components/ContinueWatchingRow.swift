@@ -30,11 +30,20 @@ struct ContinueWatchingRow<Destination: View>: View {
                 NavigationLink {
                     destination()
                 } label: {
-                    HStack(alignment: .center) {
+                    HStack(alignment: .center, spacing: 9) {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(Ondo.accentGradient)
+                            .frame(width: 4, height: 21)
                         Text(L("continue_watching.title"))
                             .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundStyle(Ondo.textPrimary)
                             .lineLimit(1)
+                        Text("\(historyItems.count)")
+                            .font(.system(size: 12.5, weight: .bold))
+                            .foregroundStyle(Ondo.gold)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Ondo.surfaceRaised, in: Capsule())
                         Spacer()
                         HStack(spacing: 3) {
                             Text(L("noir.see_all"))
@@ -42,7 +51,7 @@ struct ContinueWatchingRow<Destination: View>: View {
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 11, weight: .bold))
                         }
-                        .foregroundStyle(Ondo.textSecondary)
+                        .foregroundStyle(Ondo.gold)
                     }
                 }
                 .buttonStyle(.plain)

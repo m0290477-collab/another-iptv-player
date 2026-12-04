@@ -126,7 +126,7 @@ struct AddPlaylistView: View {
                     } label: {
                         Text(editingPlaylist == nil ? L("noir.sign_in") : L("common.save"))
                             .font(.system(size: 16.5, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.black)
                             .frame(maxWidth: .infinity)
                             .frame(height: 54)
                             .background(
@@ -162,6 +162,7 @@ struct AddPlaylistView: View {
                 if isLoading {
                     VStack(spacing: 16) {
                         ProgressView()
+                            .tint(Ondo.accentStart)
                             .scaleEffect(1.5)
                         Text(progressMessage ?? L("add_playlist.verifying"))
                             .font(.headline)

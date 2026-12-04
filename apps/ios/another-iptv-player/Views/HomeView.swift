@@ -161,9 +161,15 @@ struct HomeView: View {
 
                         HStack(spacing: 5) {
                             ForEach(featured.indices, id: \.self) { i in
-                                Capsule()
-                                    .fill(i == heroIndex ? Color.white : Color.white.opacity(0.35))
-                                    .frame(width: i == heroIndex ? 16 : 6, height: 6)
+                                if i == heroIndex {
+                                    Capsule()
+                                        .fill(Ondo.accentGradient)
+                                        .frame(width: 16, height: 6)
+                                } else {
+                                    Capsule()
+                                        .fill(Color.white.opacity(0.35))
+                                        .frame(width: 6, height: 6)
+                                }
                             }
                         }
                     }
@@ -275,7 +281,7 @@ struct HomeView: View {
         let movies = trendingMovies
         if !movies.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                OndoSectionHeader(title: L("noir.trending"))
+                OndoSectionHeader(title: L("noir.trending"), count: movies.count)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 14) {
                         ForEach(movies) { movie in
@@ -286,6 +292,7 @@ struct HomeView: View {
                                     imageURL: movie.streamIcon.flatMap { URL(string: $0) },
                                     title: movie.name,
                                     subtitle: trendingSubtitle(for: movie),
+                                    yearBadge: DetailFormatting.year(from: movie.releaseDate),
                                     iconName: "film"
                                 )
                                 .frame(width: 108)
@@ -318,7 +325,7 @@ struct HomeView: View {
         let streams = visibleLiveStreams
         if !streams.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                OndoSectionHeader(title: L("noir.live_now"))
+                OndoSectionHeader(title: L("noir.live_now"), count: streams.count)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(Array(streams.prefix(14))) { item in
@@ -330,6 +337,11 @@ struct HomeView: View {
                                 imageLoadProfile: .shelf
                             ) { stream, history in
                                 presentLive(stream: stream, history: history)
+                            }
+                            .overlay(alignment: .topLeading) {
+                                OndoLiveBadge()
+                                    .padding(6)
+                                    .allowsHitTesting(false)
                             }
                         }
                     }
@@ -443,11 +455,20 @@ private struct OndoInProgressRow<Destination: View>: View {
                 NavigationLink {
                     destination()
                 } label: {
-                    HStack(alignment: .center) {
+                    HStack(alignment: .center, spacing: 9) {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(Ondo.accentGradient)
+                            .frame(width: 4, height: 21)
                         Text(L("continue_watching.title"))
                             .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundStyle(Ondo.textPrimary)
                             .lineLimit(1)
+                        Text("\(historyItems.count)")
+                            .font(.system(size: 12.5, weight: .bold))
+                            .foregroundStyle(Ondo.gold)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Ondo.surfaceRaised, in: Capsule())
                         Spacer()
                         HStack(spacing: 3) {
                             Text(L("noir.see_all"))
@@ -455,7 +476,7 @@ private struct OndoInProgressRow<Destination: View>: View {
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 11, weight: .bold))
                         }
-                        .foregroundStyle(Ondo.textSecondary)
+                        .foregroundStyle(Ondo.gold)
                     }
                     .padding(.horizontal, 20)
                 }

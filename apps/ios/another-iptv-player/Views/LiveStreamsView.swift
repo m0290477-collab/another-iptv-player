@@ -82,19 +82,22 @@ struct LiveStreamsView: View {
             } else {
                 VStack(spacing: 0) {
                     HStack(alignment: .center, spacing: 8) {
-                        OndoPageTitle(title: L("dashboard.live"))
-                        Spacer(minLength: 0)
-                        OndoHeaderIconButton(icon: "magnifyingglass") {
-                            NotificationCenter.default.post(name: .superXOpenSearch, object: nil)
+                        VStack(alignment: .leading, spacing: 3) {
+                            OndoPageTitle(title: L("dashboard.live"))
+                            Text(L("noir.channels_on_air_format", livePlaybackQueue.count))
+                                .font(.system(size: 13.5, weight: .medium))
+                                .foregroundStyle(Ondo.textSecondary)
+                                .lineLimit(1)
                         }
-                        .accessibilityLabel(L("dashboard.search"))
+                        Spacer(minLength: 0)
                         NavigationLink {
                             FavoritesView(playlist: playlist, initialType: "live")
                         } label: {
                             Image(systemName: "heart.fill")
                                 .font(.system(size: 19, weight: .semibold))
                                 .foregroundStyle(Ondo.textPrimary)
-                                .frame(width: 40, height: 40)
+                                .frame(width: 42, height: 42)
+                                .background(Ondo.surfaceRaised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(L("favorites.title"))
@@ -102,6 +105,29 @@ struct LiveStreamsView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 14)
+
+                    Button {
+                        NotificationCenter.default.post(name: .superXOpenSearch, object: nil)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundStyle(Ondo.textTertiary)
+                            Text(L("live.search_placeholder"))
+                                .font(.system(size: 15, weight: .regular))
+                                .foregroundStyle(Ondo.textTertiary)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(height: 50)
+                        .background(Ondo.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("dashboard.search"))
+                    .padding(.horizontal, 20)
+                    .padding(.top, 16)
 
                     if debouncedQuery.isEmpty {
                         OndoChipRail(
@@ -325,22 +351,35 @@ struct LiveCategoryShelfRow: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                NavigationLink {
-                    LiveCategoryDetailView(playlist: playlist, category: category)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(category.name)
-                            .font(.headline)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .foregroundStyle(.primary)
+            NavigationLink {
+                LiveCategoryDetailView(playlist: playlist, category: category)
+            } label: {
+                HStack(alignment: .center, spacing: 9) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Ondo.accentGradient)
+                        .frame(width: 4, height: 21)
+                    Text(category.name)
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundStyle(Ondo.textPrimary)
+                        .lineLimit(1)
+                    Text("\(items.count)")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(Ondo.gold)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Ondo.surfaceRaised, in: Capsule())
+                    Spacer()
+                    Text(L("noir.see_all"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Ondo.gold)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Ondo.gold)
                 }
-                Spacer()
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 16)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20)
 
             if items.isEmpty {
                 if isStreamsLoading {
@@ -398,28 +437,45 @@ struct LiveStreamCard: View {
     var onStreamSelected: ((DBLiveStream, DBWatchHistory?) -> Void)? = nil
 
     @Environment(\.epgSnapshot) private var epgSnapshot
+    @FocusState private var isTileFocused: Bool
 
     var body: some View {
         Button(action: {
             onStreamSelected?(stream, nil)
         }) {
             VStack(alignment: .center, spacing: 10) {
-                CachedImage(
-                    url: stream.streamIcon.flatMap { URL(string: $0) },
-                    width: iconSize,
-                    height: iconSize,
-                    cornerRadius: 12,
-                    iconName: "tv",
-                    loadProfile: imageLoadProfile
-                )
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(Ondo.surface)
+                    CachedImage(
+                        url: stream.streamIcon.flatMap { URL(string: $0) },
+                        width: iconSize,
+                        height: iconSize,
+                        cornerRadius: 12,
+                        iconName: "tv",
+                        loadProfile: imageLoadProfile
+                    )
+                }
+                .frame(width: iconSize, height: iconSize)
+                .overlay(alignment: .topTrailing) {
+                    Circle()
+                        .fill(Ondo.liveRed)
+                        .frame(width: 10, height: 10)
+                        .padding(8)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Ondo.accentGradient, lineWidth: isTileFocused ? 2.5 : 0)
+                }
+                .shadow(color: Ondo.accentEnd.opacity(isTileFocused ? 0.55 : 0), radius: 14, y: 4)
 
                 Text(stream.name)
                     .font(.caption)
-                    .fontWeight(.medium)
+                    .fontWeight(.semibold)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                     .frame(width: width)
-                    .foregroundColor(.primary)
+                    .foregroundStyle(Ondo.textPrimary)
 
                 if let snapshot = epgSnapshot {
                     EPGNowNextLine(nowNext: snapshot[EPGChannelKey.forXtream(stream)],
@@ -428,6 +484,7 @@ struct LiveStreamCard: View {
             }
         }
         .buttonStyle(.plain)
+        .focused($isTileFocused)
     }
 }
 
@@ -594,6 +651,7 @@ struct LiveCategoryContent: View, Equatable {
                 }
             }
         }
+        .ondoBackground()
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 sortFilterMenu
@@ -1097,6 +1155,7 @@ struct OndoLiveChannelRow: View {
     var onSelect: ((DBLiveStream) -> Void)? = nil
 
     @Environment(\.epgSnapshot) private var epgSnapshot
+    @FocusState private var isRowFocused: Bool
 
     private var nowNext: EPGNowNext? {
         epgSnapshot?[EPGChannelKey.forXtream(stream)] ?? nil
@@ -1109,7 +1168,7 @@ struct OndoLiveChannelRow: View {
             HStack(alignment: .center, spacing: 12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: Ondo.tileRadius, style: .continuous)
-                        .fill(Ondo.surface)
+                        .fill(Ondo.surfaceRaised)
                     CachedImage(
                         url: stream.streamIcon.flatMap { URL(string: $0) },
                         width: 42,
@@ -1120,6 +1179,14 @@ struct OndoLiveChannelRow: View {
                     )
                 }
                 .frame(width: 58, height: 58)
+                .overlay(alignment: .topTrailing) {
+                    if nowNext?.now != nil {
+                        Circle()
+                            .fill(Ondo.liveRed)
+                            .frame(width: 9, height: 9)
+                            .padding(5)
+                    }
+                }
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(stream.name)
@@ -1130,7 +1197,7 @@ struct OndoLiveChannelRow: View {
                         HStack(spacing: 5) {
                             Text(now.title)
                                 .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(Ondo.textSecondary)
+                                .foregroundStyle(Ondo.textPrimary)
                                 .lineLimit(1)
                             Text("· \(EPGTimeFormat.time(now.start))")
                                 .font(.system(size: 12.5))
@@ -1155,10 +1222,19 @@ struct OndoLiveChannelRow: View {
                     OndoLiveBadge()
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 12)
             .padding(.vertical, 11)
+            .background(Ondo.surface, in: RoundedRectangle(cornerRadius: Ondo.cardRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Ondo.cardRadius, style: .continuous)
+                    .strokeBorder(Ondo.accentGradient, lineWidth: isRowFocused ? 2 : 0)
+            }
+            .shadow(color: Ondo.accentEnd.opacity(isRowFocused ? 0.45 : 0), radius: 12, y: 4)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focused($isRowFocused)
     }
 }

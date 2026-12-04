@@ -41,10 +41,10 @@ struct RatingLabel: View {
             HStack(spacing: 4) {
                 Image(systemName: "star.fill")
                     .font(iconFont)
-                    .foregroundStyle(.yellow.opacity(0.95))
+                    .foregroundStyle(Ondo.gold)
                 Text(text)
                     .font(textFont)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Ondo.textSecondary)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.85)
@@ -75,6 +75,7 @@ struct PosterRatingBadge: View {
             HStack(spacing: 3) {
                 Image(systemName: "star.fill")
                     .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Ondo.gold)
                 Text(text)
                     .font(.system(size: 10, weight: .semibold))
             }

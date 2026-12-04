@@ -1,13 +1,15 @@
 import SwiftUI
 
-// MARK: - Ondo design system (build 102)
+// MARK: - Strong design system (build 103)
 //
-// Clean minimal language adopted from the Ondo reference (owner pick):
-// pure black background, dark neutral surfaces, big rounded cards and pills,
-// white primary text, muted gray secondary, restrained use of the Super X
-// red-orange accent — Play / active states only. No ghost numerals, no mono
-// micro-labels, no glass dock. This file is the shared spec for the restyle;
-// screens use ONLY these tokens/components for the new look.
+// Black-and-gold language adopted from the owner-approved Strong-style
+// mockups (~/workspace/superx-103-mockups): flat pure-black background,
+// charcoal surfaces, one gold gradient accent — active tab / chips / Play /
+// focus states carry black text on gold. Very large white bold headings with
+// gray count subtitles, gold section ticks with dark count badges, poster
+// year badges in gold, settings in grouped charcoal cards with gold toggles.
+// This file keeps the build-102 component API (type/member names unchanged)
+// so every screen restyles through these tokens/components alone.
 
 extension Color {
     init(ondoHex hex: UInt32, opacity: Double = 1) {
@@ -23,15 +25,15 @@ extension Color {
 
 enum Ondo {
     static let bg = Color.black
-    static let surface = Color(ondoHex: 0x232327)
-    static let surfaceRaised = Color(ondoHex: 0x34343A)
+    static let surface = Color(ondoHex: 0x1E1E22)
+    static let surfaceRaised = Color(ondoHex: 0x2C2C31)
     static let surfaceSoft = Color.white.opacity(0.07)
     static let hairline = Color.white.opacity(0.10)
     static let textPrimary = Color.white
     static let textSecondary = Color(ondoHex: 0xA9A9B1)
     static let textTertiary = Color(ondoHex: 0x6E6E77)
-    static let accentStart = Color(ondoHex: 0xFF6A2B)
-    static let accentEnd = Color(ondoHex: 0xFF3D2E)
+    static let accentStart = Color(ondoHex: 0xFFD34D)
+    static let accentEnd = Color(ondoHex: 0xF08C0A)
     static let liveRed = Color(ondoHex: 0xFF5040)
     static let gold = Color(ondoHex: 0xFFC24B)
 
@@ -44,12 +46,12 @@ enum Ondo {
     static let posterRadius: CGFloat = 12
     static let tileRadius: CGFloat = 14
 
-    /// Bottom clearance so scroll content clears the bottom tab bar.
-    static let tabClearance: CGFloat = 86
+    /// Bottom clearance so scroll content clears the floating tab bar.
+    static let tabClearance: CGFloat = 104
 }
 
 extension View {
-    /// Pure black page background used by every Ondo screen.
+    /// Pure black page background used by every screen.
     func ondoBackground() -> some View {
         background(Ondo.bg.ignoresSafeArea())
     }
@@ -65,33 +67,41 @@ extension View {
 extension Notification.Name {
     /// Posted by header search buttons; DashboardView observes it and
     /// switches to the Search tab (keeps Search reachable with the
-    /// Home · Movies · Series · Live TV · My List tab set).
+    /// Home · Live · Movies · Series · Settings tab set).
     static let superXOpenSearch = Notification.Name("superXOpenSearch")
 }
 
-// MARK: - Section header (bold white, sentence case)
+// MARK: - Section header (gold tick + bold white title + count badge)
 
 struct OndoSectionHeader: View {
     let title: String
+    var count: Int? = nil
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
 
     var body: some View {
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 9) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(Ondo.accentGradient)
+                .frame(width: 4, height: 21)
             Text(title)
                 .font(.system(size: 20, weight: .bold, design: .rounded))
                 .foregroundStyle(Ondo.textPrimary)
                 .lineLimit(1)
+            if let count {
+                Text("\(count)")
+                    .font(.system(size: 12.5, weight: .bold))
+                    .foregroundStyle(Ondo.gold)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Ondo.surfaceRaised, in: Capsule())
+            }
             Spacer()
             if let actionTitle, let action {
                 Button(action: action) {
-                    HStack(spacing: 3) {
-                        Text(actionTitle)
-                            .font(.system(size: 14, weight: .semibold))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .bold))
-                    }
-                    .foregroundStyle(Ondo.textSecondary)
+                    Text(actionTitle)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Ondo.gold)
                 }
                 .buttonStyle(.plain)
             }
@@ -100,21 +110,21 @@ struct OndoSectionHeader: View {
     }
 }
 
-// MARK: - Page title (tab roots: "Live TV" style)
+// MARK: - Page title (tab roots: very large bold white)
 
 struct OndoPageTitle: View {
     let title: String
 
     var body: some View {
         Text(title)
-            .font(.system(size: 32, weight: .bold, design: .rounded))
+            .font(.system(size: 34, weight: .bold, design: .rounded))
             .foregroundStyle(Ondo.textPrimary)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
     }
 }
 
-// MARK: - Pill chip rail (categories / filters)
+// MARK: - Pill chip rail (categories / filters; active = gold)
 
 struct OndoChipRail: View {
     let items: [(id: String, title: String)]
@@ -130,11 +140,17 @@ struct OndoChipRail: View {
                     } label: {
                         Text(item.title)
                             .font(.system(size: 14.5, weight: .semibold))
-                            .foregroundStyle(isSelected ? Color.black : Ondo.textPrimary)
+                            .foregroundStyle(isSelected ? Color.black : Ondo.textSecondary)
                             .lineLimit(1)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 9)
-                            .background(isSelected ? Color.white : Ondo.surface, in: Capsule())
+                            .background {
+                                if isSelected {
+                                    Capsule().fill(Ondo.accentGradient)
+                                } else {
+                                    Capsule().fill(Ondo.surface)
+                                }
+                            }
                     }
                     .buttonStyle(.plain)
                 }
@@ -159,11 +175,17 @@ struct OndoSegmentedPills: View {
                 } label: {
                     Text(item.title)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(isSelected ? Color.black : Ondo.textPrimary)
+                        .foregroundStyle(isSelected ? Color.black : Ondo.textSecondary)
                         .lineLimit(1)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 10)
-                        .background(isSelected ? Color.white : Ondo.surface, in: Capsule())
+                        .background {
+                            if isSelected {
+                                Capsule().fill(Ondo.accentGradient)
+                            } else {
+                                Capsule().fill(Ondo.surface)
+                            }
+                        }
                 }
                 .buttonStyle(.plain)
             }
@@ -172,7 +194,7 @@ struct OndoSegmentedPills: View {
     }
 }
 
-// MARK: - Progress bar (white, Ondo style)
+// MARK: - Progress bar (gold)
 
 struct OndoProgressBar: View {
     let fraction: Double
@@ -181,9 +203,9 @@ struct OndoProgressBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.28))
+                Capsule().fill(Color.white.opacity(0.22))
                 Capsule()
-                    .fill(Color.white)
+                    .fill(Ondo.accentGradient)
                     .frame(width: geo.size.width * min(max(fraction, 0), 1))
             }
         }
@@ -191,7 +213,7 @@ struct OndoProgressBar: View {
     }
 }
 
-// MARK: - Rating chip (on-image, dark pill)
+// MARK: - Rating chip (on-image, dark pill, gold star)
 
 struct OndoRatingChip: View {
     let text: String
@@ -200,6 +222,7 @@ struct OndoRatingChip: View {
         HStack(spacing: 3) {
             Image(systemName: "star.fill")
                 .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Ondo.gold)
             Text(text)
                 .font(.system(size: 11.5, weight: .bold))
         }
@@ -210,12 +233,13 @@ struct OndoRatingChip: View {
     }
 }
 
-// MARK: - Poster cell (rounded poster, title + meta BELOW)
+// MARK: - Poster cell (rounded poster, gold year badge, title + meta BELOW)
 
 struct OndoPosterCell: View {
     let imageURL: URL?
     let title: String
     var subtitle: String? = nil
+    var yearBadge: String? = nil
     var progress: Double? = nil
     var showFavoriteBadge: Bool = false
     var iconName: String = "film"
@@ -250,6 +274,22 @@ struct OndoPosterCell: View {
                         }
                         .frame(width: w, height: h)
                     }
+                    if let yearBadge, !yearBadge.isEmpty, progress == nil {
+                        VStack {
+                            Spacer()
+                            HStack {
+                                Spacer()
+                                Text(yearBadge)
+                                    .font(.system(size: 10.5, weight: .bold))
+                                    .foregroundStyle(.black)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(Ondo.accentGradient, in: Capsule())
+                                    .padding(6)
+                            }
+                        }
+                        .frame(width: w, height: h)
+                    }
                     if let progress, progress > 0 {
                         OndoProgressBar(fraction: progress)
                             .padding(.horizontal, 8)
@@ -277,7 +317,7 @@ struct OndoPosterCell: View {
     }
 }
 
-// MARK: - Play / Resume primary button (Super X red-orange)
+// MARK: - Play / Resume primary button (gold, black text)
 
 struct OndoPlayButton: View {
     let title: String
@@ -293,10 +333,11 @@ struct OndoPlayButton: View {
                     .font(.system(size: 16.5, weight: .bold))
                     .lineLimit(1)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.black)
             .frame(maxWidth: .infinity)
             .frame(height: 52)
             .background(Ondo.accentGradient, in: Capsule())
+            .shadow(color: Ondo.accentEnd.opacity(0.45), radius: 14, y: 5)
         }
         .buttonStyle(.plain)
     }
@@ -314,10 +355,11 @@ struct OndoHeroPlayLabel: View {
                 .font(.system(size: 15.5, weight: .bold))
                 .lineLimit(1)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.black)
         .padding(.horizontal, 24)
         .frame(height: 46)
         .background(Ondo.accentGradient, in: Capsule())
+        .shadow(color: Ondo.accentEnd.opacity(0.45), radius: 12, y: 4)
     }
 }
 
@@ -353,7 +395,7 @@ struct OndoCircleAction: View {
             VStack(spacing: 7) {
                 Image(systemName: icon)
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(isActive ? Ondo.accentStart : .white)
+                    .foregroundStyle(isActive ? Ondo.accentEnd : .white)
                     .frame(width: 54, height: 54)
                     .background(Ondo.surface, in: Circle())
                 Text(label)
@@ -384,23 +426,26 @@ struct OndoMetaChip: View {
     }
 }
 
-// MARK: - Live badge
+// MARK: - Live badge (red pill)
 
 struct OndoLiveBadge: View {
     var body: some View {
         HStack(spacing: 5) {
             Circle()
-                .fill(Ondo.liveRed)
-                .frame(width: 7, height: 7)
+                .fill(Color.white)
+                .frame(width: 6, height: 6)
             Text(L("epg.detail.live_badge"))
                 .font(.system(size: 10.5, weight: .bold))
                 .tracking(1.1)
-                .foregroundStyle(Ondo.liveRed)
+                .foregroundStyle(.white)
         }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Ondo.liveRed, in: Capsule())
     }
 }
 
-// MARK: - Header icon button (plain, Ondo style — no glass)
+// MARK: - Header icon button (charcoal rounded square)
 
 struct OndoHeaderIconButton: View {
     let icon: String
@@ -410,15 +455,16 @@ struct OndoHeaderIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 19, weight: .semibold))
+                .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Ondo.textPrimary)
-                .frame(width: 40, height: 40)
+                .frame(width: 42, height: 42)
+                .background(Ondo.surfaceRaised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 .overlay(alignment: .topTrailing) {
                     if badge {
                         Circle()
                             .fill(Ondo.liveRed)
                             .frame(width: 8, height: 8)
-                            .offset(x: -3, y: 3)
+                            .offset(x: -4, y: 4)
                     }
                 }
         }
@@ -426,7 +472,7 @@ struct OndoHeaderIconButton: View {
     }
 }
 
-// MARK: - Avatar (account initial)
+// MARK: - Avatar (account initial, gold)
 
 struct OndoAvatar: View {
     let name: String
@@ -435,13 +481,13 @@ struct OndoAvatar: View {
     var body: some View {
         Text(String(name.prefix(1)).uppercased())
             .font(.system(size: size * 0.46, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(.black)
             .frame(width: size, height: size)
             .background(Ondo.accentGradient, in: Circle())
     }
 }
 
-// MARK: - Wordmark (flame + SUPER X, restrained)
+// MARK: - Wordmark (gold flame + SUPER white / X gold)
 
 struct OndoWordmark: View {
     var fontSize: CGFloat = 17
@@ -451,14 +497,19 @@ struct OndoWordmark: View {
             Image(systemName: "flame.fill")
                 .font(.system(size: fontSize + 3, weight: .bold))
                 .foregroundStyle(Ondo.accentGradient)
-            Text("SUPER X")
-                .font(.system(size: fontSize, weight: .bold, design: .rounded))
-                .foregroundStyle(Ondo.textPrimary)
+                .shadow(color: Ondo.accentEnd.opacity(0.5), radius: 8, y: 2)
+            HStack(spacing: 0) {
+                Text("SUPER ")
+                    .foregroundStyle(Ondo.textPrimary)
+                Text("X")
+                    .foregroundStyle(Ondo.accentGradient)
+            }
+            .font(.system(size: fontSize, weight: .bold, design: .rounded))
         }
     }
 }
 
-// MARK: - Bottom tab bar (full-width, Ondo style — NOT a floating dock)
+// MARK: - Bottom tab bar (floating charcoal bar, gold pill active tab)
 
 struct OndoTabItem: Identifiable {
     let value: Int
@@ -472,7 +523,7 @@ struct OndoTabBar: View {
     @Binding var selection: Int
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 2) {
             ForEach(items) { item in
                 let isActive = selection == item.value
                 Button {
@@ -480,33 +531,51 @@ struct OndoTabBar: View {
                         selection = item.value
                     }
                 } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: item.icon)
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(isActive ? Ondo.textPrimary : Ondo.textTertiary)
-                            .frame(width: 54, height: 30)
-                            .background(isActive ? Ondo.surfaceRaised : Color.clear, in: Capsule())
-                        Text(item.title)
-                            .font(.system(size: 10.5, weight: isActive ? .semibold : .medium))
-                            .foregroundStyle(isActive ? Ondo.textPrimary : Ondo.textTertiary)
-                            .lineLimit(1)
+                    Group {
+                        if isActive {
+                            HStack(spacing: 6) {
+                                Image(systemName: item.icon)
+                                    .font(.system(size: 17, weight: .bold))
+                                Text(item.title)
+                                    .font(.system(size: 12.5, weight: .bold))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 46)
+                            .background(Ondo.accentGradient, in: Capsule())
+                            .shadow(color: Ondo.accentEnd.opacity(0.5), radius: 12, y: 4)
+                        } else {
+                            VStack(spacing: 3) {
+                                Image(systemName: item.icon)
+                                    .font(.system(size: 19, weight: .medium))
+                                Text(item.title)
+                                    .font(.system(size: 10, weight: .medium))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(Ondo.textTertiary)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 46)
+                        }
                     }
-                    .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
         .background(
-            Ondo.bg
-                .overlay(alignment: .top) {
-                    Rectangle().fill(Ondo.hairline).frame(height: 0.7)
-                }
-                .ignoresSafeArea(edges: .bottom)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(Color(ondoHex: 0x26262B))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.07), lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.6), radius: 18, y: 8)
         )
+        .padding(.horizontal, 14)
+        .padding(.bottom, 4)
     }
 }
 
