@@ -430,6 +430,7 @@
 "player.a11y.subtitle_appearance" = "Altyazı görünümü";
 "player.a11y.track_settings" = "Ses ve altyazı parçaları";
 "player.sleep_timer.minutes" = "%d dk";
+"player.skip_intro" = "İntroyu atla";
 "player.a11y.play" = "Oynat";
 "player.a11y.pause" = "Duraklat";
 "player.a11y.previous_channel" = "Önceki kanal";
@@ -494,6 +495,8 @@
 "settings.account.days_left" = "%d gün kaldı";
 "settings.account.no_expiry" = "Süresiz";
 "settings.player.sleep_default.title" = "Varsayılan uyku zamanlayıcısı";
+"settings.player.skip_intro.title" = "İntro atlama süresi";
+"settings.player.skip_intro.seconds" = "%d sn";
 "settings.app.notifications.desc" = "Sağlayıcı aboneliği bitiş uyarıları";
 "settings.parental_controls.title" = "Ebeveyn Denetimleri";
 
@@ -1089,6 +1092,7 @@
 "settings.hub.section_notifications" = "Bildirimler";
 "settings.hub.section_privacy_security" = "Gizlilik ve Güvenlik";
 "settings.hub.section_about" = "Hakkında";
+"settings.hub.section_app" = "Uygulama";
 "pin.shared.desc" = "Bu tek PIN; Ayarlar, ebeveyn denetimleri ve Uygulama Kilidi'ni korur. Ayrı bir uygulama PIN'i yoktur.";
 "applock.enable.shared_desc" = "Super X'i her açışınızda veya uygulamaya her dönüşünüzde Face ID, cihaz parolanız ya da PIN'iniz istensin.";
 "applock.shared_pin_note" = "Uygulama Kilidi yukarıdaki PIN'in aynısını kullanır — Ebeveyn PIN'i bölümünden ayarlayın, değiştirin veya kaldırın.";

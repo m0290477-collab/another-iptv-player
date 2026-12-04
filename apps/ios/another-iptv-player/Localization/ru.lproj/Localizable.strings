@@ -441,6 +441,7 @@
 "download.delete.title" = "Удалить загрузку?";
 "download.delete.message" = "Загруженный файл будет удалён с этого устройства.";
 "player.sleep_timer.minutes" = "%d мин";
+"player.skip_intro" = "Пропустить заставку";
 
 // MARK: - Round 10
 "common.done" = "Готово";
@@ -477,6 +478,8 @@
 "settings.account.days_left" = "Осталось %d дн.";
 "settings.account.no_expiry" = "Без срока действия";
 "settings.player.sleep_default.title" = "Таймер сна по умолчанию";
+"settings.player.skip_intro.title" = "Длительность пропуска заставки";
+"settings.player.skip_intro.seconds" = "%d с";
 "settings.app.notifications.desc" = "Оповещения об истечении подписки провайдера";
 "settings.parental_controls.title" = "Родительский контроль";
 "settings.group.privacy_legal" = "Конфиденциальность и правовая информация";
@@ -1071,6 +1074,7 @@
 "settings.hub.section_notifications" = "Уведомления";
 "settings.hub.section_privacy_security" = "Конфиденциальность и безопасность";
 "settings.hub.section_about" = "О приложении";
+"settings.hub.section_app" = "Приложение";
 "pin.shared.desc" = "Этот единственный PIN-код защищает настройки, родительский контроль и блокировку приложения. Отдельного PIN-кода приложения не существует.";
 "applock.enable.shared_desc" = "Запрашивать Face ID, код-пароль устройства или ваш PIN-код при каждом открытии Super X или возврате в приложение.";
 "applock.shared_pin_note" = "Блокировка приложения использует тот же PIN-код, что указан выше, — задайте, измените или удалите его в разделе «Родительский PIN».";

@@ -441,6 +441,7 @@
 "download.delete.title" = "डाउनलोड हटाएँ?";
 "download.delete.message" = "डाउनलोड की गई फ़ाइल इस डिवाइस से हटा दी जाएगी।";
 "player.sleep_timer.minutes" = "%d मिनट";
+"player.skip_intro" = "इंट्रो छोड़ें";
 
 // MARK: - Round 10
 "common.done" = "हो गया";
@@ -477,6 +478,8 @@
 "settings.account.days_left" = "%d दिन शेष";
 "settings.account.no_expiry" = "कोई समाप्ति नहीं";
 "settings.player.sleep_default.title" = "डिफ़ॉल्ट स्लीप टाइमर";
+"settings.player.skip_intro.title" = "इंट्रो छोड़ने की अवधि";
+"settings.player.skip_intro.seconds" = "%d सेकंड";
 "settings.app.notifications.desc" = "प्रदाता सदस्यता समाप्ति अलर्ट";
 "settings.parental_controls.title" = "अभिभावकीय नियंत्रण";
 "settings.group.privacy_legal" = "गोपनीयता और कानूनी";
@@ -1071,6 +1074,7 @@
 "settings.hub.section_notifications" = "सूचनाएँ";
 "settings.hub.section_privacy_security" = "गोपनीयता और सुरक्षा";
 "settings.hub.section_about" = "इसके बारे में";
+"settings.hub.section_app" = "ऐप";
 "pin.shared.desc" = "यह एक ही PIN सेटिंग, अभिभावक नियंत्रण और ऐप लॉक की सुरक्षा करता है। कोई अलग ऐप PIN नहीं है।";
 "applock.enable.shared_desc" = "हर बार Super X खोलने या उस पर वापस आने पर Face ID, आपके डिवाइस का पासकोड या आपका PIN माँगें।";
 "applock.shared_pin_note" = "ऐप लॉक ऊपर वाले PIN का ही उपयोग करता है — इसे अभिभावक PIN में सेट करें, बदलें या हटाएँ।";

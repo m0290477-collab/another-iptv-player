@@ -441,6 +441,7 @@
 "download.delete.title" = "删除下载？";
 "download.delete.message" = "已下载的文件将从此设备中删除。";
 "player.sleep_timer.minutes" = "%d 分钟";
+"player.skip_intro" = "跳过片头";
 
 // MARK: - Round 10
 "common.done" = "完成";
@@ -477,6 +478,8 @@
 "settings.account.days_left" = "剩余 %d 天";
 "settings.account.no_expiry" = "无到期日";
 "settings.player.sleep_default.title" = "默认睡眠定时器";
+"settings.player.skip_intro.title" = "片头跳过时长";
+"settings.player.skip_intro.seconds" = "%d 秒";
 "settings.app.notifications.desc" = "提供商订阅到期提醒";
 "settings.parental_controls.title" = "家长控制";
 "settings.group.privacy_legal" = "隐私与法律";
@@ -1071,6 +1074,7 @@
 "settings.hub.section_notifications" = "通知";
 "settings.hub.section_privacy_security" = "隐私与安全";
 "settings.hub.section_about" = "关于";
+"settings.hub.section_app" = "应用";
 "pin.shared.desc" = "这一个 PIN 同时保护设置、家长控制和应用锁。没有单独的应用 PIN。";
 "applock.enable.shared_desc" = "每次打开 Super X 或返回应用时，要求使用 Face ID、设备密码或您的 PIN。";
 "applock.shared_pin_note" = "应用锁使用与上方相同的 PIN——请在“家长 PIN”中设置、更改或移除它。";

@@ -580,6 +580,12 @@ enum AppPreferenceKeys {
         "player.pipEnabled", "player.continuePlayingInBackground",
         "player.speedUpOnLongPress", "player.autoPlayNextEpisode",
         "player.defaultSleepTimerMinutes",
+        // Build 105: "player.skipIntroLengthSeconds" is BACK in
+        // the list — build 66 removed the name as a fossil (its
+        // control had no reader); build 105's Skip Intro button
+        // in PlayerView is a real reader, so reset/export carry
+        // the key again.
+        "player.skipIntroLengthSeconds",
         // Build 61 (FA, H1): audio-only default (a live preference
         // with a real reader — AudioOnlyStore — not a fossil key).
         "player.audioOnlyDefault",

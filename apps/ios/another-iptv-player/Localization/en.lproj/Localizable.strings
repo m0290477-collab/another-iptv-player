@@ -430,6 +430,7 @@
 "player.a11y.subtitle_appearance" = "Subtitle appearance";
 "player.a11y.track_settings" = "Audio and subtitle tracks";
 "player.sleep_timer.minutes" = "%d min";
+"player.skip_intro" = "Skip Intro";
 "player.a11y.play" = "Play";
 "player.a11y.pause" = "Pause";
 "player.a11y.previous_channel" = "Previous channel";
@@ -494,6 +495,8 @@
 "settings.account.days_left" = "%d days left";
 "settings.account.no_expiry" = "No expiry";
 "settings.player.sleep_default.title" = "Default sleep timer";
+"settings.player.skip_intro.title" = "Skip Intro length";
+"settings.player.skip_intro.seconds" = "%d sec";
 "settings.app.notifications.desc" = "Provider subscription expiry alerts";
 "settings.parental_controls.title" = "Parental Controls";
 
@@ -1089,6 +1092,7 @@
 "settings.hub.section_notifications" = "Notifications";
 "settings.hub.section_privacy_security" = "Privacy & Security";
 "settings.hub.section_about" = "About";
+"settings.hub.section_app" = "App";
 "pin.shared.desc" = "This one PIN protects Settings, parental controls and App Lock. There is no separate app PIN.";
 "applock.enable.shared_desc" = "Require Face ID, your device passcode, or your PIN every time you open Super X or return to it.";
 "applock.shared_pin_note" = "App Lock uses the same PIN as above — set, change or remove it in Parental PIN.";

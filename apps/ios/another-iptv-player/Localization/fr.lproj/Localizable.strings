@@ -441,6 +441,7 @@
 "download.delete.title" = "Supprimer le téléchargement ?";
 "download.delete.message" = "Le fichier téléchargé sera supprimé de cet appareil.";
 "player.sleep_timer.minutes" = "%d min";
+"player.skip_intro" = "Passer l'intro";
 
 // MARK: - Round 10
 "common.done" = "Terminé";
@@ -477,6 +478,8 @@
 "settings.account.days_left" = "%d jours restants";
 "settings.account.no_expiry" = "Aucune expiration";
 "settings.player.sleep_default.title" = "Minuteur de veille par défaut";
+"settings.player.skip_intro.title" = "Durée du saut d'intro";
+"settings.player.skip_intro.seconds" = "%d s";
 "settings.app.notifications.desc" = "Alertes d’expiration de l’abonnement fournisseur";
 "settings.parental_controls.title" = "Contrôle parental";
 "settings.group.privacy_legal" = "Confidentialité et mentions légales";
@@ -1071,6 +1074,7 @@
 "settings.hub.section_notifications" = "Notifications";
 "settings.hub.section_privacy_security" = "Confidentialité et sécurité";
 "settings.hub.section_about" = "À propos";
+"settings.hub.section_app" = "Application";
 "pin.shared.desc" = "Ce code PIN unique protège les Réglages, le contrôle parental et le verrouillage de l'app. Il n'existe pas de code PIN d'app séparé.";
 "applock.enable.shared_desc" = "Exiger Face ID, le code de votre appareil ou votre code PIN à chaque ouverture de Super X ou retour dans l'app.";
 "applock.shared_pin_note" = "Le verrouillage de l'app utilise le même code PIN que ci-dessus — définissez-le, modifiez-le ou supprimez-le dans Code PIN parental.";

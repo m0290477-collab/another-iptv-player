@@ -441,6 +441,7 @@
 "download.delete.title" = "حذف التنزيل؟";
 "download.delete.message" = "ستتم إزالة الملف المنزّل من هذا الجهاز.";
 "player.sleep_timer.minutes" = "%d دقيقة";
+"player.skip_intro" = "تخطي المقدمة";
 
 // MARK: - Round 10
 "common.done" = "تم";
@@ -477,6 +478,8 @@
 "settings.account.days_left" = "تبقّى %d يوم";
 "settings.account.no_expiry" = "لا انتهاء";
 "settings.player.sleep_default.title" = "مؤقت النوم الافتراضي";
+"settings.player.skip_intro.title" = "مدة تخطي المقدمة";
+"settings.player.skip_intro.seconds" = "%d ثانية";
 "settings.app.notifications.desc" = "تنبيهات انتهاء اشتراك المزوّد";
 "settings.parental_controls.title" = "الرقابة الأبوية";
 "settings.group.privacy_legal" = "الخصوصية والأمور القانونية";
@@ -1071,6 +1074,7 @@
 "settings.hub.section_notifications" = "الإشعارات";
 "settings.hub.section_privacy_security" = "الخصوصية والأمان";
 "settings.hub.section_about" = "حول";
+"settings.hub.section_app" = "التطبيق";
 "pin.shared.desc" = "هذا الرقم السري الواحد يحمي الإعدادات والرقابة الأبوية وقفل التطبيق. لا يوجد رقم سري منفصل للتطبيق.";
 "applock.enable.shared_desc" = "اطلب Face ID أو رمز مرور جهازك أو رقمك السري في كل مرة تفتح فيها Super X أو تعود إليه.";
 "applock.shared_pin_note" = "يستخدم قفل التطبيق نفس الرقم السري أعلاه — عيّنه أو غيّره أو أزله من الرقم السري الأبوي.";

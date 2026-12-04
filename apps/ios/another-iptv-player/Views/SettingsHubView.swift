@@ -83,6 +83,14 @@ import SwiftUI
 /// unreachable — the Playback row is now the single door. The
 /// playlist box above, the PIN gate and the GlowingToggleStyle
 /// application are untouched by this restructure.
+///
+/// Build 105 (owner order): the hub's groups are consolidated
+/// into TWO sections — Player and App. The Player section holds
+/// the Playback destination alone (all playback-related
+/// settings live on that page); the App section holds every
+/// other destination in its previous relative order. No
+/// destination was added, dropped or duplicated, and no
+/// destination page changed — only this hub's grouping.
 
 struct SettingsHubView: View {
     let playlist: Playlist
@@ -132,13 +140,33 @@ struct SettingsHubView: View {
             VStack(alignment: .leading, spacing: 24) {
                 playlistBox
 
-                // Build 95: the owner's ordered map — eight
-                // groups, account/playlist first, About last.
-                // Every destination appears exactly once; the
-                // build-71 "Subtitles & Audio" alias row (a
-                // second door to the Playback page) is removed
-                // — see the file header for the decision.
-                hubSection(title: L("settings.hub.section_playlist_account")) {
+                // Build 105 (owner order): the hub's groups are
+                // consolidated into TWO clearly-headed sections —
+                // Player and App — modeled on the settings
+                // structure the owner approved. PLAYER holds the
+                // one Playback destination (every playback-related
+                // control lives on that page: player behaviour,
+                // playback, subtitles & audio, the sleep timer
+                // and the skip-intro length). APP holds every
+                // remaining destination in its previous relative
+                // order (Playlists, Account, Appearance,
+                // Downloads, Storage, Backup & Data,
+                // Notifications, Privacy & Security, Support,
+                // About). This supersedes build 95's eight-group
+                // map; no destination is added, dropped or
+                // duplicated — every one still appears exactly
+                // once, and the destinations' own pages are
+                // unchanged.
+                hubSection(title: L("settings.group.player")) {
+                    hubRow(
+                        icon: "play.circle.fill",
+                        title: L("settings.playback.title")
+                    ) {
+                        playbackDestination
+                    }
+                }
+
+                hubSection(title: L("settings.hub.section_app")) {
                     hubRow(
                         icon: "list.bullet.rectangle.portrait.fill",
                         title: L("settings.my_playlists")
@@ -154,27 +182,18 @@ struct SettingsHubView: View {
                     ) {
                         accountDestination
                     }
-                }
 
-                hubSection(title: L("settings.hub.section_playback")) {
-                    hubRow(
-                        icon: "play.circle.fill",
-                        title: L("settings.playback.title")
-                    ) {
-                        playbackDestination
-                    }
-                }
+                    rowDivider
 
-                hubSection(title: L("settings.hub.section_appearance")) {
                     hubRow(
                         icon: "paintpalette.fill",
                         title: L("settings.appearance.title")
                     ) {
                         DisplaySettingsView()
                     }
-                }
 
-                hubSection(title: L("settings.hub.section_storage_data")) {
+                    rowDivider
+
                     hubRow(
                         icon: "arrow.down.to.line",
                         title: L("download.title")
@@ -199,27 +218,27 @@ struct SettingsHubView: View {
                     ) {
                         backupDataDestination
                     }
-                }
 
-                hubSection(title: L("settings.hub.section_notifications")) {
+                    rowDivider
+
                     hubRow(
                         icon: "bell.fill",
                         title: L("notifications.title")
                     ) {
                         notificationsDestination
                     }
-                }
 
-                hubSection(title: L("settings.hub.section_privacy_security")) {
+                    rowDivider
+
                     hubRow(
                         icon: "lock.fill",
                         title: L("applock.title")
                     ) {
                         parentalLocksDestination
                     }
-                }
 
-                hubSection(title: L("settings.hub.section_about")) {
+                    rowDivider
+
                     hubRow(
                         icon: "questionmark.circle.fill",
                         title: L("support.title")

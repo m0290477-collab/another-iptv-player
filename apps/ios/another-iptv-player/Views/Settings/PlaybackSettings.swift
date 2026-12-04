@@ -48,6 +48,11 @@ struct PlayerSettingsSection: View {
     @AppStorage("player.pipEnabled") private var pipEnabled = true
     @AppStorage("player.continuePlayingInBackground") private var continuePlayingInBackground = true
     @AppStorage("player.speedUpOnLongPress") private var speedUpOnLongPress = true
+    // Build 105: the Skip Intro length — the name revives the
+    // key build 66 deleted as a fossil (its control then had no
+    // reader); build 105's player overlay button is the real
+    // reader, seeking by exactly this many seconds.
+    @AppStorage("player.skipIntroLengthSeconds") private var skipIntroLengthSeconds = 85
 
     var body: some View {
         Section(header: ScopedSectionHeader(title: L("settings.group.player"), thisPlaylist: false)) {
@@ -105,6 +110,21 @@ struct PlayerSettingsSection: View {
             // Default video fit — the shared row binds the SAME
             // key the player cycles (`player.videoAspectMode`).
             VideoFitSettingsRow()
+
+            // Build 105: Skip Intro length — how far the player
+            // overlay's Skip Intro button (series episodes only)
+            // seeks forward, through the same `jump(seconds:)`
+            // path as the ±30 s buttons.
+            SettingsPickerRow(
+                systemImage: "forward.fill",
+                tint: SectionTheme.series,
+                title: L("settings.player.skip_intro.title"),
+                selection: $skipIntroLengthSeconds
+            ) {
+                ForEach([30, 60, 85, 90, 120], id: \.self) { seconds in
+                    Text(L("settings.player.skip_intro.seconds", seconds)).tag(seconds)
+                }
+            }
         }
         .settingsCardRows()
     }
@@ -184,11 +204,14 @@ struct PlaybackSettingsSection: View {
                 }
             }
 
-            // The persisted sleep-timer DEFAULT. The player's
-            // sleep menu arms the same PlaybackSleepTimer engine
-            // for the current session only; PlayerView reads this
-            // key once when the player presents and arms the
-            // timer from it — one engine, one default store.
+            // The persisted sleep-timer DEFAULT. Build 105
+            // gives this key its reader at last: PlayerView arms
+            // a one-shot timer from it when the player presents
+            // (and re-arms if the value changes), pauses
+            // playback when it elapses, and cancels it when the
+            // player closes — until build 105 nothing read the
+            // key and the timer described here did not exist.
+            // Build 105 also adds the 90 / 120 min steps.
             SettingsPickerRow(
                 systemImage: "moon.fill",
                 tint: AppTheme.elevated,
@@ -196,7 +219,7 @@ struct PlaybackSettingsSection: View {
                 selection: $defaultSleepTimerMinutes
             ) {
                 Text(L("common.off")).tag(0)
-                ForEach([15, 30, 45, 60], id: \.self) { minutes in
+                ForEach([15, 30, 45, 60, 90, 120], id: \.self) { minutes in
                     Text(L("player.sleep_timer.minutes", minutes)).tag(minutes)
                 }
             }

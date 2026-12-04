@@ -195,6 +195,12 @@ private struct PlayerViewImpl: View {
     @AppStorage("player.continuePlayingInBackground") private var continuePlayingInBackground = true
     @AppStorage("player.speedUpOnLongPress") private var speedUpOnLongPress = true
     @AppStorage("player.autoPlayNextEpisode") private var autoPlayNextEpisode = true
+    // Build 105: the sleep-timer default (Settings ▸ Playback)
+    // and the Skip Intro length. Both are read live: a change
+    // re-arms / cancels the sleep timer and re-aims the button.
+    @AppStorage("player.defaultSleepTimerMinutes") private var defaultSleepTimerMinutes = 0
+    @AppStorage("player.skipIntroLengthSeconds") private var skipIntroLengthSeconds = 85
+    @State private var sleepTimer: Timer?
 
     @State private var isScrubbing = false
     @State private var scrubValue: Double = 0
@@ -718,6 +724,7 @@ private struct PlayerViewImpl: View {
         .onAppear {
             log.info("Opening player: \(title, privacy: .public)")
             resetTimer()
+            armSleepTimer()
             player.setupAudioHandler()
             // Defer to the next run loop: the KSPlayer surface's view setup and
             // `play` can race within the same tick. First layout also relieves the main queue.
@@ -747,6 +754,9 @@ private struct PlayerViewImpl: View {
             applySelectedAspectMode()
             showAspectToast()
         }
+        .onChange(of: defaultSleepTimerMinutes) { _, _ in
+            armSleepTimer()
+        }
         .onReceive(player.$position.removeDuplicates()) { newPos in
             guard newPos.isFinite else { return }
             if isScrubbing { return }
@@ -768,6 +778,7 @@ private struct PlayerViewImpl: View {
         .onDisappear {
             timer?.invalidate()
             saveHistoryTimer?.invalidate()
+            sleepTimer?.invalidate()
             // Save under the applied playback identity, not the (possibly newer)
             // incoming props — mirrors the timer path above.
             saveWatchHistory(tags: historySaveTags)
@@ -981,6 +992,25 @@ private struct PlayerViewImpl: View {
             if player.isPlaying, let tags = historySaveTags {
                 saveWatchHistory(tags: tags)
             }
+        }
+    }
+
+    /// Build 105: the sleep timer — the reader the Settings
+    /// default (`player.defaultSleepTimerMinutes`) never had.
+    /// Armed when the player presents; when it elapses,
+    /// playback pauses (the guarded toggle is the controller's
+    /// public pause path). Cancelled when the player closes,
+    /// and re-armed — or cancelled, when the setting is Off —
+    /// if the value changes while the player is up.
+    private func armSleepTimer() {
+        sleepTimer?.invalidate()
+        sleepTimer = nil
+        guard defaultSleepTimerMinutes > 0 else { return }
+        sleepTimer = Timer.scheduledTimer(
+            withTimeInterval: TimeInterval(defaultSleepTimerMinutes * 60),
+            repeats: false
+        ) { _ in
+            if player.isPlaying { player.togglePlayPause() }
         }
     }
 
@@ -2317,11 +2347,50 @@ private struct PlayerViewImpl: View {
         .buttonStyle(.plain)
     }
 
+    /// Build 105: Skip Intro is offered for series episodes
+    /// only — seekable on-demand playback, never live, never a
+    /// plain movie.
+    private var showSkipIntroButton: Bool {
+        type == "series" && !isLiveStream && effectiveSeekable && !hasPlaybackFailure
+    }
+
+    /// Build 105: the Skip Intro pill — the flat solid style of
+    /// the restyled chrome (no material), seeking forward by the
+    /// Settings length (`player.skipIntroLengthSeconds`) through
+    /// the same `jump(seconds:)` path as the ±30 s buttons.
+    private var skipIntroButton: some View {
+        Button {
+            resetTimer()
+            player.jump(seconds: skipIntroLengthSeconds)
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        } label: {
+            Text(L("player.skip_intro"))
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(Color.black.opacity(0.55), in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
     /// Build 105: prev/next skip moved to the center row (see
-    /// `centerTransport`); the bottom chrome keeps only the live
-    /// channel-list toggle and the scrub pill.
+    /// `centerTransport`); the bottom chrome keeps the Skip
+    /// Intro pill (series only), the live channel-list toggle
+    /// and the scrub pill.
     private var bottomTransportChrome: some View {
         VStack(alignment: .trailing, spacing: 10) {
+            if showSkipIntroButton {
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    skipIntroButton
+                }
+                .padding(.horizontal, 12)
+            }
+
             if showLiveChannelListButton, let toggle = onToggleLiveChannelSidePanel {
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)

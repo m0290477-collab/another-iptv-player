@@ -441,6 +441,7 @@
 "download.delete.title" = "Excluir download?";
 "download.delete.message" = "O arquivo baixado será removido deste dispositivo.";
 "player.sleep_timer.minutes" = "%d min";
+"player.skip_intro" = "Pular abertura";
 
 // MARK: - Round 10
 "common.done" = "Concluído";
@@ -477,6 +478,8 @@
 "settings.account.days_left" = "Restam %d dias";
 "settings.account.no_expiry" = "Sem expiração";
 "settings.player.sleep_default.title" = "Temporizador de suspensão padrão";
+"settings.player.skip_intro.title" = "Duração de pular abertura";
+"settings.player.skip_intro.seconds" = "%d s";
 "settings.app.notifications.desc" = "Alertas de expiração da assinatura do provedor";
 "settings.parental_controls.title" = "Controle parental";
 "settings.group.privacy_legal" = "Privacidade e legal";
@@ -1071,6 +1074,7 @@
 "settings.hub.section_notifications" = "Notificações";
 "settings.hub.section_privacy_security" = "Privacidade e segurança";
 "settings.hub.section_about" = "Sobre";
+"settings.hub.section_app" = "Aplicativo";
 "pin.shared.desc" = "Este único PIN protege Ajustes, o controle dos pais e o Bloqueio do App. Não existe um PIN de app separado.";
 "applock.enable.shared_desc" = "Exigir Face ID, o código do seu dispositivo ou o seu PIN sempre que abrir o Super X ou voltar a ele.";
 "applock.shared_pin_note" = "O Bloqueio do App usa o mesmo PIN acima — defina, altere ou remova-o em PIN Parental.";

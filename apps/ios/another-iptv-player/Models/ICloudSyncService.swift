@@ -66,6 +66,7 @@ import UIKit
 ///      player:      player.pipEnabled, player.continuePlayingInBackground,
 ///                   player.speedUpOnLongPress, player.autoPlayNextEpisode,
 ///                   player.defaultSleepTimerMinutes, player.videoAspectMode,
+///                   player.skipIntroLengthSeconds (build 105),
 ///      downloads:   download.wifi_only, downloads.autoDownloadNextEpisode
 ///      alerts:      notifications.expiryAlertsEnabled,
 ///                   notifications.expiryWarningDays
@@ -765,6 +766,9 @@ final class ICloudSyncService: NSObject {
         "player.pipEnabled", "player.continuePlayingInBackground",
         "player.speedUpOnLongPress", "player.autoPlayNextEpisode",
         "player.defaultSleepTimerMinutes", "player.videoAspectMode",
+        // Build 105: the Skip Intro length syncs with the other
+        // player preferences (its reader is PlayerView's button).
+        "player.skipIntroLengthSeconds",
         // Build 61 (FA, H1): the audio-only Settings default syncs
         // with the per-channel audioonly.* sets B8 already syncs.
         "player.audioOnlyDefault",

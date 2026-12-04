@@ -441,6 +441,7 @@
 "download.delete.title" = "Download löschen?";
 "download.delete.message" = "Die heruntergeladene Datei wird von diesem Gerät entfernt.";
 "player.sleep_timer.minutes" = "%d Min.";
+"player.skip_intro" = "Intro überspringen";
 
 // MARK: - Round 10
 "common.done" = "Fertig";
@@ -477,6 +478,8 @@
 "settings.account.days_left" = "Noch %d Tage";
 "settings.account.no_expiry" = "Kein Ablaufdatum";
 "settings.player.sleep_default.title" = "Standard-Sleep-Timer";
+"settings.player.skip_intro.title" = "Dauer: Intro überspringen";
+"settings.player.skip_intro.seconds" = "%d Sek.";
 "settings.app.notifications.desc" = "Warnungen zum Ablauf des Anbieter-Abonnements";
 "settings.parental_controls.title" = "Kindersicherung";
 "settings.group.privacy_legal" = "Datenschutz & Rechtliches";
@@ -1071,6 +1074,7 @@
 "settings.hub.section_notifications" = "Mitteilungen";
 "settings.hub.section_privacy_security" = "Datenschutz & Sicherheit";
 "settings.hub.section_about" = "Über";
+"settings.hub.section_app" = "App";
 "pin.shared.desc" = "Diese eine PIN schützt Einstellungen, Kindersicherung und App-Sperre. Es gibt keine separate App-PIN.";
 "applock.enable.shared_desc" = "Face ID, Ihren Gerätecode oder Ihre PIN bei jedem Öffnen von Super X oder jeder Rückkehr zur App verlangen.";
 "applock.shared_pin_note" = "Die App-Sperre verwendet dieselbe PIN wie oben — legen Sie sie unter Eltern-PIN fest, ändern oder entfernen Sie sie dort.";
