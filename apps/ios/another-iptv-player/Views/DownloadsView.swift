@@ -2,12 +2,27 @@ import SwiftUI
 import GRDB
 import GRDBQuery
 
-/// İndirilen ve indirilmekte olan içerikleri listeler. Tamamlananlarda tıklayınca local dosyadan oynatır.
+/// Lists downloaded and downloading content. On completed items, tapping plays from the local file.
 struct DownloadsView: View {
     let playlist: Playlist
 
     @EnvironmentObject private var playerOverlay: PlayerOverlayController
     @ObservedObject private var manager = DownloadManager.shared
+    /// B2 (build 61, item 2): live recordings live in this list as
+    /// `type == "recording"` rows; the service drives their elapsed
+    /// time / size and stop+cancel.
+    @ObservedObject private var recorder = LiveRecordingService.shared
+    /// B2 (build 61, T4): the downloads storage cap (GB) enforced by
+    /// `DownloadManager.storageCapBytes`.
+    @AppStorage("download.storage_cap_gb") private var storageCapGB: Int = 20
+    /// Build 96 (Settings #8): the completed-downloads sort —
+    /// "date" (newest first, the request's own order), "title"
+    /// or "size". Persisted like the catalog sort keys.
+    @AppStorage("downloads.sortOption") private var downloadsSortOption = "date"
+    /// Build 96 (Settings #10): auto-delete watched downloads
+    /// window in days (0 = off), set in Settings ▸ Downloads and
+    /// enforced by `enforceAutoDeleteWatched()` below.
+    @AppStorage("downloads.autoDeleteWatchedDays") private var autoDeleteWatchedDays = 0
     @Query<AllDownloadsRequest> private var items: [DBDownloadedItem]
     @State private var searchText: String = ""
     @State private var debouncedQuery: String = ""
@@ -15,9 +30,31 @@ struct DownloadsView: View {
     @State private var debounceTask: Task<Void, Never>?
     @State private var pendingMovieDetail: DBVODStream?
     @State private var pendingSeriesDetail: DBSeries?
-    /// "Tamamlandı" görünen ama dosyası diskte olmayan kayıt (cihaz geri yükleme sonrası
-    /// tipik durum — Downloads klasörü yedeğe girmez). Alert ile yeniden indirme önerilir.
+    /// A record that looks "Completed" but whose file is not on disk (the typical case after a device restore
+    /// — the Downloads folder is not included in the backup). Re-downloading is offered with an alert.
     @State private var missingFileItem: DBDownloadedItem?
+    /// Round 8 (F-3): tapping a downloading/queued row used to hit a
+    /// dead `break` — the row looked tappable and did nothing. The tap
+    /// now offers the one real management action for an active
+    /// download, cancel, behind this confirmation.
+    @State private var cancelCandidate: DBDownloadedItem?
+    /// Round 14 (B3): "type_streamId" keys of watch-history rows the
+    /// user has FINISHED (≥98% — the app's one finished threshold),
+    /// loaded from the DB; drives "Delete watched downloads".
+    @State private var finishedHistoryKeys: Set<String> = []
+    @State private var showDeleteWatchedAlert = false
+    /// Build 61 fixer (X7, download half): the completed-set diff
+    /// that drives the drawn-check moment. `knownCompletedIDs` is
+    /// seeded from the rows already completed when this view appears
+    /// (those never animate); a download that TRANSITIONS to
+    /// completed while the view is open lands in `justCompletedIDs`,
+    /// shows B7's shared `AnimatedCheckView` in place of the play
+    /// icon for a beat, and fires the same light success haptic as
+    /// the playlist-add half. Driven by the @Query items diff —
+    /// event-based, no polling.
+    @State private var knownCompletedIDs: Set<String> = []
+    @State private var completedSeeded = false
+    @State private var justCompletedIDs: Set<String> = []
 
     init(playlist: Playlist) {
         self.playlist = playlist
@@ -34,8 +71,8 @@ struct DownloadsView: View {
     }
 
     private var inProgress: [DBDownloadedItem] { filteredItems.filter { $0.downloadStatus == .downloading } }
-    /// Kuyruk `createdAt` artan sırayla gösterilir — sıradaki (en eski) en üstte.
-    /// `AllDownloadsRequest` varsayılan olarak desc döner, burada özellikle ters çeviriyoruz.
+    /// The queue is shown in ascending `createdAt` order — the next (oldest) is at the top.
+    /// `AllDownloadsRequest` returns desc by default; here we deliberately reverse it.
     private var queued: [DBDownloadedItem] {
         filteredItems
             .filter { $0.downloadStatus == .queued }
@@ -44,17 +81,60 @@ struct DownloadsView: View {
     private var completed: [DBDownloadedItem] { filteredItems.filter { $0.downloadStatus == .completed } }
     private var failed: [DBDownloadedItem] { filteredItems.filter { $0.downloadStatus == .failed } }
 
-    private var completedMovies: [DBDownloadedItem] {
-        completed.filter { $0.type == "vod" }
+    /// Build 61 fix round 2: the completed rows' ids as a
+    /// standalone, explicitly-typed expression. Inline in the
+    /// body chain (the X7 `.onAppear` seed and the `.onChange`
+    /// diff below) this filter+map chain timed out the type
+    /// checker; as its own property it is trivially checkable
+    /// and both call sites observe the identical value.
+    private var completedItemIDs: [String] {
+        items
+            .filter { (item: DBDownloadedItem) in item.downloadStatus == .completed }
+            .map(\.id)
     }
 
-    /// Tamamlanan bölümleri seri bazlı gruplar. Anahtar seriesId + secondaryTitle pair'i,
-    /// böylece seriesId nil ise ada göre gruplayabiliriz.
+    /// Build 96 (Settings #8): the user's sort applied to a
+    /// completed list. "date" keeps the request's order (newest
+    /// first); episodes are NOT sorted here — their groups keep
+    /// season/episode order, which is the only meaningful order
+    /// inside a series.
+    private func sortedCompleted(_ list: [DBDownloadedItem]) -> [DBDownloadedItem] {
+        switch downloadsSortOption {
+        case "title":
+            return list.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        case "size":
+            return list.sorted { $0.totalBytes > $1.totalBytes }
+        default:
+            return list
+        }
+    }
+
+    private var completedMovies: [DBDownloadedItem] {
+        sortedCompleted(completed.filter { $0.type == "vod" })
+    }
+
+    /// B2 (build 61, item 2): finished live recordings.
+    private var completedRecordings: [DBDownloadedItem] {
+        sortedCompleted(completed.filter { $0.type == "recording" })
+    }
+
+    /// Round 14 (B3): completed downloads whose watch-history row is
+    /// finished (≥98%). History type is "vod" for movies and
+    /// "series" for episodes (the same mapping `play(_:)` uses).
+    private var watchedDownloads: [DBDownloadedItem] {
+        completed.filter { item in
+            let historyType = item.type == "episode" ? "series" : "vod"
+            return finishedHistoryKeys.contains("\(historyType)_\(item.streamId)")
+        }
+    }
+
+    /// Groups completed episodes by series. The key is the seriesId + secondaryTitle pair,
+    /// so that when seriesId is nil we can group by name.
     private var completedEpisodeGroups: [(title: String, episodes: [DBDownloadedItem])] {
         let episodes = completed.filter { $0.type == "episode" }
         let grouped = Dictionary(grouping: episodes) { $0.secondaryTitle ?? $0.seriesId ?? "-" }
         return grouped
-            .map { (key, items) in
+            .map { (key: String, items: [DBDownloadedItem]) in
                 let sorted = items.sorted { lhs, rhs in
                     let ls = lhs.seasonNumber ?? 0, rs = rhs.seasonNumber ?? 0
                     if ls != rs { return ls < rs }
@@ -65,60 +145,136 @@ struct DownloadsView: View {
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
+    /// Build 61 fix round 2: the two item-driven alert
+    /// presentations as standalone, explicitly-typed bindings.
+    /// Inline `Binding(get:set:)` constructions inside the body
+    /// modifier chain are solver-heavy; the presentation logic
+    /// (presented iff the item is non-nil, dismissal clears it)
+    /// is unchanged.
+    private var missingFileAlertBinding: Binding<Bool> {
+        Binding(
+            get: { missingFileItem != nil },
+            set: { if !$0 { missingFileItem = nil } }
+        )
+    }
+
+    private var cancelAlertBinding: Binding<Bool> {
+        Binding(
+            get: { cancelCandidate != nil },
+            set: { if !$0 { cancelCandidate = nil } }
+        )
+    }
+
     var body: some View {
         Group {
             if items.isEmpty {
-                ContentUnavailableView(
-                    L("download.empty.title"),
-                    systemImage: "arrow.down.circle",
-                    description: Text(L("download.empty.message"))
+                // Build 93 (C5#7): the empty copy speaks the
+                // user's own world — the Xtream text points at
+                // movie/episode detail screens, which the M3U
+                // dashboard does not have; an M3U user's
+                // Downloads hold live recordings.
+                // Build 95 (W3): rendered by the shared designed
+                // EmptyStateView (title + message, both existing
+                // keys) instead of the stock unavailable view.
+                EmptyStateView(
+                    iconName: "arrow.down.circle",
+                    message: L("download.empty.title") + "\n" + (playlist.kind == .m3u
+                        ? L("download.empty.message_m3u")
+                        : L("download.empty.message"))
                 )
             } else if filteredItems.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+                EmptyStateView(iconName: "magnifyingglass", message: L("list.no_result"))
             } else {
                 List {
-                    if !inProgress.isEmpty {
-                        Section(L("download.status.downloading")) {
-                            ForEach(inProgress) { item in
-                                actionableRow(item)
-                            }
-                        }
-                    }
-                    if !queued.isEmpty {
-                        Section(L("download.status.queued")) {
-                            ForEach(queued) { item in
-                                actionableRow(item)
-                            }
-                        }
-                    }
-                    if !failed.isEmpty {
-                        Section(L("download.status.failed")) {
-                            ForEach(failed) { item in
-                                actionableRow(item)
-                            }
-                        }
-                    }
-                    if !completedMovies.isEmpty {
-                        Section(L("dashboard.movies")) {
-                            ForEach(completedMovies) { item in
-                                actionableRow(item)
-                            }
-                        }
-                    }
-
-                    ForEach(completedEpisodeGroups, id: \.title) { group in
-                        Section(group.title) {
-                            ForEach(group.episodes) { item in
-                                actionableRow(item)
-                            }
-                        }
-                    }
+                    // Build 65 (Storage Dashboard): ring header
+                    // with the real on-disk total, cap and free
+                    // space. Build 95 (W9 organization): this is
+                    // the ONE storage summary on this surface —
+                    // the header sections below no longer repeat
+                    // a used-bytes total.
+                    DownloadsDashboardSection(
+                        usedBytes: StorageService.downloadsSizeBytes(),
+                        capGB: storageCapGB,
+                        freeBytes: DownloadStorage.availableCapacityBytes(),
+                        itemCount: items.count
+                    )
+                    DownloadsHeaderSections(
+                        manager: manager,
+                        storageCapGB: $storageCapGB,
+                        watchedDownloads: watchedDownloads,
+                        showDeleteWatchedAlert: $showDeleteWatchedAlert,
+                        inProgress: inProgress,
+                        queued: queued
+                    )
+                    // Build 95 (W9 organization): content order —
+                    // Downloading first (needs attention), then
+                    // Completed (Movies / Recordings / Series
+                    // groups), then Failed and Queued. The four
+                    // status filters are disjoint, so every item
+                    // has exactly one home and shows its state
+                    // on its row.
+                    DownloadsActiveSections(
+                        inProgress: inProgress,
+                        manager: manager,
+                        recorder: recorder,
+                        justCompletedIDs: justCompletedIDs,
+                        onPrimaryAction: performPrimaryAction
+                    )
+                    DownloadsCompletedSections(
+                        completedMovies: completedMovies,
+                        completedRecordings: completedRecordings,
+                        completedEpisodeGroups: completedEpisodeGroups,
+                        manager: manager,
+                        justCompletedIDs: justCompletedIDs,
+                        onPrimaryAction: performPrimaryAction
+                    )
+                    DownloadsPendingSections(
+                        failed: failed,
+                        queued: queued,
+                        manager: manager,
+                        justCompletedIDs: justCompletedIDs,
+                        onPrimaryAction: performPrimaryAction
+                    )
                 }
-                .listStyle(.insetGrouped)
+                // Build 95 (W3): plain list — the rows and
+                // sections carry their own token surfaces now;
+                // the legacy inset-grouped chrome is gone.
+                .listStyle(.plain)
+                .cinematicScrollBackground()
             }
         }
         .navigationTitle(L("download.title"))
         .navigationBarTitleDisplayMode(.inline)
+        // Build 92 (a17 F4): the ONE tab-bar rule — pushed
+        // screens hide the tab bar (this view is pushed from
+        // Settings; in its sheet hosts the modifier is inert).
+        .toolbar(.hidden, for: .tabBar)
+        // Z9: Edit mode enables the queued section's drag handles.
+        // Only offered when there is a queue worth reordering.
+        .toolbar {
+            if queued.count > 1 {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    EditButton()
+                }
+            }
+            // Build 96 (Settings #8): the completed library's
+            // sort — one menu, three orders, persisted in
+            // `downloads.sortOption` like the catalog sort keys.
+            if !completed.isEmpty {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Menu {
+                        Picker(L("sort.title"), selection: $downloadsSortOption) {
+                            Text(L("sort.recently_added")).tag("date")
+                            Text(L("sort.name_asc")).tag("title")
+                            Text(L("downloads.sort.size")).tag("size")
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                    .accessibilityLabel(L("sort.title"))
+                }
+            }
+        }
         .searchable(text: $searchText, isPresented: $isSearchActive, prompt: L("download.search_placeholder"))
         .onChange(of: searchText) { _, new in
             debounceTask?.cancel()
@@ -139,10 +295,7 @@ struct DownloadsView: View {
         }
         .alert(
             L("download.missing_file.title"),
-            isPresented: Binding(
-                get: { missingFileItem != nil },
-                set: { if !$0 { missingFileItem = nil } }
-            ),
+            isPresented: missingFileAlertBinding,
             presenting: missingFileItem
         ) { item in
             Button(L("download.retry")) {
@@ -152,11 +305,132 @@ struct DownloadsView: View {
         } message: { _ in
             Text(L("download.missing_file.message"))
         }
+        .alert(
+            L("download.cancel.title"),
+            isPresented: cancelAlertBinding,
+            presenting: cancelCandidate
+        ) { item in
+            Button(L("download.cancel"), role: .destructive) {
+                manager.cancel(id: item.id)
+            }
+            Button(L("download.keep"), role: .cancel) {}
+        } message: { _ in
+            Text(L("download.cancel.message"))
+        }
+        .alert(L("download.delete_watched"), isPresented: $showDeleteWatchedAlert) {
+            Button(L("common.cancel"), role: .cancel) {}
+            Button(L("common.confirm_delete_yes"), role: .destructive) {
+                Task {
+                    for item in watchedDownloads {
+                        await manager.delete(id: item.id)
+                    }
+                }
+            }
+        } message: {
+            Text(L("download.delete_watched.message"))
+        }
+        .task {
+            await loadFinishedHistory()
+            await enforceAutoDeleteWatched()
+        }
+        // Round 15 (C12): the download-complete UI sound for this
+        // surface — fires when the completed count grows.
+        .onChange(of: completed.count) { oldCount, newCount in
+            if newCount > oldCount {
+                AppSound.play(.downloadComplete)
+            }
+        }
+        // Build 61 fixer (X7, download half): seed the completed set
+        // on first appearance, then diff it — only NEW completions
+        // (transitions observed while this view is open) get the
+        // drawn check + haptic; rows already completed at open never
+        // animate.
+        .onAppear {
+            guard !completedSeeded else { return }
+            completedSeeded = true
+            knownCompletedIDs = Set(completedItemIDs)
+        }
+        // The diff runs over the UNFILTERED completed set, so a
+        // search-filter change can never masquerade as a completion.
+        .onChange(of: completedItemIDs) { _, newIDs in
+            guard completedSeeded else { return }
+            let newSet = Set(newIDs)
+            let fresh = newSet.subtracting(knownCompletedIDs)
+            knownCompletedIDs = newSet
+            guard !fresh.isEmpty else { return }
+            justCompletedIDs.formUnion(fresh)
+            Haptics.success()
+            Task {
+                try? await Task.sleep(nanoseconds: 2_200_000_000)
+                justCompletedIDs.subtract(fresh)
+            }
+        }
+        .onChange(of: manager.dbVersion) { _, _ in
+            Task { await loadFinishedHistory() }
+        }
     }
 
-    /// Dosyası kaybolmuş kaydı aynı id ile yeniden kuyruğa alır (failed retry ile aynı yol).
+    /// Build 96 (Settings #10): the auto-delete-watched window
+    /// from Settings ▸ Downloads, enforced on open — a completed
+    /// download the user has finished watching (the same ≥98%
+    /// `watchedDownloads` set the manual action uses) is deleted
+    /// once it is older than the chosen window. Off (0) deletes
+    /// nothing. Runs after `loadFinishedHistory`, whose keys the
+    /// watched set is built from.
+    private func enforceAutoDeleteWatched() async {
+        guard autoDeleteWatchedDays > 0 else { return }
+        let cutoff = Date().addingTimeInterval(-Double(autoDeleteWatchedDays) * 86_400)
+        for item in watchedDownloads where item.createdAt < cutoff {
+            await manager.delete(id: item.id)
+        }
+    }
+
+    /// Loads the finished (≥98%) watch-history keys for this
+    /// playlist — the data "Delete watched downloads" matches on.
+    private func loadFinishedHistory() async {
+        let pid = playlist.id
+        let keys: Set<String> = (try? await AppDatabase.shared.read { db in
+            let rows = try DBWatchHistory
+                .filter(Column("playlistId") == pid)
+                .fetchAll(db)
+            var finished: Set<String> = []
+            for row in rows where row.durationMs > 0 && row.lastTimeMs * 100 >= row.durationMs * 98 {
+                finished.insert("\(row.type)_\(row.streamId)")
+            }
+            return finished
+        }) ?? []
+        await MainActor.run { finishedHistoryKeys = keys }
+    }
+
+    /// B2: retry for a recording row — deletes the failed row and
+    /// starts a fresh recording of the same channel (looked up in
+    /// the live catalog; if the channel is gone, nothing happens).
+    private func restartRecording(_ item: DBDownloadedItem) {
+        guard let streamId = Int(item.streamId) else { return }
+        let pid = playlist.id
+        Task {
+            let stream: DBLiveStream? = try? await AppDatabase.shared.read { db in
+                try DBLiveStream
+                    .filter(Column("streamId") == streamId && Column("playlistId") == pid)
+                    .fetchOne(db)
+            }
+            guard let stream else { return }
+            await manager.delete(id: item.id)
+            await recorder.start(playlist: playlist, stream: stream)
+        }
+    }
+
+    /// Re-queues a record whose file is lost, with the same id (the same path as a failed retry).
     private func redownload(_ item: DBDownloadedItem) {
-        guard let url = URL(string: item.remoteURL) else { return }
+        // B2: a recording has no file to re-download — retry means
+        // recording the channel again.
+        if item.type == "recording" {
+            restartRecording(item)
+            return
+        }
+        // Build 96 (VAULT): no stored URL to guard on — the
+        // pump rebuilds it from the row's identity and fails
+        // the row visibly if it cannot.
         Task {
             await manager.enqueue(
                 id: item.id,
@@ -166,7 +440,6 @@ struct DownloadsView: View {
                 title: item.title,
                 secondaryTitle: item.secondaryTitle,
                 imageURL: item.imageURL,
-                remoteURL: url,
                 containerExtension: item.containerExtension,
                 seriesId: item.seriesId,
                 seasonNumber: item.seasonNumber,
@@ -175,41 +448,25 @@ struct DownloadsView: View {
         }
     }
 
-    /// Tek tap = birincil aksiyon (tekrar dene/oynat),
-    /// trailing swipe = sil/iptal. Bu pattern tüm download statülerine uygulanır.
-    @ViewBuilder
-    private func actionableRow(_ item: DBDownloadedItem) -> some View {
-        Button {
-            performPrimaryAction(item)
-        } label: {
-            row(item)
-        }
-        .buttonStyle(.plain)
-        .swipeActions(edge: .trailing) {
-            switch item.downloadStatus {
-            case .downloading, .queued:
-                Button(role: .destructive) {
-                    manager.cancel(id: item.id)
-                } label: {
-                    Label(L("download.cancel"), systemImage: "xmark")
-                }
-            case .completed, .failed:
-                Button(role: .destructive) {
-                    Task { await manager.delete(id: item.id) }
-                } label: {
-                    Label(L("download.delete"), systemImage: "trash")
-                }
-            }
-        }
-    }
-
     private func performPrimaryAction(_ item: DBDownloadedItem) {
         switch item.downloadStatus {
         case .downloading, .queued:
-            break
+            // Round 8 (F-3): was a dead `break`. The manager has no
+            // pause/resume, so the tap's real action is cancel —
+            // confirmed via the alert above (same manager call the
+            // swipe action and context menu already used).
+            cancelCandidate = item
         case .failed:
-            // Retry: sadece aynı id ile yeniden enqueue. Manager zaten failed row'un üzerine yazar.
-            guard let url = URL(string: item.remoteURL) else { return }
+            // B2: a failed RECORDING retries by starting a fresh
+            // recording of the channel — never by enqueueing the
+            // live URL as a file download.
+            if item.type == "recording" {
+                restartRecording(item)
+                return
+            }
+            // Retry: just re-enqueue with the same id. The manager already overwrites the failed row.
+            // Build 96 (VAULT): the pump rebuilds the URL from
+            // the row's identity (and fails visibly if it can't).
             Task {
                 await manager.enqueue(
                     id: item.id,
@@ -219,7 +476,6 @@ struct DownloadsView: View {
                     title: item.title,
                     secondaryTitle: item.secondaryTitle,
                     imageURL: item.imageURL,
-                    remoteURL: url,
                     containerExtension: item.containerExtension,
                     seriesId: item.seriesId,
                     seasonNumber: item.seasonNumber,
@@ -231,166 +487,107 @@ struct DownloadsView: View {
         }
     }
 
-    @ViewBuilder
-    private func row(_ item: DBDownloadedItem) -> some View {
-        HStack(spacing: 12) {
-            CachedImage(
-                url: item.imageURL.flatMap { URL(string: $0) },
-                width: 56, height: 56,
-                iconName: item.type == "episode" ? "play.tv" : "film",
-                loadProfile: .grid
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(2)
-                if let sub = item.secondaryTitle, !sub.isEmpty {
-                    Text(sub)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                footer(for: item)
-            }
-            Spacer()
-            primaryActionIcon(for: item)
-        }
-        .padding(.vertical, 2)
-    }
-
-    /// Satırın birincil aksiyonunu görsel olarak bildirir (tıklanabilir değil — tüm satır butondur).
-    @ViewBuilder
-    private func primaryActionIcon(for item: DBDownloadedItem) -> some View {
-        switch item.downloadStatus {
-        case .downloading:
-            ProgressView()
-                .controlSize(.small)
-        case .queued:
-            Image(systemName: "clock")
-                .font(.title2)
-                .foregroundStyle(.secondary)
-        case .failed:
-            Image(systemName: "arrow.clockwise.circle.fill")
-                .font(.title2)
-                .foregroundStyle(Color.orange)
-        case .completed:
-            Image(systemName: "play.circle.fill")
-                .font(.title2)
-                .foregroundStyle(Color.accentColor)
-        }
-    }
-
-    @ViewBuilder
-    private func footer(for item: DBDownloadedItem) -> some View {
-        switch item.downloadStatus {
-        case .downloading:
-            let p = manager.progress[item.id]
-            let fraction = p?.fraction ?? 0
-            VStack(alignment: .leading, spacing: 4) {
-                ProgressView(value: fraction)
-                    .progressViewStyle(.linear)
-                HStack {
-                    Text(L("download.downloading_format", Int(fraction * 100)))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                    if let p, p.totalBytes > 0 {
-                        Text(ByteCountFormatter.string(fromByteCount: p.totalBytes, countStyle: .file))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        case .queued:
-            Text(L("download.status.queued"))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        case .completed:
-            Text(ByteCountFormatter.string(fromByteCount: Int64(item.totalBytes), countStyle: .file))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        case .failed:
-            Text(item.errorMessage ?? L("common.unknown_error"))
-                .font(.caption2)
-                .foregroundStyle(.red)
-                .lineLimit(2)
-        }
-    }
-
     private func play(_ item: DBDownloadedItem) {
-        Task {
+        // Explicit type: the bare `Task {` here is ambiguous against
+        // `Task.init(name:priority:operation:)` in the current SDK.
+        let _: Task<Void, Never> = Task {
             guard let localURL = try? DownloadStorage.absoluteURL(forRelativePath: item.localPath),
                   FileManager.default.fileExists(atPath: localURL.path) else {
-                // Sessizce yutma: satır "tamamlandı" görünürken hiçbir şey olmaması
-                // kullanıcıya donmuş gibi gelir. Alert + yeniden indirme yolu sun.
+                // Silent swallowing: while the row looks "completed", nothing happening
+                // feels frozen to the user. Offer an alert + a re-download path.
                 await MainActor.run { missingFileItem = item }
                 return
             }
 
-            // Bölüm ise history.type "series", film ise "vod" olarak DB'de saklanır.
+            // If it is an episode it is stored in the DB as history.type "series"; if a movie, as "vod".
+            // A recording plays through the same file-playback path as a movie (type "vod").
             let historyType = item.type == "episode" ? "series" : "vod"
-            let existingHistory: DBWatchHistory? = try? await AppDatabase.shared.read { db in
-                try DBWatchHistory
-                    .filter(
-                        Column("playlistId") == playlist.id
-                        && Column("type") == historyType
-                        && Column("streamId") == item.streamId
-                    )
-                    .fetchOne(db)
-            }
+            let existingHistory = await fetchWatchHistory(for: item, historyType: historyType)
 
             await MainActor.run {
                 if item.type == "episode" {
-                    // Diziye ait — HistorySeriesPlayerShell hem resume hem de bir sonraki/önceki
-                    // bölüme geçişi yönetir (sıralama dizinin kendi episode order'ı, indirme sırası değil).
-                    let history = existingHistory ?? DBWatchHistory(
-                        id: "\(playlist.id)_series_\(item.streamId)",
-                        playlistId: playlist.id,
-                        streamId: item.streamId,
-                        type: "series",
-                        lastTimeMs: 0,
-                        durationMs: 0,
-                        lastWatchedAt: Date(),
-                        seriesId: item.seriesId,
-                        title: item.title,
-                        secondaryTitle: item.secondaryTitle,
-                        imageURL: item.imageURL,
-                        containerExtension: item.containerExtension
-                    )
-                    playerOverlay.present(skipDownloadCheck: true, playlistId: playlist.id) {
-                        HistorySeriesPlayerShell(
-                            playlist: playlist,
-                            history: history,
-                            url: localURL,
-                            onNavigateToDetail: navigateToSeriesDetail
-                        )
-                    }
+                    presentEpisodePlayback(item: item, localURL: localURL, existingHistory: existingHistory)
                 } else {
-                    // Film — prev/next yok, sadece local oynatım + resume.
-                    playerOverlay.present(skipDownloadCheck: true, playlistId: playlist.id) {
-                        PlayerView(
-                            url: localURL,
-                            title: item.title,
-                            subtitle: item.secondaryTitle,
-                            artworkURL: item.imageURL.flatMap { URL(string: $0) },
-                            isLiveStream: false,
-                            playlistId: playlist.id,
-                            streamId: item.streamId,
-                            type: "vod",
-                            seriesId: item.seriesId,
-                            resumeTimeMs: existingHistory?.lastTimeMs,
-                            containerExtension: item.containerExtension,
-                            onNavigateToDetail: navigateToMovieDetail
-                        )
-                    }
+                    presentMoviePlayback(item: item, localURL: localURL, existingHistory: existingHistory)
                 }
             }
         }
     }
 
-    /// Player'da başlığa tıklandığında film detayına git.
+    /// Build 61 fix round 2: the watch-history lookup as its own
+    /// explicitly-typed step. Inside the `play(_:)` Task closure,
+    /// this GRDB filter chain plus the two player presentations
+    /// overloaded the type checker ("failed to produce diagnostic
+    /// for expression" at the `Task {`). Each step is now its own
+    /// declaration and trivially checkable; the query, the values
+    /// it binds and the constructed views are unchanged.
+    private func fetchWatchHistory(for item: DBDownloadedItem, historyType: String) async -> DBWatchHistory? {
+        let playlistId = playlist.id
+        let streamId = item.streamId
+        let history: DBWatchHistory? = try? await AppDatabase.shared.read { db in
+            try DBWatchHistory
+                .filter(
+                    Column("playlistId") == playlistId
+                    && Column("type") == historyType
+                    && Column("streamId") == streamId
+                )
+                .fetchOne(db)
+        }
+        return history
+    }
+
+    /// Episode playback, presented the build-33 way: the
+    /// HistorySeriesPlayerShell owns resume plus previous/next
+    /// episode stepping (ordered by the series' own episode
+    /// order, not download order), fed the existing history row
+    /// or a freshly constructed one when none exists yet.
+    private func presentEpisodePlayback(item: DBDownloadedItem, localURL: URL, existingHistory: DBWatchHistory?) {
+        let history = existingHistory ?? DBWatchHistory(
+            id: "\(playlist.id)_series_\(item.streamId)",
+            playlistId: playlist.id,
+            streamId: item.streamId,
+            type: "series",
+            lastTimeMs: 0,
+            durationMs: 0,
+            lastWatchedAt: Date(),
+            seriesId: item.seriesId,
+            title: item.title,
+            secondaryTitle: item.secondaryTitle,
+            imageURL: item.imageURL,
+            containerExtension: item.containerExtension
+        )
+        playerOverlay.present(skipDownloadCheck: true, playlistId: playlist.id) {
+            HistorySeriesPlayerShell(
+                playlist: playlist,
+                history: history,
+                url: localURL,
+                onNavigateToDetail: navigateToSeriesDetail
+            )
+        }
+    }
+
+    /// Movie playback, presented the build-33 way: a direct
+    /// PlayerView over the local file (no prev/next, resume only).
+    private func presentMoviePlayback(item: DBDownloadedItem, localURL: URL, existingHistory: DBWatchHistory?) {
+        playerOverlay.present(skipDownloadCheck: true, playlistId: playlist.id) {
+            PlayerView(
+                url: localURL,
+                title: item.title,
+                subtitle: item.secondaryTitle,
+                artworkURL: item.imageURL.flatMap { URL(string: $0) },
+                isLiveStream: false,
+                playlistId: playlist.id,
+                streamId: item.streamId,
+                type: "vod",
+                seriesId: item.seriesId,
+                resumeTimeMs: existingHistory?.lastTimeMs,
+                containerExtension: item.containerExtension,
+                onNavigateToDetail: navigateToMovieDetail
+            )
+        }
+    }
+
+    /// When the title is tapped in the player, go to the movie detail.
     private func navigateToMovieDetail(type: String, id: String) {
         guard type == "vod", let vId = Int(id) else { return }
         Task {
@@ -406,7 +603,7 @@ struct DownloadsView: View {
         }
     }
 
-    /// Player'da başlığa tıklandığında dizi detayına git.
+    /// When the title is tapped in the player, go to the series detail.
     private func navigateToSeriesDetail(type: String, id: String) {
         guard let sId = Int(id) else { return }
         Task {

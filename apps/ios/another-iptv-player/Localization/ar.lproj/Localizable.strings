@@ -5,19 +5,15 @@
 "common.delete" = "حذف";
 "common.close" = "إغلاق";
 "common.error" = "خطأ";
-"common.yes" = "نعم";
-"common.back" = "رجوع";
-"common.search" = "بحث";
 "common.try_again" = "إعادة المحاولة";
+"common.undo" = "تراجع";
 "common.unknown_error" = "خطأ غير معروف.";
-"common.days_format" = "%d يوم";
 "common.loading" = "جاري التحميل...";
 "common.confirm_delete_yes" = "نعم، احذف";
 "common.edit" = "تعديل";
 
 // MARK: - Playlist list
 "playlists.title" = "قوائم التشغيل";
-"playlists.empty.title" = "لا توجد قوائم";
 "playlists.empty.message" = "أضف قائمة IPTV لمشاهدة التلفاز والأفلام والمسلسلات.";
 "playlists.empty.add_button" = "إضافة قائمة جديدة";
 "playlists.local_file" = "ملف محلي";
@@ -25,15 +21,11 @@
 "playlists.delete.message" = "هل تريد حذف هذه القائمة وكل محتواها؟";
 
 // MARK: - Playlist type picker
-"playlist_type.title" = "إضافة قائمة";
 "playlist_type.section" = "نوع القائمة";
 "playlist_type.xtream.title" = "Xtream Code";
-"playlist_type.xtream.subtitle" = "رابط السيرفر واسم المستخدم وكلمة المرور.";
 "playlist_type.m3u.title" = "M3U / M3U8";
-"playlist_type.m3u.subtitle" = "رابط بعيد أو ملف محلي .m3u / .m3u8.";
 
 // MARK: - Add playlist (Xtream)
-"add_playlist.xtream.title_new" = "إضافة قائمة";
 "add_playlist.xtream.title_edit" = "تعديل القائمة";
 "add_playlist.section.info" = "معلومات القائمة";
 "add_playlist.section.credentials" = "بيانات الدخول";
@@ -47,14 +39,10 @@
 "add_playlist.verifying" = "جاري التحقق...";
 "add_playlist.auth_failed" = "فشل المصادقة. افحص البيانات.";
 "add_playlist.fetching_categories" = "تحميل الفئات...";
-"add_playlist.fetching_live" = "تحميل القنوات المباشرة...";
-"add_playlist.fetching_movies" = "تحميل الأفلام...";
-"add_playlist.fetching_series" = "تحميل المسلسلات...";
 "add_playlist.saving_db" = "حفظ... انتظر.";
 "add_playlist.download_save_error" = "خطأ في التحميل/الحفظ: %@";
 
 // MARK: - Add playlist (M3U)
-"add_m3u.title_new" = "إضافة M3U";
 "add_m3u.title_edit" = "تعديل M3U";
 "add_m3u.name_placeholder" = "اسم القائمة (مثال: M3U الخاص بي)";
 "add_m3u.section.source" = "المصدر";
@@ -88,6 +76,10 @@
 "vod.empty.preparing" = "تحضير الأفلام...";
 "series.search_placeholder" = "ابحث عن مسلسل...";
 "series.empty.preparing" = "تحضير المسلسلات...";
+"series.empty.no_categories" = "لا توجد مسلسلات في قائمة التشغيل هذه.";
+"series.empty.refresh" = "تحديث";
+"series.watch_again_title" = "لقد أنهيت هذا المسلسل.";
+"series.watch_again_action" = "المشاهدة مجددًا";
 
 // MARK: - Common list states
 "list.no_result" = "لا نتائج.";
@@ -138,9 +130,7 @@
 "favorites.remove" = "إزالة من المفضلة";
 
 // MARK: - Settings (common)
-"settings.back_to_list" = "العودة إلى القوائم";
 "settings.refresh_all" = "إعادة تحميل كل المحتوى";
-"settings.player.title" = "إعدادات المشغل";
 "settings.player.pip.title" = "صورة داخل صورة";
 "settings.player.pip.desc" = "يسمح بوضع PiP";
 "settings.player.background.title" = "المتابعة في الخلفية";
@@ -151,9 +141,6 @@
 "settings.player.autonext.desc" = "عند انتهاء الحلقة، تبدأ الحلقة التالية تلقائيًا";
 "player.autonext.countdown" = "الحلقة التالية خلال %d";
 "settings.playlist.info.title" = "معلومات القائمة";
-"settings.playlist.name" = "الاسم";
-"settings.playlist.type" = "النوع";
-"settings.playlist.server_url" = "رابط السيرفر";
 "settings.playlist.username" = "اسم المستخدم";
 "settings.playlist.password" = "كلمة المرور";
 "settings.playlist.subscription" = "المدة المتبقية";
@@ -161,41 +148,25 @@
 "settings.playlist.max_connection" = "أقصى اتصال";
 "settings.playlist.unlimited" = "غير محدود";
 "settings.playlist.unknown" = "غير معروف";
-"settings.playlist.unlimited_or_unknown" = "غير محدود / غير معروف";
 "settings.playlist.expired" = "منتهي الصلاحية";
 "settings.playlist.fetching_info" = "تحميل معلومات الاشتراك...";
 "settings.playlist.info_error" = "تعذر الحصول على المعلومات: %@";
 
-"settings.stats.title" = "إحصائيات المحتوى";
-"settings.stats.live_count" = "عدد القنوات";
-"settings.stats.movie_count" = "عدد الأفلام";
-"settings.stats.series_count" = "عدد المسلسلات";
-"settings.stats.channel_count" = "عدد القنوات";
 "settings.stats.group_count" = "عدد المجموعات";
 "settings.stats.history_count" = "السجل";
-"settings.stats.history_items_format" = "%d عنصر";
 
-"settings.server.title" = "معلومات السيرفر";
 "settings.server.timezone" = "المنطقة الزمنية";
 "settings.server.message" = "رسالة السيرفر";
 
-"settings.content_management.title" = "إدارة المحتوى";
-"settings.filter_adult.title" = "تصفية محتوى الكبار";
 "settings.filter_adult.xtream_desc" = "يلزم إعادة تحميل المحتوى بعد التغيير";
 "settings.filter_adult.m3u_desc" = "يخفي القنوات/المجموعات التي تحوي XXX أو 18+ أو adult";
 
 "settings.about.title" = "حول";
-"settings.about.version" = "الإصدار";
-"settings.about.github.title" = "ادعمنا على GitHub";
-"settings.about.github.desc" = "شارك في المشروع على GitHub";
+"settings.about.version" = "Super X Pro Max · الإصدار";
 
 // MARK: - M3U settings
-"settings.m3u.type_label" = "M3U / M3U8";
 "settings.m3u.refresh_url" = "إعادة التحميل من الرابط";
 "settings.m3u.refresh_file" = "إعادة التحميل من ملف";
-"settings.m3u.source_url" = "رابط المصدر";
-"settings.m3u.source" = "المصدر";
-"settings.m3u.epg_url" = "EPG URL (معلومة)";
 "settings.m3u.parsing" = "تحليل...";
 "settings.m3u.saving" = "حفظ...";
 "settings.m3u.reading_file" = "قراءة الملف...";
@@ -203,14 +174,7 @@
 
 // MARK: - Language
 "settings.language.title" = "لغة التطبيق";
-"settings.language.section" = "اللغة";
 "settings.language.system" = "لغة النظام";
-
-// MARK: - Stream types
-"stream.live" = "مباشر";
-"stream.vod" = "فيلم";
-"stream.series" = "مسلسل";
-"stream.m3u" = "M3U";
 
 // MARK: - Errors
 "loading.error.title" = "خطأ في التحميل";
@@ -226,7 +190,6 @@
 // MARK: - Misc
 "misc.channel_fallback_name" = "قناة %d";
 "misc.refresh_error" = "خطأ في التحديث: %@";
-"misc.save_setting_error" = "تعذر الحفظ: %@";
 "misc.history_delete_error" = "تعذر الحذف: %@";
 "misc.xtream.auth_error" = "اسم المستخدم أو كلمة المرور غير صحيحة.";
 "misc.xtream.invalid_url" = "رابط غير صالح أو غير صحيح: %@";
@@ -246,9 +209,6 @@
 "download.status.downloading" = "جاري التنزيل";
 "download.status.queued" = "في قائمة الانتظار";
 "download.status.failed" = "فشل";
-"download.play" = "تشغيل";
-"download.size_format" = "%@ / %@";
-"download.settings" = "التنزيلات";
 "download.wifi_only.title" = "تنزيل عبر Wi-Fi فقط";
 "download.wifi_only.desc" = "لن يُستخدم الإنترنت الخلوي للتنزيلات.";
 "download.storage_used" = "الاستخدام";
@@ -265,7 +225,6 @@
 "player.audio_delay.footer" = "القيم الموجبة تؤخّر الصوت، والقيم السالبة تقدّمه. مفيد مع سماعات البلوتوث ومكبرات الصوت.";
 
 // MARK: - Player (overlay, tracks & subtitle appearance)
-"player.all_channels" = "كل القنوات";
 "player.tracks.empty.video" = "لا توجد مسارات فيديو";
 "player.tracks.empty.audio" = "لا توجد مسارات صوت";
 "player.tracks.empty.subtitle" = "لا توجد ترجمات";
@@ -274,8 +233,20 @@
 "player.tracks.audio" = "الصوت";
 "player.tracks.subtitle" = "الترجمة";
 "player.subtitle_off" = "إيقاف";
-"player.buffering" = "جارٍ التخزين المؤقت";
-"player.ended" = "انتهى";
+"player.loading.percent" = "جارٍ التحميل %d%%";
+"player.sleep.end_of_episode_short" = "نهاية الحلقة";
+"player.sleep.add_10_minutes" = "إضافة 10 دقائق";
+"player.cast.playing_on_tv" = "يُشغَّل على التلفاز";
+"player.pip.unavailable" = "متاح بمجرد بدء التشغيل";
+"player.replay" = "إعادة التشغيل";
+"player.tracks.quality" = "الجودة";
+"player.info.fps" = "معدل الإطارات";
+"player.info.codec" = "الكودك";
+"player.hints.title" = "إيماءات المشغّل";
+"player.hints.tap" = "اضغط لإظهار عناصر التحكم أو إخفائها";
+"player.hints.seek" = "مرّر جانبيًا للتنقل";
+"player.hints.sides" = "مرّر لأعلى أو لأسفل على الجانبين: السطوع على اليسار، ومستوى الصوت على اليمين";
+"player.hints.hold" = "المس مع الاستمرار لسرعة 2×";
 "playback.error.timeout" = "الخادم لا يستجيب.";
 "playback.error.forbidden" = "تم رفض الوصول (403).";
 "playback.error.unauthorized" = "المصادقة مطلوبة (401).";
@@ -284,30 +255,20 @@
 "playback.error.cannot_reach" = "يتعذّر الوصول إلى الخادم أو البث.";
 "playback.error.unsupported" = "هذا المحتوى غير مدعوم على الجهاز.";
 "playback.error.no_playable_stream" = "لم يتم العثور على صوت أو فيديو قابل للتشغيل.";
-"playback.error.output_init_failed" = "تعذّر بدء إخراج الصوت أو الفيديو.";
 "playback.error.failed_check_network" = "فشل التشغيل. تحقق من اتصال الشبكة.";
 "player.live_badge" = "مباشر";
-"player.pip_enter" = "تشغيل صورة داخل صورة";
-"player.pip_exit" = "إنهاء صورة داخل صورة";
 "player.aspect_fit" = "احتواء";
 "player.aspect_fill" = "ملء";
-"player.aspect_native" = "أصلي";
 "subtitle.settings_title" = "إعدادات الترجمة";
-"subtitle.sample_text" = "نص ترجمة تجريبي\nسيظهر بهذا الشكل";
-"subtitle.font_settings" = "الخط";
 "subtitle.font_size" = "حجم الخط";
 "subtitle.font_height" = "ارتفاع السطر";
 "subtitle.letter_spacing" = "تباعد الأحرف";
 "subtitle.word_spacing" = "تباعد الكلمات";
 "subtitle.padding" = "الحشو الداخلي";
-"subtitle.colors" = "الألوان";
 "subtitle.text_color" = "لون النص";
 "subtitle.background_color" = "لون الخلفية";
 "subtitle.style" = "النمط";
 "subtitle.font_weight" = "سُمك الخط";
-"subtitle.text_align" = "المحاذاة";
-"subtitle.reset" = "إعادة تعيين";
-"subtitle.delay" = "التأخير";
 "subtitle.no_delay" = "بدون تأخير";
 "subtitle.preview" = "معاينة";
 "subtitle.apply" = "تطبيق";
@@ -328,11 +289,6 @@
 "subtitle.default_value" = "افتراضي";
 "subtitle.reset_to_default" = "إعادة التعيين إلى الافتراضي";
 "subtitle.sample_preview" = "مرحبًا. هذه معاينة\nللترجمة.";
-"player.dev_section" = "المطوّر";
-"player.show_debug_overlay" = "إظهار طبقة التصحيح";
-"player.stream_url.title" = "رابط البث";
-"player.stream_url.copy" = "نسخ رابط البث";
-"player.stream_url.copied" = "تم النسخ";
 "style.weight.thin" = "رفيع";
 "style.weight.normal" = "عادي";
 "style.weight.medium" = "متوسط";
@@ -345,16 +301,12 @@
 "player.brightness" = "السطوع";
 "player.volume" = "مستوى الصوت";
 "player.playback_error" = "خطأ في التشغيل";
-"player.live_on_air" = "على الهواء";
-"player.preparing" = "جارٍ تجهيز المشغّل…";
 
 // MARK: - Content details, search & loading phases
-"category.no_result_in_category" = "لا توجد نتائج في هذه الفئة.";
 "category.see_all" = "عرض الكل";
 "content.unnamed" = "بدون عنوان";
 "detail.episode_count_plural" = "%d حلقة";
 "detail.episode_fallback" = "حلقة";
-"detail.loading_movie" = "جارٍ تحميل معلومات الفيلم...";
 "detail.loading_series" = "جارٍ تحميل معلومات المسلسل...";
 "detail.remaining_format" = "متبقٍ %@";
 "detail.restart" = "البدء من جديد";
@@ -366,39 +318,20 @@
 "download.player_warning.go_to_downloads" = "الانتقال إلى التنزيلات";
 "download.player_warning.message" = "هناك تنزيل قيد التقدم في الخلفية. إذا بدأت التشغيل فقد يتوقف التنزيل مؤقتًا بسبب حد اتصالات الخادم. هل تريد المتابعة؟";
 "download.player_warning.title" = "تنزيل قيد التقدم";
-"favorites.empty.live" = "لا توجد قنوات مفضلة بعد.";
-"favorites.empty.movie" = "لا توجد أفلام مفضلة بعد.";
-"favorites.empty.series" = "لا توجد مسلسلات مفضلة بعد.";
-"favorites.type" = "النوع";
-"loading.takes_time_hint" = "قد يستغرق هذا بعض الوقت حسب سرعة الإنترنت لديك.";
 "misc.xtream.server_error" = "خطأ في الخادم: %@";
 "movie.cast" = "طاقم التمثيل";
 "movie.director" = "المخرج";
-"movie.duration" = "المدة";
-"movie.genre" = "النوع";
-"movie.play" = "تشغيل";
 "movie.plot" = "القصة";
-"movie.rating" = "التقييم";
-"movie.release_date" = "تاريخ الإصدار";
-"movie.resume" = "متابعة";
-"movie.trailer" = "الإعلان التشويقي";
-"phase.clearing_content" = "جارٍ حذف المحتوى الحالي...";
 "phase.fetch_categories" = "جارٍ تنزيل الفئات...";
-"phase.fetch_live" = "جارٍ تنزيل القنوات المباشرة...";
-"phase.fetch_movies" = "جارٍ تنزيل الأفلام...";
-"phase.fetch_series" = "جارٍ تنزيل المسلسلات...";
 "phase.preparing" = "جارٍ التحضير...";
 "phase.preparing_list" = "جارٍ تجهيز القائمة...";
 "phase.save_db" = "جارٍ الحفظ في قاعدة البيانات...";
 "search.all" = "الكل";
+"search.trending" = "الأكثر رواجًا الآن";
 "search.min_chars" = "اكتب حرفين على الأقل";
-"search.more_results_format" = "%d نتائج إضافية";
 "search.placeholder" = "بحث...";
-"search.title" = "البحث";
-"series.empty.no_in_category" = "لا توجد مسلسلات في هذه الفئة.";
 "series.empty.no_series" = "لم يتم العثور على مسلسلات.";
 "series.episode_count_format" = "%d حلقة";
-"series.episode_format" = "الحلقة %d";
 "series.loading_seasons" = "جارٍ تحميل المواسم…";
 "series.no_episodes_in_season" = "لا توجد حلقات في هذا الموسم.";
 "series.no_seasons_info" = "لا تتوفر معلومات عن المواسم.";
@@ -406,11 +339,16 @@
 "series.seasons" = "المواسم";
 "vod.empty.no_in_category" = "لا توجد أفلام في هذه الفئة.";
 "vod.empty.no_movie" = "لم يتم العثور على أفلام.";
+"vod.highest_rated_provider" = "الأعلى تقييمًا حسب المزوّد";
+"vod.empty.no_match_filters" = "لا توجد أفلام مطابقة لهذه الفلاتر.";
+"vod.collection_movies_count" = "%@ فيلم";
+"vod.browse_by_genre" = "التصفح حسب النوع";
+"vod.search_clear" = "مسح البحث";
 
 "detail.show_more" = "عرض المزيد";
 "detail.show_less" = "عرض أقل";
 "player.a11y.playback_position" = "موضع التشغيل";
-"download.error.no_space" = "لا توجد مساحة تخزين كافية على هذا الجهاز";
+"download.error.no_space" = "لا توجد مساحة تخزين كافية على هذا الجهاز. احذف التنزيلات القديمة لتوفير مساحة، ثم حاول مرة أخرى.";
 "download.missing_file.title" = "الملف لم يعد موجودًا على الجهاز";
 "download.missing_file.message" = "ملف التنزيل مفقود (يحدث هذا بعد استعادة الجهاز أو نقله). هل تريد تنزيله مرة أخرى؟";
 "content.uncategorized" = "غير مصنّف";
@@ -422,8 +360,6 @@
 "player.airplay_active" = "يتم التشغيل عبر AirPlay";
 "player.a11y.subtitle_appearance" = "مظهر الترجمة";
 "player.a11y.track_settings" = "مسارات الصوت والترجمة";
-"player.a11y.skip_back_15" = "رجوع 15 ثانية";
-"player.a11y.skip_forward_15" = "تقديم 15 ثانية";
 "player.a11y.play" = "تشغيل";
 "player.a11y.pause" = "إيقاف مؤقت";
 "player.a11y.previous_channel" = "القناة السابقة";
@@ -437,58 +373,6 @@
 "settings.show_password" = "إظهار كلمة المرور";
 "settings.hide_password" = "إخفاء كلمة المرور";
 "player.tracks.fallback_title" = "المسار %d";
-"player.tracks.channels" = "%d قناة";
-"player.tracks.cover_image" = "غلاف / صورة";
-"player.tracks.default" = "افتراضي";
-"player.tracks.forced" = "إجباري";
-
-/* EPG (Electronic Programme Guide) */
-"epg.a11y.now_playing_format" = "يُعرض الآن: %@";
-"epg.catchup.available" = "متاح في إعادة المشاهدة";
-"epg.catchup.error.unavailable" = "قد لا يكون هذا البرنامج متاحًا لدى مزوّدك بعد الآن.";
-"epg.day.today" = "اليوم";
-"epg.day.tomorrow" = "غدًا";
-"epg.day.yesterday" = "أمس";
-"epg.detail.live_badge" = "مباشر";
-"epg.detail.minutes_format" = "%d دقيقة";
-"epg.detail.play_catchup" = "تشغيل";
-"epg.detail.play_channel" = "تشغيل القناة";
-"epg.detail.watch_from_start" = "المشاهدة من البداية";
-"epg.empty.message" = "لا تتوفر بيانات البرامج بعد. حاول التحديث.";
-"epg.empty.title" = "لا توجد بيانات دليل";
-"epg.error.cancelled" = "تم إلغاء تحديث الدليل.";
-"epg.error.decompress" = "تعذّر فك ضغط ملف الدليل.";
-"epg.error.empty_guide" = "لم يحتوِ الدليل على أي برامج لقنواتك.";
-"epg.error.invalid_url" = "رابط EPG غير صالح: %@";
-"epg.error.network" = "خطأ في الشبكة: %@";
-"epg.error.no_source" = "لم يتم إعداد أي مصدر EPG.";
-"epg.error.parse" = "تعذّرت قراءة الدليل: %@";
-"epg.error.server" = "خطأ في الخادم (HTTP %d).";
-"epg.error.too_large" = "ملف الدليل كبير جدًا.";
-"epg.guide.title" = "دليل التلفزيون";
-"epg.categories.expand_all" = "توسيع الكل";
-"epg.categories.collapse_all" = "طي الكل";
-"epg.categories.menu_a11y" = "الفئات";
-"epg.categories.collapsed_a11y" = "مطوي";
-"epg.categories.expanded_a11y" = "موسّع";
-"epg.jump_to_now" = "الآن";
-"epg.last_updated" = "آخر تحديث";
-"epg.never_updated" = "أبدًا";
-"epg.no_data.channel" = "لا توجد معلومات عن البرامج";
-"epg.no_data.programme_cell" = "لا توجد معلومات";
-"epg.not_configured.m3u_message" = "أضف رابط EPG (XMLTV) في إعدادات قائمة التشغيل لعرض الدليل.";
-"epg.not_configured.title" = "لم يتم إعداد دليل التلفزيون";
-"epg.not_configured.xtream_message" = "حدّث لتنزيل دليل البرامج من مزوّدك.";
-"epg.now" = "الآن";
-"epg.programme_detail.title" = "البرنامج";
-"epg.refresh" = "تحديث الدليل";
-"epg.settings.enable" = "إظهار دليل التلفزيون";
-"epg.settings.matched_channels" = "القنوات المطابقة";
-"epg.settings.matched_channels_format" = "%d";
-"epg.settings.save_url" = "حفظ رابط EPG";
-"epg.settings.section_title" = "دليل التلفزيون (EPG)";
-"epg.settings.url_footer" = "رابط XMLTV المستخدم لدليل البرامج. يُكتشف من قائمة التشغيل تلقائيًا عند توفره.";
-"epg.settings.url_placeholder" = "رابط EPG (XMLTV)";
 
 // MARK: - VOD sort & filter
 "sort.title" = "فرز";
@@ -497,14 +381,735 @@
 "sort.name_desc" = "الاسم (ي–أ)";
 "sort.rating_desc" = "التقييم";
 "sort.recently_added" = "المضافة حديثاً";
-"filter.file_type" = "نوع الملف";
 "filter.clear" = "مسح الفلتر";
 
 // MARK: - Browse all & filters
 "browse.all_movies" = "كل الأفلام";
 "browse.all_series" = "كل المسلسلات";
 "browse.all_live" = "كل القنوات";
-"filter.genre" = "النوع";
 "filter.title" = "تصفية";
 "filter.catchup" = "الإعادة متاحة";
-"filter.has_epg" = "يحتوي EPG";
+// MARK: - Entry gate (round 4)
+"gate.sign_in" = "تسجيل الدخول";
+"gate.load_playlist" = "تحميل قائمة التشغيل";
+"gate.toggle_password_visibility" = "إظهار أو إخفاء كلمة المرور";
+
+// MARK: - Dashboard tabs
+"dashboard.home" = "الرئيسية";
+
+// MARK: - Continue watching
+"home.top_movies" = "أفضل الأفلام";
+"home.popular_series" = "المسلسلات الشائعة";
+"home.search_placeholder" = "ابحث عن أفلام ومسلسلات وقنوات...";
+"home.play" = "تشغيل";
+"home.details" = "التفاصيل";
+"home.most_popular_movies" = "الأفلام الأكثر شعبية";
+"home.most_popular_series" = "المسلسلات الأكثر شعبية";
+"home.top_rated_movies" = "الأفلام الأعلى تقييمًا";
+"home.top_rated_series" = "المسلسلات الأعلى تقييمًا";
+"home.chip_all" = "الكل";
+"home.chip_newest" = "الأحدث";
+"home.count_channels" = "%@ قناة";
+"home.count_movies" = "%@ فيلم";
+"home.count_series" = "%@ مسلسل";
+
+// MARK: - Language
+"settings.group.player" = "المشغّل";
+"settings.group.content_data" = "المحتوى والبيانات";
+"settings.playlist.connected" = "متصل";
+"settings.playlist.checking" = "جارٍ التحقق…";
+"settings.playlist.connection_failed" = "فشل الاتصال";
+"settings.accent.blue" = "أزرق";
+"settings.accent.violet" = "بنفسجي";
+"settings.accent.pink" = "وردي";
+"settings.accent.red" = "أحمر";
+"settings.accent.orange" = "برتقالي";
+"settings.accent.green" = "أخضر";
+"settings.accent.teal" = "أخضر مزرقّ";
+
+// MARK: - Detail views (movie/series)
+"detail.trailer" = "المقطع الدعائي";
+"detail.runtime_hm" = "%d س %d د";
+"detail.runtime_h" = "%d س";
+"detail.runtime_m" = "%d د";
+"detail.runtime_per_episode" = "لكل حلقة";
+
+// MARK: - Downloads
+"download.cancel.title" = "إلغاء التنزيل؟";
+"download.cancel.message" = "ستتم إزالة الملف الذي تم تنزيله جزئيًا.";
+"download.keep" = "متابعة التنزيل";
+"download.delete.title" = "حذف التنزيل؟";
+"download.delete.message" = "ستتم إزالة الملف المنزّل من هذا الجهاز.";
+"player.sleep_timer.minutes" = "%d دقيقة";
+
+// MARK: - Round 10
+"common.done" = "تم";
+"settings.sign_out" = "تسجيل الخروج";
+"settings.my_playlists" = "قوائم التشغيل الخاصة بي";
+"playlists.active_badge" = "نشطة";
+"playlists.activate" = "تفعيل";
+"playlists.add_and_activate" = "إضافة وتفعيل";
+"playlists.name_optional" = "الاسم (اختياري)";
+"home.refresh.title" = "تحديث المحتوى؟";
+"home.refresh.message" = "جلب أحدث القنوات والأفلام والمسلسلات من المزوّد.";
+"home.refresh.action" = "تحديث";
+"notifications.title" = "الإشعارات";
+"notifications.empty" = "لا توجد إشعارات";
+"notifications.empty.detail" = "لقد اطّلعت على كل شيء.";
+"notifications.expiry.title" = "اشتراك المزوّد الخاص بك";
+"notifications.expiry.message" = "ينتهي اشتراك المزوّد الخاص بك خلال %d يوم (%@).";
+"notifications.expiry.message_one" = "ينتهي اشتراك المزوّد الخاص بك خلال يوم واحد (%@).";
+"notifications.expired.title" = "اشتراك المزوّد الخاص بك";
+"notifications.expired.message" = "انتهى اشتراك المزوّد الخاص بك في %@.";
+"player.sleep_timer.short" = "النوم";
+"detail.more_like_this" = "المزيد مثل هذا";
+"detail.episodes" = "الحلقات";
+"detail.continue_episode" = "متابعة • الحلقة %d";
+"detail.play_episode_1" = "تشغيل الحلقة 1";
+"detail.play_season_episode" = "تشغيل الموسم %d · الحلقة %d";
+"detail.play_season" = "تشغيل الموسم %d";
+"common.off" = "إيقاف";
+"playlists.remote_playlist" = "قائمة تشغيل عن بُعد";
+"settings.account.provider_subscription" = "اشتراك المزوّد الخاص بك";
+"settings.account.until_format" = "حتى %@";
+"settings.account.expires_today" = "ينتهي اليوم";
+"settings.account.day_left" = "تبقّى يوم واحد";
+"settings.account.days_left" = "تبقّى %d يوم";
+"settings.account.no_expiry" = "لا انتهاء";
+"settings.player.sleep_default.title" = "مؤقت النوم الافتراضي";
+"settings.app.notifications.desc" = "تنبيهات انتهاء اشتراك المزوّد";
+"settings.parental_controls.title" = "الرقابة الأبوية";
+"settings.group.privacy_legal" = "الخصوصية والأمور القانونية";
+"settings.legal.contact_support" = "اتصل بالدعم";
+"settings.legal.privacy_policy" = "سياسة الخصوصية";
+"settings.legal.terms" = "شروط الاستخدام";
+"settings.legal.report_content" = "الإبلاغ عن محتوى مسيء";
+"settings.legal.support.body" = "Super X تطبيق مجاني. ليس لديه مكتب دعم ولا عنوان بريد إلكتروني للدعم. معظم المشكلات تأتي من قائمة التشغيل أو اشتراك المزوّد الذي أضفته: تأكد من إدخال بيانات تسجيل الدخول تمامًا كما أعطاك إياها المزوّد، وأن اشتراكك ما زال فعّالًا. الأسئلة حول اشتراكك أو محتواه أو تجديده لا يمكن أن يجيب عنها إلا المزوّد الخاص بك.";
+"settings.legal.report.body" = "لا يقدّم Super X أي قنوات أو أفلام أو مسلسلات. كل ما تشاهده يأتي من قائمة التشغيل واشتراك المزوّد الذي أضفته بنفسك، وهو مستضاف ومقدّم من ذلك المزوّد. إذا كان بعض هذا المحتوى مسيئًا أو ينتهك حقوقك، فإن المكان الفعّال للإبلاغ عنه هو المزوّد الخاص بك. على هذا الجهاز يمكنك أيضًا إخفاء محتوى البالغين باستخدام الرقابة الأبوية في الإعدادات، وإزالة قائمة التشغيل تزيل ذلك المحتوى من هذا الجهاز.";
+"settings.legal.privacy.body" = "جمع البيانات\n\nليس لدى Super X حسابات مستخدمين، ولا يتتبّعك عبر تطبيقات أو مواقع شركات أخرى، ولا يستخدم أي خدمات تحليلات أو إعلانات.\n\nالمحتوى الخاص بك\n\n• تُحفظ قوائم تشغيل IPTV وقوائم القنوات والمفضلة وسجل المشاهدة على جهازك.\n• إذا كنت مسجّلًا الدخول إلى iCloud، فإن المفضلة وسجل المشاهدة (بما في ذلك العناوين ومواضع التشغيل) وإعدادات التطبيق تتم مزامنتها عبر حساب iCloud الخاص بك، لترافقك عبر أجهزتك.\n• تُحفظ بيانات تسجيل الدخول إلى قوائم التشغيل في سلسلة المفاتيح، ولا تتم مزامنتها إلا عبر iCloud Keychain الخاص بك — فهي لا تصل أبدًا إلى خوادمنا.\n• يتصل التطبيق بخوادم قوائم التشغيل التي تضيفها، مستخدمًا بيانات تسجيل الدخول التي تقدّمها، لجلب محتواك وتشغيله.\n\nخدمات الجهات الخارجية\n\nالتغييرات\n\nإذا تغيّرت هذه السياسة، فسيظهر النص المحدّث هنا، في التطبيق.";
+"settings.legal.terms.body" = "1. التطبيق\n\nSuper X مشغّل وسائط مجاني. لا يحتوي على أي قنوات أو أفلام أو مسلسلات أو محتوى آخر خاص به، ولا يبيع أي شيء.\n\n2. قوائم التشغيل والاشتراكات الخاصة بك\n\nأنت تضيف قوائم التشغيل واشتراكات المزوّد الخاصة بك. اتفاقك مع المزوّد — بما في ذلك سعره وتاريخ انتهائه ومحتواه — هو بينك وبين ذلك المزوّد. عندما ينتهي اشتراك المزوّد، يتوقف تشغيل محتوى ذلك المزوّد حتى تجدّده أو تبدّل إلى قائمة تشغيل أخرى.\n\n3. مسؤوليتك\n\nأنت مسؤول عن التأكد من أن لديك الحق في الوصول إلى المحتوى الذي تضيفه إلى التطبيق ومشاهدته.\n\n4. عدم وجود ضمان\n\nيُقدَّم التطبيق \"كما هو\"، دون أي ضمانات من أي نوع. Super X غير مسؤول عن توفر المحتوى الذي تقدّمه جهات خارجية أو جودته أو قانونيته.";
+
+// MARK: - Round 14/15 finisher completion (R14-NEW-KEYS + code-referenced keys)
+"settings.app.expiry_alerts.title" = "تنبيهات انتهاء الاشتراك";
+"settings.player.video_fit.title" = "ملاءمة الفيديو الافتراضية";
+"settings.player.subtitle_appearance" = "مظهر الترجمة";
+"settings.test_connection.title" = "اختبار الاتصال";
+"settings.test_connection.testing" = "جارٍ الاختبار…";
+"settings.test_connection.server_ok" = "يمكن الوصول إلى الخادم";
+"settings.test_connection.account_active" = "الحساب نشط";
+"settings.test_connection.account_expired" = "انتهت صلاحية الحساب";
+"settings.test_connection.stream_ok" = "البث يعمل";
+"settings.test_connection.stream_refused" = "رفض الخادم البث";
+"settings.test_connection.no_channel" = "لا توجد قناة مباشرة متاحة للاختبار";
+"settings.test_connection.unreachable" = "تعذّر الوصول إلى الخادم — تحقق من العنوان واتصالك";
+"download.auto_next.title" = "تنزيل الحلقة التالية تلقائيًا";
+"download.auto_next.desc" = "عند انتهاء تنزيل حلقة، تُضاف الحلقة التالية إلى القائمة";
+"download.delete_watched" = "حذف التنزيلات المشاهَدة";
+"download.delete_watched.message" = "يزيل الأفلام والحلقات التي انتهيت من مشاهدتها والتي تم تنزيلها.";
+"settings.legal.delete_account.error_message" = "تعذّر حذف بعض البيانات. حاول مرة أخرى.";
+"gate.field.name" = "الاسم";
+"gate.field.playlist_url" = "رابط قائمة التشغيل";
+"gate.paste" = "لصق";
+"gate.paste_all" = "لصق الكل";
+"gate.validation.invalid_url" = "أدخل عنوان خادم صالحًا، بما في ذلك http://";
+"gate.error.network" = "تعذّر الوصول إلى الخادم. تحقق من العنوان واتصالك بالإنترنت، ثم حاول مرة أخرى.";
+"gate.error.auth" = "رفض الخادم اسم المستخدم أو كلمة المرور هذه. تحقق منهما وحاول مرة أخرى.";
+"gate.error.server" = "أعاد الخادم خطأ. قد يكون مشغولًا — انتظر قليلًا وحاول مرة أخرى.";
+"gate.error.generic" = "حدث خطأ ما. تحقق من بياناتك وحاول مرة أخرى.";
+"gate.expired.title" = "انتهت صلاحية هذا الحساب";
+"gate.expired.message" = "انتهت صلاحية هذا الحساب في %@. يمكنك التصفح، لكن التشغيل لن يعمل حتى يتم تجديده.";
+"gate.expired.enter_anyway" = "الدخول على أي حال";
+"gate.help.link" = "ليست لديك بيانات تسجيل الدخول؟";
+"gate.help.title" = "كيف يعمل تسجيل الدخول";
+"gate.help.body" = "لا يقدم Super X أي محتوى خاص به. يمنحك مزود التلفزيون بيانات تسجيل الدخول: عنوان خادم واسم مستخدم وكلمة مرور (لـ Xtream)، أو رابط قائمة تشغيل (لـ M3U). أدخل بالضبط ما أرسله إليك المزود — لا يتم إنشاء أو بيع أي شيء داخل هذا التطبيق.";
+"download.error.server_refused" = "رفض الخادم هذا التنزيل — ربما انتهت صلاحية اشتراكك أو تم الوصول إلى حد الاتصالات. حاول لاحقًا.";
+"playback.error.http_status" = "رفض الخادم هذا البث (HTTP %d).";
+"player.reconnecting" = "جارٍ إعادة الاتصال…";
+"settings.scope.this_playlist" = "قائمة التشغيل هذه";
+"settings.scope.whole_app" = "التطبيق بأكمله";
+"settings.reset.title" = "إعادة التعيين إلى الإعدادات الافتراضية";
+"settings.reset.message" = "يعيد هذا تعيين تفضيلات التطبيق (المشغل والتنزيلات والمظهر) إلى قيمها الافتراضية. لا يتم المساس بقوائم التشغيل والسجل والتقدم والتنزيلات.";
+"settings.reset.done" = "تمت إعادة تعيين الإعدادات إلى القيم الافتراضية.";
+"settings.backup.title" = "النسخ الاحتياطي والنقل";
+"settings.backup.export_settings" = "تصدير الإعدادات (بدون كلمات مرور)";
+"settings.backup.export_settings.desc" = "قوائم التشغيل والتفضيلات بصيغة JSON. كلمات المرور غير مشمولة — تعيد إدخالها عند الاستيراد.";
+"settings.backup.export_full" = "تصدير نسخة احتياطية كاملة (مع كلمات المرور)";
+"settings.backup.export_full.desc" = "كل شيء، بما في ذلك كلمات مرور قوائم التشغيل.";
+"settings.backup.full_warning.title" = "يحتوي هذا الملف على كلمات مرور";
+"settings.backup.full_warning.message" = "يحتوي ملف النسخة الاحتياطية الكاملة على كلمات مرور قوائم التشغيل بنص واضح. يمكن لأي شخص يفتح الملف قراءتها. احتفظ به في مكان خاص.";
+"settings.backup.export_full.confirm" = "التصدير على أي حال";
+"settings.backup.import" = "الاستيراد من ملف";
+"settings.backup.import.passwords_title" = "إدخال كلمات المرور";
+"settings.backup.import.passwords.message" = "تم استيراد قوائم التشغيل هذه بدون كلمات مرور. أدخل كلمة مرور كل منها للإنهاء.";
+"settings.backup.import.done_format" = "تم استيراد %d قائمة تشغيل.";
+"settings.backup.import.failed" = "تعذّر استيراد هذا الملف.";
+"settings.group.advanced" = "متقدم";
+"pin.title" = "رقم PIN الأبوي";
+"pin.set" = "تعيين PIN";
+"pin.change" = "تغيير PIN";
+"pin.remove" = "إزالة PIN";
+"pin.enter" = "أدخل PIN";
+"pin.enter_current" = "أدخل PIN الحالي";
+"pin.enter_new" = "أدخل PIN الجديد";
+"pin.confirm_new" = "تأكيد PIN الجديد";
+"pin.wrong" = "PIN غير صحيح";
+"pin.mismatch" = "لا يتطابق رقما PIN";
+"pin.lock_settings" = "قفل الإعدادات بـ PIN";
+"pin.lock_settings.desc" = "يتطلب فتح الإعدادات إدخال PIN";
+"pin.guard.filter_off" = "أدخل PIN لإيقاف مرشح المحتوى للبالغين";
+"pin.guard.delete_account" = "أدخل PIN لحذف بيانات الحساب";
+"pin.unlock_settings" = "فتح قفل الإعدادات";
+"motion.intensity.title" = "شدة الحركة";
+"motion.intensity.full" = "كاملة";
+"motion.intensity.reduced" = "مخفّضة";
+"settings.ui_sounds.title" = "أصوات الواجهة";
+"settings.ui_sounds.desc" = "أصوات قصيرة للتنزيلات والتحديث والمفضلة";
+"gate.continue_with_format" = "المتابعة مع %@";
+"gate.all_expired.title" = "انتهت صلاحية جميع الاشتراكات";
+"gate.all_expired.message" = "انتهت صلاحية كل اشتراك محفوظ. أضف اشتراكًا جديدًا أدناه، أو جدّد اشتراكًا موجودًا.";
+"playlists.make_default" = "تعيين كافتراضي";
+"playlists.default_badge" = "الافتراضي";
+"playlists.change_server" = "تغيير عنوان الخادم";
+"playlists.health.responds" = "يستجيب";
+"playlists.health.refused" = "لا يستجيب";
+"playlists.health.expired" = "منتهي الصلاحية";
+"playlists.health.unknown" = "لم يتم التحقق بعد";
+"playlists.recovery.title" = "قائمة التشغيل هذه لا تستجيب";
+"playlists.recovery.message" = "تعذّر على آخر تحقق الوصول إلى قائمة التشغيل هذه. حاول مرة أخرى، أو بدّل القائمة، أو تحقق من عنوان الخادم.";
+"playlists.recovery.switch" = "تبديل قائمة التشغيل";
+"playlists.recovery.add_new" = "إضافة جديد";
+"playlists.reorder" = "إعادة ترتيب قوائم التشغيل";
+"download.a11y.tap_download" = "اضغط للتنزيل";
+"download.a11y.queued_value" = "في القائمة. اضغط للإلغاء";
+"download.a11y.downloading_value" = "جارٍ التنزيل، %d بالمئة. اضغط للإلغاء";
+"download.a11y.completed_value" = "تم التنزيل. اضغط للحذف";
+"download.a11y.failed_value" = "فشل التنزيل. اضغط لإعادة المحاولة";
+"home.refresh.updated" = "تم التحديث ✓";
+"home.last_updated_format" = "تم التحديث %@";
+"home.switch_playlist" = "تبديل قائمة التشغيل";
+"home.browse_categories" = "تصفح الفئات";
+"continue_watching.remove" = "الإزالة من متابعة المشاهدة";
+"home.continue.removed" = "أُزيل من متابعة المشاهدة";
+"series.specials" = "الحلقات الخاصة";
+"series.seasons_count_format" = "%d موسم";
+"series.new_episodes_format" = "%d حلقة جديدة";
+"series.download_season" = "تنزيل الموسم";
+"detail.play_next_unwatched" = "تشغيل التالية غير المشاهَدة";
+"detail.collection" = "المجموعة";
+"detail.versions" = "الإصدارات";
+"watchlist.title" = "قائمة المشاهدة";
+"watchlist.empty" = "قائمة المشاهدة فارغة";
+"home.collections" = "المجموعات";
+"movie.format" = "التنسيق";
+"download.file_size_format" = "حجم الملف %@";
+"sort.release_year" = "سنة الإصدار";
+"settings.title" = "الإعدادات";
+"gate.remove_account" = "إزالة الحساب";
+"gate.remove_account.title" = "إزالة هذا الحساب؟";
+"gate.remove_account.message" = "هذا يزيل %@ وكل ما خزّنه على هذا الجهاز — الكتالوج والمفضلة وسجل المشاهدة والتنزيلات. لا يمكن التراجع عن هذا.";
+"settings.about.licenses.title" = "التراخيص والاعتمادات";
+"settings.legal.license.body" = "بُني Super X على Another IPTV Player، المستخدم بموجب ترخيص MIT:\n\nMIT License\n\nCopyright 2025 Another IPTV Player\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER  DEALINGS IN THE SOFTWARE.";
+"live.card.hide_category" = "إخفاء \"%@\"";
+
+// MARK: - Build 61 (b3)
+"settings.playback.title" = "التشغيل";
+"settings.appearance.title" = "المظهر";
+"settings.appearance.system" = "النظام";
+"settings.appearance.light" = "فاتح";
+"settings.appearance.dark" = "داكن";
+"settings.buffer.title" = "حجم التخزين المؤقت";
+"settings.buffer.low" = "منخفض";
+"settings.buffer.default" = "افتراضي";
+"settings.buffer.high" = "مرتفع";
+"settings.play_last.title" = "تشغيل آخر قناة عند الفتح";
+"settings.play_last.desc" = "عند فتح التطبيق، تُستأنف آخر قناة مباشرة شاهدتها.";
+"parental.locked.title" = "الفئات المقفلة";
+"parental.locked.need_pin" = "عيّن رمز PIN للرقابة الأبوية أعلاه أولاً — تُفتح الفئات المقفلة بذلك الرمز.";
+"parental.locked.empty" = "لا توجد فئات محمّلة لهذه القائمة بعد.";
+"parental.locked.unlock_session" = "فتح الكل لهذه الجلسة";
+"parental.locked.enter_pin" = "هذه الفئة مقفلة. أدخل رمز PIN للرقابة الأبوية لفتحها.";
+"parental.hidden_channels.title" = "القنوات المخفية";
+"parental.hidden_channels.empty" = "لا توجد قنوات مخفية لهذه القائمة.";
+"parental.hidden_channels.unhide" = "إظهار";
+"parental.hidden_channels.unhide_all" = "إظهار الكل";
+"parental.hidden_channels.unknown_format" = "قناة %@";
+"storage.title" = "التخزين";
+"storage.cache" = "ذاكرة التخزين المؤقت";
+"storage.clear_cache" = "مسح";
+"subscription.expired_format" = "انتهى في %@";
+"support.title" = "الدعم";
+"support.faq.title" = "الأسئلة الشائعة";
+"support.faq.q1" = "هل يوفّر Super X قنوات أو اشتراكاً؟";
+"support.faq.a1" = "لا. Super X مشغّل فقط ولا يأتي بأي قنوات أو قوائم تشغيل أو اشتراكات. تضيف القائمة أو حساب Xtream الذي استلمته من مزوّدك، ويقوم Super X بتشغيله لك.";
+"support.faq.q2" = "أين تُحفظ بياناتي؟";
+"support.faq.a2" = "كل شيء يبقى على هذا الجهاز: قوائم التشغيل والمفضلة وسجل المشاهدة والتنزيلات والإعدادات تُحفظ محلياً داخل التطبيق. لا يملك Super X خوادم، ولا يُرفع أي شيء عن مشاهدتك ولا تُتتبَّع.";
+"support.faq.q3" = "قناة أو فيلم لا يعمل. ما الذي أتحقق منه؟";
+"support.faq.a3" = "معظم مشاكل التشغيل من جهة المزوّد: اشتراك منتهٍ، أو بلوغ حد الاتصالات في حسابك، أو توقف خادم المزوّد. تحقق من صفحة الاشتراكات لمعرفة تاريخ الانتهاء، وشغّل «اختبار الاتصال» في الإعدادات لرؤية نتيجة بلغة واضحة.";
+"support.faq.q4" = "ما الذي يحميه رمز PIN للرقابة الأبوية؟";
+"support.faq.a4" = "يحمي الرمز إيقاف مرشح محتوى البالغين، وحذف كل بيانات التطبيق، وفتح الإعدادات عند تفعيل قفل الإعدادات، وأي فئات تقفلها ضمن «الفئات المقفلة». لا يمكن فتح فئة مقفلة حتى يُدخل الرمز. يُحفظ الرمز فقط في سلسلة مفاتيح هذا الجهاز ولا يُضمَّن أبداً في نسخة احتياطية.";
+"support.faq.q5" = "كيف أنقل إعداداتي إلى جهاز جديد؟";
+"support.faq.a5" = "من الإعدادات، استخدم النسخ الاحتياطي لتصدير إعداداتك وقوائم التشغيل والمفضلة وقائمة المشاهدة لاحقاً إلى ملف، ثم استورد ذلك الملف على الجهاز الجديد. حفاظاً على الأمان، لا يتضمن تصدير الإعدادات كلمات سر القوائم — سيُطلب منك إعادة إدخالها أثناء الاستيراد. توجد أيضاً نسخة احتياطية كاملة منفصلة تتضمن كلمات السر، ويحذّرك التطبيق بوضوح قبل إنشائها.";
+"support.faq.q6" = "لماذا يظهر اشتراكي منتهياً؟";
+"support.faq.a6" = "يأتي تاريخ الانتهاء ووقته من لوحة مزوّدك نفسها — نفس الإجابة التي يعطيها المزوّد عندما يسجّل التطبيق الدخول. عند مرور ذلك الوقت يوقف المزوّد البث، ويعرض Super X الاشتراك منتهياً ويمنع التشغيل. التجديد لدى مزوّدك يحدّث التاريخ في المرة التالية التي يتحقق فيها التطبيق من الحساب.";
+"support.diagnostics.copy" = "نسخ التشخيصات";
+"support.diagnostics.playlists_format" = "قوائم التشغيل: %d (%d Xtream، %d M3U)";
+"support.diagnostics.language_format" = "اللغة: %@";
+"danger.title" = "منطقة الخطر";
+"danger.continue" = "متابعة";
+"danger.sign_out_all" = "تسجيل الخروج من كل القوائم";
+"danger.sign_out_all.desc" = "يزيل كل قائمة محفوظة وبياناتها من هذا الجهاز. تبقى إعدادات التطبيق.";
+"danger.sign_out_all.message" = "ستُزال من هذا الجهاز كل قائمة محفوظة وكتالوجها ومفضلتها وسجل مشاهدتها وتنزيلاتها.";
+"danger.sign_out_all.final_title" = "تسجيل الخروج من كل القوائم؟";
+"danger.sign_out_all.final_message" = "هذا هو التأكيد الأخير. ستحتاج إلى بيانات مزوّدك لتسجيل الدخول مجدداً.";
+"danger.sign_out_all.final_confirm" = "تسجيل خروج الكل";
+"danger.erase" = "مسح كل بيانات التطبيق";
+"danger.erase.desc" = "القوائم والمفضلة والسجل والتنزيلات ورمز PIN وكل إعداد — كتثبيت جديد.";
+"danger.erase.message" = "سيُمسح كل ما يخزّنه التطبيق على هذا الجهاز: القوائم ومحتواها، والمفضلة، وسجل المشاهدة، والملفات المنزّلة، والفئات المخفية والمقفلة، ورمز PIN للرقابة الأبوية، وكل الإعدادات.";
+"danger.erase.final_title" = "مسح كل بيانات التطبيق؟";
+"danger.erase.final_message" = "هذا هو التأكيد الأخير. لا يمكن استرجاع أي شيء يُمسح هنا.";
+"danger.erase.final_confirm" = "مسح كل شيء";
+"danger.error_message" = "تعذّرت إزالة بعض البيانات. حاول مرة أخرى.";
+"backup.import.summary_title" = "استيراد هذه النسخة الاحتياطية؟";
+"backup.import.summary_format" = "تحتوي هذه النسخة على %d قائمة تشغيل و%d عنصر مفضل و%d عنصر مشاهدة لاحقاً و%d إعداد. لا يُطبَّق أي شيء حتى تؤكد.";
+"backup.import.done_library_format" = "تم استيراد %d قائمة · %d مفضل · %d عنصر مشاهدة لاحقاً";
+
+// MARK: - Build 61 (b4)
+"player.speed.title" = "سرعة التشغيل";
+"player.sleep.title" = "مؤقت النوم";
+"player.sleep.off" = "إيقاف";
+"player.sleep.minutes" = "%d دقيقة";
+"player.sleep.end_of_episode" = "نهاية الحلقة";
+
+// MARK: - Build 61 (b5)
+"multiview.title" = "العرض المتعدد";
+"multiview.two_panes" = "نافذتان";
+"multiview.four_panes" = "أربع نوافذ";
+"multiview.no_channels" = "لا توجد قنوات مباشرة محمّلة بعد. حمّل قائمة تشغيل أولاً، ثم افتح العرض المتعدد.";
+"multiview.select_channel" = "اختيار القناة";
+"multiview.search_channels" = "بحث القنوات";
+
+// MARK: - Build 61 (b6)
+"gate.subtitle" = "IPTV • تسجيل الدخول إلى قائمة التشغيل";
+"settings.accent.flame" = "لهب";
+"home.expiry.expiring" = "ينتهي اشتراكك خلال %d أيام (%@)";
+"home.expiry.expired" = "انتهى اشتراكك في %@";
+"home.expiry.dismiss" = "إغلاق";
+"splash.accessibility_label" = "Super X Pro Max";
+
+/* MARK: Build 61 (b2) */
+"download.error.corrupt_removed" = "الملف المنزّل تالف وتمت إزالته. يمكنك تنزيله مرة أخرى.";
+"download.wifi_waiting" = "بانتظار Wi-Fi — التنزيلات متوقفة أثناء استخدام الشبكة الخلوية.";
+"downloadcap.blocked" = "تم الوصول إلى حد تخزين التنزيلات. احذف بعض التنزيلات أو ارفع الحد.";
+"downloadcap.title" = "حد التخزين";
+"downloadcap.used" = "كل التنزيلات";
+"external.infuse" = "Infuse";
+"external.share" = "مشاركة الرابط";
+"external.title" = "فتح في مشغّل خارجي";
+"external.vlc" = "VLC";
+"queue.pause_all" = "إيقاف الكل مؤقتاً";
+"queue.paused" = "قائمة الانتظار متوقفة";
+"queue.resume_all" = "استئناف الكل";
+"queue.title" = "قائمة انتظار التنزيل";
+"record.failed" = "فشل التسجيل — تعذّر تسجيل القناة.";
+"record.interrupted" = "انقطع التسجيل";
+"record.recording" = "جارٍ التسجيل…";
+"record.start" = "تسجيل";
+"record.status_format" = "%@ · %@";
+"record.stop" = "إيقاف التسجيل";
+"record.title" = "التسجيلات";
+"reorder.reset" = "إعادة تعيين الترتيب";
+"reorder.title" = "إعادة ترتيب القنوات";
+
+/* MARK: Build 61 (b8) */
+"channels.hide" = "إخفاء القناة";
+"channels.number_format" = "القناة %@";
+"channels.pin" = "تثبيت القناة";
+"channels.preview.now" = "الآن";
+"channels.preview.play" = "تشغيل";
+"channels.preview.title" = "معاينة القناة";
+"channels.preview.alternate_sources" = "مصادر بديلة";
+"channels.unpin" = "إلغاء تثبيت القناة";
+"channels.view.grid" = "عرض شبكي";
+"channels.view.list" = "عرض قائمة";
+"filter.rating_min_format" = "التقييم %d+";
+"filter.sort_year" = "السنة";
+"groups.add_to_group" = "إضافة إلى مجموعة";
+"groups.create" = "إنشاء مجموعة";
+"groups.delete" = "حذف المجموعة";
+"groups.empty" = "لا توجد مجموعات بعد. أنشئ واحدة لتنظيم مفضلتك.";
+"groups.group_empty" = "هذه المجموعة فارغة.";
+"groups.name_placeholder" = "اسم المجموعة";
+"groups.remove_item" = "إزالة من المجموعة";
+"groups.rename" = "إعادة تسمية المجموعة";
+"groups.title" = "مجموعات المفضلة";
+"groups.unavailable" = "غير متاح";
+"meta.country" = "البلد";
+"newcontent.badge" = "جديد";
+"newcontent.banner.title" = "ما الجديد";
+"newcontent.count.channels_format" = "%@ قناة جديدة";
+"newcontent.count.episodes_format" = "%@ حلقة جديدة";
+"newcontent.count.movies_format" = "%@ فيلم جديد";
+"newcontent.count.series_format" = "%@ مسلسل جديد";
+"newcontent.empty" = "لا شيء جديد في آخر 7 أيام.";
+"newcontent.group.channels" = "القنوات";
+"newcontent.group.movies" = "الأفلام";
+"newcontent.group.series" = "المسلسلات";
+"newcontent.recently_added" = "أُضيف مؤخرًا";
+"series.continue.next_format" = "التالي: %@";
+"series.continue.title" = "متابعة المسلسلات";
+"series.mark_unwatched" = "وضع علامة غير مُشاهد";
+"series.mark_watched" = "وضع علامة مُشاهد";
+"series.progress.format" = "تمت مشاهدة %d من %d حلقة";
+"series.progress.percent_format" = "%d%% تمت مشاهدته";
+"series.progress.title" = "التقدم";
+"settings.show_empty_categories.desc" = "إظهار الفئات التي لا تحتوي على عناصر.";
+"settings.show_empty_categories.title" = "إظهار الفئات الفارغة";
+"watchlater.add" = "إضافة إلى المشاهدة لاحقًا";
+"watchlater.remove" = "إزالة من المشاهدة لاحقًا";
+
+/* MARK: Build 61 (b9) */
+"datasaver.desc" = "على اتصال خلوي، يوقف التحديث في الخلفية والتسخين المسبق للقنوات.";
+"datasaver.title" = "توفير البيانات على الشبكة الخلوية";
+"deadchannels.clear.title" = "مسح علامات القنوات الميتة (%d)";
+"deadchannels.hide.desc" = "القنوات التي تفشل في التشغيل ثلاث مرات متتالية تُخفى من قوائم القنوات.";
+"deadchannels.hide.title" = "إخفاء القنوات الميتة";
+"loudness.desc" = "يوازن القنوات العالية والهادئة (ينطبق على البث الذي يُشغَّل بمحرك FFmpeg).";
+"loudness.title" = "تطبيع مستوى الصوت";
+"perf.ttff.line" = "زمن أول إطار: %d عينات · الأخير %d مللي ثانية · الوسيط %d مللي ثانية";
+"repair.restored_message" = "تعذّرت ترقية مكتبتك مع التحديث، فتمت استعادتها من النسخة الاحتياطية التلقائية التي أُخذت قبل ذلك مباشرة. قوائم التشغيل والمفضلة والسجل سليمة. حاول تحديث التطبيق مرة أخرى لاحقاً.";
+"repair.restored_title" = "تمت استعادة المكتبة من النسخة الاحتياطية";
+"sort.working_first" = "العاملة أولاً";
+
+/* MARK: Build 61 (b10) */
+"addplaylist.error.bad_credentials" = "لم يقبل الخادم اسم المستخدم أو كلمة المرور. تحقق منهما وحاول مرة أخرى.";
+"addplaylist.error.empty" = "تم تحميل المصدر لكنه لا يحتوي على قنوات. تحقق من العنوان وحاول مرة أخرى.";
+"addplaylist.error.expired" = "انتهى حساب هذا المزوّد. جدّده لدى مزوّدك ثم حاول مرة أخرى.";
+"addplaylist.error.invalid_url" = "هذا العنوان لا يبدو صحيحًا. تحقق من عنوان الخادم وحاول مرة أخرى.";
+"addplaylist.error.server" = "رفض الخادم الطلب. حاول مرة أخرى بعد قليل.";
+"addplaylist.error.unreachable" = "تعذّر الوصول إلى الخادم. تحقق من اتصالك وعنوان الخادم ثم حاول مرة أخرى.";
+"addplaylist.field.backup_url" = "عنوان الخادم الاحتياطي (اختياري)";
+"addplaylist.field.backup_url.placeholder" = "http://backup.example.com";
+"addplaylist.progress.title" = "إضافة قائمة التشغيل";
+"addplaylist.section.connection" = "الاتصال";
+"addplaylist.stage.channels" = "تحميل القنوات";
+"addplaylist.stage.connecting" = "الاتصال بالخادم";
+"addplaylist.stage.movies_series" = "تحميل الأفلام والمسلسلات";
+"addplaylist.stage.state.active" = "قيد التنفيذ";
+"addplaylist.stage.state.done" = "تم";
+"addplaylist.stage.state.failed" = "فشل";
+"addplaylist.stage.state.pending" = "بانتظار";
+"addplaylist.stage.verifying" = "التحقق من الحساب";
+"addplaylist.summary.compatibility" = "%d من %d بث تم فحصه يمكن الوصول إليه";
+"addplaylist.summary.compatibility.method" = "تم الفحص بفتح كل بث لبرهة قصيرة — وليس تشغيلًا كاملًا.";
+"addplaylist.summary.expiry" = "ينتهي اشتراك المزوّد في %@";
+"addplaylist.summary.live" = "%@ قناة مباشرة";
+"addplaylist.summary.movies" = "%@ فيلم";
+"addplaylist.summary.provider_note" = "تطبيق Super X مجاني. أي اشتراك يكون مع مزوّد التلفزيون الخاص بك، وليس مع Super X.";
+"addplaylist.summary.series" = "%@ مسلسل";
+"addplaylist.summary.title" = "تمت إضافة قائمة التشغيل";
+"expired.message" = "انتهى اشتراكك لدى مزوّدك في %@.";
+"expired.provider_note" = "تطبيق Super X مجاني — هذا الاشتراك مع مزوّد التلفزيون الخاص بك، وليس مع Super X. جدّده لدى مزوّدك، أو بدّل هذه القائمة أو أزلها.";
+"expired.remove" = "إزالة القائمة";
+"expired.renew" = "تجديد";
+"expired.renew.hint" = "يفتح إعدادات هذه القائمة لتحديث بياناتها";
+"expired.switch" = "تبديل القائمة";
+"expired.title" = "انتهى اشتراكك";
+"headers.backup.note" = "إذا تعذّر الوصول إلى الخادم الرئيسي، سيجرّب التطبيق هذا العنوان بدلًا منه.";
+"headers.custom" = "ترويسات مخصصة (اختياري)";
+"headers.custom.placeholder" = "الاسم: القيمة — واحد في كل سطر";
+"headers.user_agent" = "وكيل المستخدم (اختياري)";
+"headers.user_agent.placeholder" = "وكيل مستخدم مخصص";
+"nightmode.footer" = "يخفّف الأصوات العالية لتبقى الحوارات واضحة عند خفض الصوت. يُطبّق من البث التالي، على المحتوى المشغّل بمحرك FFmpeg المدمج.";
+"nightmode.section" = "وضع الحوار / الليل";
+"nightmode.title" = "الوضع الليلي (حوار أوضح)";
+"player.a11y.favorite.hint" = "انقر نقرًا مزدوجًا للإضافة إلى المفضلة أو الإزالة منها";
+"player.a11y.play_pause.hint" = "انقر نقرًا مزدوجًا للتشغيل أو الإيقاف المؤقت";
+"player.a11y.track_settings.hint" = "يفتح إعدادات الصوت والترجمة والتشغيل";
+"reducefx.desc" = "يوقف اللمعان والبارالاكس والمؤثرات البصرية الثقيلة، ويستخدم ذاكرة أقل للصور.";
+"reducefx.title" = "تقليل المؤثرات";
+"searchhistory.clear" = "مسح";
+"searchhistory.rerun.hint" = "يعيد تنفيذ هذا البحث";
+"searchhistory.title" = "عمليات البحث الأخيرة";
+"storage.clear_search_history" = "مسح سجل البحث";
+"storage.clear_search_history.confirm_message" = "سيؤدي هذا إلى إزالة عمليات البحث الأخيرة. لا يمكن التراجع عن ذلك.";
+"storage.clear_search_history.confirm_title" = "مسح سجل البحث؟";
+"storage.clear_watch_history" = "مسح سجل المشاهدة";
+"storage.clear_watch_history.confirm_message" = "سيؤدي هذا إلى إزالة «متابعة المشاهدة» و«متابعة المسلسلات» و«القنوات الأخيرة». لا يمكن التراجع عن ذلك.";
+"storage.clear_watch_history.confirm_title" = "مسح سجل المشاهدة؟";
+"subscription.status" = "الحالة";
+
+/* MARK: Build 61 (b12) */
+
+/* MARK: Build 61 (b13) */
+"metrickit.cpu_format" = "%d استثناءات معالج";
+"metrickit.crashes_format" = "%d أعطال";
+"metrickit.disk_format" = "%d استثناءات كتابة قرص";
+"metrickit.hangs_format" = "%d حالات تجمّد";
+"metrickit.summary_format" = "تشخيصات iOS: %@.";
+"offline.banner" = "أنت غير متصل — نعرض المحتوى المحفوظ";
+"offline.message" = "أنت غير متصل. هذا يحتاج اتصالاً بالإنترنت — تحقق من اتصالك وحاول مرة أخرى.";
+"offline.title" = "لا يوجد اتصال";
+"onboarding.get_started" = "ابدأ";
+"onboarding.next" = "التالي";
+"onboarding.page1.body" = "Super X مشغّل لقائمة IPTV التي عندك أصلاً. لا يوفر قنوات أو اشتراكات من عنده.";
+"onboarding.page1.title" = "تلفزيونك وقائمتك";
+"onboarding.page2.body" = "سجّل بحساب Xtream أو حمّل رابط قائمة M3U — قنواتك وأفلامك ومسلسلاتك تظهر فوراً.";
+"onboarding.page2.title" = "اتصل بثوانٍ";
+"onboarding.page3.body" = "تبقى قوائم التشغيل وسجل المشاهدة على هذا الجهاز، ولا تتم مزامنتها إلا عبر iCloud الخاص بك — أبدًا إلى خوادمنا. إذا فعّلت تنبيهات الأهداف، لا يستلم خادم الإشعارات لدينا سوى رمز الإشعارات الفورية الخاص بك والفرق التي تتابعها.";
+"onboarding.page3.title" = "خصوصية بالتصميم";
+"onboarding.skip" = "تخطي";
+"restored.notice_many_format" = "تمت استعادة %d قوائم تلقائياً — لا حاجة لتسجيل الدخول.";
+"restored.notice_one" = "تمت استعادة قائمتك تلقائياً — لا حاجة لتسجيل الدخول.";
+"restored.title" = "تمت استعادة القوائم";
+"sections.library" = "إظهار المكتبة";
+"sections.matches" = "إظهار مباريات اليوم";
+"sections.movies" = "إظهار الأفلام";
+"sections.series" = "إظهار المسلسلات";
+"speedtest.method_format" = "تم القياس بتنزيل قصير من خادم مزودك نفسه (عينة %@ ميغابايت). النتيجة تقريبية.";
+"speedtest.response_format" = "زمن الاستجابة: %d مللي ثانية";
+"speedtest.run" = "اختبار الاتصال والسرعة";
+"speedtest.throughput_format" = "سرعة التنزيل: ~%@ ميغابت/ث";
+"speedtest.verdict.good" = "الاتصال جيد";
+"speedtest.verdict.unreachable" = "الخادم لا يستجيب";
+"speedtest.verdict.weak" = "الاتصال ضعيف";
+"update.banner_format" = "Super X %@ متاح الآن";
+"update.dismiss" = "إغلاق";
+
+/* MARK: Build 61 (b7) */
+"b7.loader.loading" = "جارٍ التحميل";
+
+/* MARK: Build 61 (b14) */
+"player.a11y.skip_back_10" = "رجوع 10 ثوانٍ";
+"player.a11y.skip_forward_10" = "تقديم 10 ثوانٍ";
+"player.controls.lock" = "قفل عناصر التحكم";
+"player.controls.locked" = "عناصر التحكم مقفلة";
+"player.controls.speed" = "السرعة";
+"player.controls.unlock_hold" = "المس مع الاستمرار للفتح";
+"player.info.bitrate" = "معدل البت";
+"player.info.buffer" = "التخزين المؤقت";
+"player.info.network" = "الشبكة";
+"player.info.resolution" = "الدقة";
+"player.info.title" = "معلومات البث";
+
+/* MARK: Build 61 (b15) */
+"applock.enable" = "قفل التطبيق عند الفتح";
+"applock.enable.desc" = "اطلب Face ID أو رمز مرور الجهاز أو رمز PIN للتطبيق في كل مرة تفتح فيها Super X أو تعود إليه.";
+"applock.locked_desc" = "ألغِ القفل للمتابعة.";
+"applock.locked_title" = "Super X مقفل";
+"applock.note" = "هذا يقفل التطبيق بالكامل. وهو منفصل عن رمز PIN الأبوي، الذي يقفل الفئات داخل التطبيق فقط.";
+"applock.passcode_note" = "يمكنك دائماً إلغاء القفل برمز مرور جهازك، لذلك لن يُقفل التطبيق عليك نهائياً.";
+"applock.pin_change" = "تغيير رمز PIN للتطبيق";
+"applock.pin_confirm_new" = "تأكيد رمز PIN الجديد";
+"applock.pin_digits_entered" = "تم إدخال %d أرقام";
+"applock.pin_enter" = "أدخل رمز PIN للتطبيق";
+"applock.pin_enter_current" = "رمز PIN الحالي للتطبيق";
+"applock.pin_enter_new" = "رمز PIN جديد للتطبيق";
+"applock.pin_mismatch" = "رمزا PIN غير متطابقين.";
+"applock.pin_or" = "أو استخدم رمز PIN للتطبيق";
+"applock.pin_remove" = "إزالة رمز PIN للتطبيق";
+"applock.pin_set" = "تعيين رمز PIN للتطبيق";
+"applock.pin_wrong" = "رمز PIN غير صحيح. حاول مرة أخرى.";
+"applock.title" = "قفل التطبيق";
+"applock.unlock" = "إلغاء القفل";
+"applock.unlock_faceid" = "إلغاء القفل بـ Face ID";
+"applock.unlock_passcode" = "إلغاء القفل برمز مرور الجهاز";
+"applock.unlock_touchid" = "إلغاء القفل بـ Touch ID";
+
+/* MARK: Build 61 (fa) */
+"audioonly.badge" = "صوت فقط";
+"audioonly.default.desc" = "تُشغَّل القنوات المباشرة بالصوت فقط (بدون فيديو) ما لم تُغيَّر لكل قناة. يوفّر البطارية والبيانات.";
+"audioonly.default.title" = "الصوت فقط افتراضيًا";
+"audioonly.off" = "إيقاف الصوت فقط";
+"audioonly.on" = "تشغيل الصوت فقط";
+
+// Build 63: matches detail / follow / extras (items 8b-12)
+/* Build 83: league browser + standings Short/Full modes. */
+
+/* Build 65: redesign surfaces (display, settings hub, EPG cards, match tabs, favorites shelves, downloads dashboard). */
+"display.accent" = "لون التمييز";
+"display.automatic" = "تلقائي";
+"display.automatic.desc" = "تتكيف التخطيطات تلقائيًا عند تدوير جهازك — تتبدل أشرطة الملصقات والشبكات بين الوضعين العمودي والأفقي. ويمكن للمظهر اتباع إعداد نظامك.";
+"display.density" = "تباعد الشاشة الرئيسية";
+"display.density.comfortable" = "مريح";
+"display.density.compact" = "مدمج";
+"display.poster_size" = "حجم الملصق";
+"display.poster_size.large" = "كبير";
+"display.poster_size.medium" = "متوسط";
+"display.poster_size.small" = "صغير";
+"display.preview" = "معاينة";
+"display.preview.note" = "تتحدث المعاينة مباشرة أثناء تغيير الخيارات أدناه.";
+"display.theme" = "المظهر";
+"display.title" = "العرض";
+"download.dashboard.free" = "المساحة الحرة بالجهاز";
+"download.dashboard.items" = "التنزيلات";
+"download.dashboard.limit" = "الحد";
+"download.dashboard.percent" = "تم استخدام %d%% من الحد";
+"favorites.empty.all" = "لا مفضلات بعد. اضغط النجمة على أي قناة أو فيلم أو مسلسل لإضافته هنا.";
+"favorites.shelf.channels" = "القنوات المفضلة";
+"favorites.shelf.movies" = "الأفلام المفضلة";
+"favorites.shelf.series" = "المسلسلات المفضلة";
+
+"settings.hub.account" = "الحساب";
+"settings.hub.parental_locks" = "الرقابة الأبوية والأقفال";
+"settings.hub.backup_data" = "النسخ الاحتياطي والبيانات";
+"storage.unavailable.title" = "تعذر فتح التخزين";
+"storage.unavailable.message" = "لم يتمكن Super X من فتح مساحة التخزين. لم يتم حذف بياناتك المحفوظة. اضغط «حاول مرة أخرى» لمحاولة الفتح مرة أخرى — وإذا استمرت المشكلة، فقد تساعد إعادة تشغيل التطبيق.";
+"storage.unavailable.retry_failed" = "ما زال تعذر فتح التخزين. بياناتك لم تُحذف بعد — أعد تشغيل التطبيق وحاول مرة أخرى.";
+"settings.hub.section_general" = "عام";
+"settings.hub.section_media" = "الوسائط";
+"settings.hub.section_security_data" = "الأمان والبيانات";
+"settings.hub.subtitles_audio" = "الترجمة والصوت";
+"settings.hub.backup_restore" = "النسخ الاحتياطي والاستعادة";
+"settings.hub.playlist_count_one" = "قائمة تشغيل واحدة";
+"settings.hub.playlists_count_format" = "%d قوائم تشغيل";
+"settings.hub.active_until_format" = "نشط حتى %@";
+
+/* Build 84: combined sports update */
+
+
+
+// Build 87: NHL/F1/tennis/golf/UFC, calendar, live wall,
+// player compare, gate tagline + import timeline states.
+"common.retry" = "إعادة المحاولة";
+"gate.a11y.progress_announcement" = "جارٍ التحميل، %d٪";
+"gate.import.back" = "رجوع";
+"gate.tagline" = "أقوى الأفلام • أحداث مباشرة • مجاناً دائماً";
+"gate.import.checking_streams" = "فحص القنوات";
+"gate.import.current" = "الآن";
+"gate.import.so_far" = "حتى الآن";
+"gate.import.auto_enter" = "عند انتهاء التحميل، تدخل تلقائياً.";
+"gate.import.expires" = "ينتهي %@";
+"gate.import.checking_note" = "أخذ عيّنة من القنوات المباشرة للتأكد أنها تعمل";
+"catalog.count_of_total" = "%@ من %@";
+"live.group.count_format" = "%@ من %@";
+"player.channel_list.title" = "القنوات";
+"settings.hub.refresh" = "تحديث";
+
+// Build 90
+"playlists.actions" = "إجراءات قائمة التشغيل";
+
+// MARK: - Build 91
+
+// MARK: - Build 91 (fixer)
+
+/* Build 92 additions */
+"playlists.last_refreshed_format" = "آخر تحديث %@";
+"detail.more_from_director_format" = "المزيد من %@";
+
+/* Build 92 wave 2 */
+"notifications.reminder.match_format" = "%@ ضد %@";
+"notifications.reminders.title" = "تذكيرات المباريات";
+"pin.forgot" = "نسيت رمز PIN؟";
+"pin.forgot.auth_reason" = "أكّد هويتك لإعادة تعيين رمز PIN الأبوي";
+"search.people" = "الأشخاص";
+"search.people_count_format" = "%d عنوان";
+
+// Build 93
+"backup.import.cancelled" = "تم إلغاء الاستيراد. لم يتم تطبيق أي شيء من النسخة الاحتياطية.";
+"backup.import.done_history_format" = "تم استيراد %d قائمة تشغيل · %d مفضلة · %d عنصر مشاهدة لاحقًا · %d عنصر سجل";
+"backup.import.passwords.message" = "تم حفظ قوائم التشغيل في هذه النسخة الاحتياطية بدون كلمات مرور. أدخل كل كلمة مرور، ثم اضغط حفظ لإكمال الاستيراد. لن يتم تطبيق أي شيء حتى تحفظ.";
+"backup.import.summary_history_format" = "تحتوي هذه النسخة الاحتياطية على %d قائمة تشغيل و%d مفضلة و%d عنصر مشاهدة لاحقًا و%d عنصر سجل مشاهدة و%d إعداد. لن يتم تطبيق أي شيء حتى تؤكد.";
+"download.empty.message_m3u" = "التنزيلات والتسجيلات المباشرة ستظهر هنا.";
+"home.continue.placeholder" = "ما تشاهده سيظهر هنا لتكمل من حيث توقفت.";
+"home.matches.placeholder" = "النتائج والأهداف ستظهر هنا في أيام المباريات.";
+"home.matches.none_today" = "لا توجد مباريات مباشرة أو منتهية اليوم.";
+"home.matches.load_failed" = "تعذّر تحميل مباريات اليوم.";
+"notifications.permission.allow" = "السماح بالإشعارات";
+"notifications.permission.off" = "الإشعارات متوقفة";
+"notifications.permission.off_desc" = "طالما الإشعارات متوقفة لـ Super X، لن تصل تذكيرات المباريات وتنبيهات الاشتراك — حتى لو كانت مضبوطة داخل التطبيق.";
+"notifications.permission.on" = "الإشعارات مسموح بها";
+"notifications.permission.on_desc" = "يمكن أن تصلك تذكيرات المباريات وتنبيهات الاشتراك.";
+"notifications.permission.open_settings" = "فتح إعدادات iOS";
+"notifications.permission.undecided" = "الإشعارات غير مسموح بها بعد";
+"notifications.permission.undecided_desc" = "لا يستطيع Super X إرسال تذكيرات المباريات أو تنبيهات الاشتراك حتى يتم السماح بالإشعارات.";
+"onboarding.page4.body" = "تابع النتائج والجداول المباشرة في المباريات — مجانًا وبدون قائمة تشغيل. نزّل الأفلام والحلقات والتسجيلات لمشاهدتها دون اتصال.";
+"onboarding.page4.title" = "رياضة مباشرة وتنزيلات";
+"settings.icloud.covers" = "تتم مزامنة إعداداتك ومفضلتك وسجل مشاهدتك إلى أجهزتك الأخرى على نفس حساب iCloud.";
+"settings.icloud.last_synced_format" = "آخر مزامنة %@";
+"settings.icloud.never_synced" = "لم تتم المزامنة على هذا الجهاز بعد";
+"settings.icloud.off" = "متوقفة";
+"settings.icloud.off_desc" = "لا يوجد حساب iCloud متاح على هذا الجهاز، لذا لا تتم مزامنة أي شيء.";
+"settings.icloud.on" = "تعمل";
+"settings.icloud.playlists_note" = "تُحفظ بيانات اعتماد قوائم التشغيل في سلسلة المفاتيح، ولا تتم مزامنتها إلا عبر iCloud Keychain الخاص بك — فهي لا تصل أبدًا إلى خوادمنا.";
+"settings.icloud.title" = "مزامنة iCloud";
+"settings.sign_out.message" = "هذا يزيل كلمة المرور المحفوظة لكل قائمة تشغيل من هذا الجهاز ومن iCloud Keychain. تبقى قوائم التشغيل والمفضلة والسجل على هذا الجهاز. لاستخدام قائمة تشغيل مرة أخرى، أدخل كلمة مرورها مجددًا من صفحة حسابها (تعديل).";
+"storage.database" = "الكتالوج وقاعدة البيانات";
+"storage.downloads" = "التنزيلات";
+"storage.image_cache_limit" = "حد ذاكرة الصور المؤقتة";
+"storage.image_cache_limit.desc" = "أقصى مساحة يمكن أن يستخدمها Super X لشعارات القنوات والملصقات. تتم إزالة أقدم الصور أولًا.";
+"storage.total" = "المجموع";
+"catchup.ago_days_format" = "قبل %d يوم";
+"catchup.ago_hours_format" = "قبل %d ساعة";
+"catchup.ago_minutes_format" = "قبل %d دقيقة";
+"catchup.custom_start" = "وقت بدء مخصص";
+"catchup.quick_title" = "الرجوع للخلف";
+"catchup.title" = "المشاهدة اللاحقة";
+"catchup.window_days_format" = "آخر %d أيام متاحة";
+"channels.preview.category" = "الفئة";
+"channels.unavailable" = "غير متاح";
+"common.more_actions" = "إجراءات إضافية";
+"detail.loading_movie" = "جارٍ تحميل معلومات الفيلم...";
+"detail.share" = "مشاركة";
+"meta.age_rating" = "التصنيف العمري";
+"meta.original_title" = "العنوان الأصلي";
+"series.mark_season_unwatched" = "تعليم الموسم كغير مشاهَد";
+"series.mark_season_watched" = "تعليم الموسم كمشاهَد";
+"series.mark_series_unwatched" = "تعليم المسلسل كغير مشاهَد";
+"series.mark_series_watched" = "تعليم المسلسل كمشاهَد";
+
+/* Build 94 */
+"player.next_episode.button" = "الحلقة التالية";
+"player.glass.appearance_hint" = "حجم الخط واللون والخلفية";
+
+/* Build 95: Settings hub information architecture */
+"settings.hub.section_playlist_account" = "قائمة التشغيل والحساب";
+"settings.hub.section_playback" = "التشغيل";
+"settings.hub.section_appearance" = "المظهر";
+"settings.hub.section_storage_data" = "التخزين والبيانات";
+"settings.hub.section_notifications" = "الإشعارات";
+"settings.hub.section_privacy_security" = "الخصوصية والأمان";
+"settings.hub.section_about" = "حول";
+"pin.shared.desc" = "هذا الرقم السري الواحد يحمي الإعدادات والرقابة الأبوية وقفل التطبيق. لا يوجد رقم سري منفصل للتطبيق.";
+"applock.enable.shared_desc" = "اطلب Face ID أو رمز مرور جهازك أو رقمك السري في كل مرة تفتح فيها Super X أو تعود إليه.";
+"applock.shared_pin_note" = "يستخدم قفل التطبيق نفس الرقم السري أعلاه — عيّنه أو غيّره أو أزله من الرقم السري الأبوي.";
+"applock.legacy_pin_note" = "لا يزال رقم سري قديم منفصل للتطبيق مخزّنًا على هذا الجهاز. أزله — الرقم السري أعلاه هو الوحيد الآن.";
+"settings.group.motion_sound" = "الحركة والصوت";
+"record.error.input_open_failed" = "فشل التسجيل: تعذّر فتح المصدر (%d).";
+"record.error.no_video" = "فشل التسجيل: القناة ليس فيها بث فيديو.";
+"record.error.output_open_failed" = "فشل التسجيل: تعذّر إنشاء ملف التسجيل (%d).";
+"record.error.write_failed" = "فشل التسجيل: تعذّر كتابة التسجيل (%d).";
+"record.error.read_failed" = "فشل التسجيل: تعذّر قراءة المصدر (%d).";
+
+"detail.more_like_this_reason_genre" = "نفس النوع · %@";
+"detail.more_like_this_reason_person" = "مع %@";
+"detail.downloaded_size_format" = "تم التنزيل · %@";
+
+// Build 96 (Settings gaps-close: #4, #6, #8, #10, #12, #13, #15, #16, #17, #9)
+"common.yes" = "نعم";
+"notifications.expiry_window.title" = "تحذير انتهاء الاشتراك";
+"notifications.expiry_window.days_format" = "قبل %d يوم";
+"datasaver.active_now" = "نشط الآن — أنت متصل بالشبكة الخلوية، لذا توقّف التحديث في الخلفية والتسخين المسبق مؤقتًا.";
+"settings.playback.track_prefs.title" = "اختيارات المسارات المحفوظة";
+"settings.playback.track_prefs.audio_format" = "الصوت: %@";
+"settings.playback.track_prefs.subtitle_format" = "الترجمة: %@";
+"settings.playback.track_prefs.subtitle_off" = "الترجمة: إيقاف";
+"settings.playback.track_prefs.per_content" = "لبعض العناوين اختيارات مسارات خاصة بها.";
+"settings.playback.track_prefs.clear" = "مسح اختيارات المسارات";
+"downloads.sort.size" = "الحجم";
+"downloads.auto_delete.title" = "الحذف التلقائي للمشاهَدة";
+"downloads.auto_delete.days_format" = "بعد %d يوم";
+"settings.account.trial" = "حساب تجريبي";
+"settings.account.created" = "تم إنشاء الحساب";
+"settings.icloud.sync_now" = "مزامنة الآن";
+"settings.backup.last_format" = "آخر نسخة احتياطية: %@";
+"settings.backup.never" = "آخر نسخة احتياطية: أبدًا";
+"settings.backup.excludes_downloads" = "تشمل النسخ الاحتياطية قوائم التشغيل والمفضلة وسجل المشاهدة والإعدادات — ملفات الفيديو المنزّلة غير مشمولة ويمكن إعادة تنزيلها بعد الاستعادة.";
+"applock.relock.title" = "طلب إلغاء القفل";
+"applock.relock.immediately" = "فورًا";
+"favorites.remove_all" = "إزالة جميع المفضلة";
+"favorites.remove_all.message_format" = "سيؤدي هذا إلى إزالة جميع العناصر المفضلة البالغ عددها %d من قائمة التشغيل هذه. لا يمكن التراجع عن ذلك.";
+
+/* Build 96: sports gaps close */
+"player.aspect_center" = "1:1";
+"player.aspect_ratio_format" = "نسبة العرض إلى الارتفاع: %@";
+"browse.decade_format" = "عقد %@ (%@)";

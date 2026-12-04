@@ -5,19 +5,15 @@
 "common.delete" = "Sil";
 "common.close" = "Kapat";
 "common.error" = "Hata";
-"common.yes" = "Evet";
-"common.back" = "Geri";
-"common.search" = "Ara";
 "common.try_again" = "Tekrar Dene";
+"common.undo" = "Geri Al";
 "common.unknown_error" = "Bilinmeyen hata.";
-"common.days_format" = "%d Gün";
 "common.loading" = "Yükleniyor...";
 "common.confirm_delete_yes" = "Evet, Sil";
 "common.edit" = "Düzenle";
 
 // MARK: - Playlist list (ContentView)
 "playlists.title" = "Playlist'ler";
-"playlists.empty.title" = "Playlist Bulunamadı";
 "playlists.empty.message" = "Canlı TV, film ve dizi izlemek için ilk IPTV playlist'ini ekle.";
 "playlists.empty.add_button" = "Yeni Playlist Ekle";
 "playlists.local_file" = "Yerel dosya";
@@ -25,15 +21,16 @@
 "playlists.delete.message" = "Bu playlist'i ve içindeki tüm içerikleri silmek istediğine emin misin?";
 
 // MARK: - Playlist type picker
-"playlist_type.title" = "Playlist Ekle";
 "playlist_type.section" = "Playlist Türü";
 "playlist_type.xtream.title" = "Xtream Code";
-"playlist_type.xtream.subtitle" = "Sunucu URL, kullanıcı adı ve şifre ile.";
 "playlist_type.m3u.title" = "M3U / M3U8";
-"playlist_type.m3u.subtitle" = "Uzak URL veya yerel .m3u / .m3u8 dosyası.";
+
+// MARK: - Entry gate (round 4)
+"gate.sign_in" = "Giriş Yap";
+"gate.load_playlist" = "Playlist'i Yükle";
+"gate.toggle_password_visibility" = "Şifreyi göster veya gizle";
 
 // MARK: - Add playlist (Xtream)
-"add_playlist.xtream.title_new" = "Playlist Ekle";
 "add_playlist.xtream.title_edit" = "Playlist Düzenle";
 "add_playlist.section.info" = "Playlist Bilgileri";
 "add_playlist.section.credentials" = "Kimlik Bilgileri";
@@ -47,14 +44,10 @@
 "add_playlist.verifying" = "Doğrulanıyor...";
 "add_playlist.auth_failed" = "Kimlik doğrulama başarısız. Bilgileri kontrol et.";
 "add_playlist.fetching_categories" = "Kategoriler indiriliyor...";
-"add_playlist.fetching_live" = "Canlı yayınlar indiriliyor...";
-"add_playlist.fetching_movies" = "Filmler indiriliyor...";
-"add_playlist.fetching_series" = "Diziler indiriliyor...";
 "add_playlist.saving_db" = "Veritabanına kaydediliyor... Lütfen bekle.";
 "add_playlist.download_save_error" = "İçerikler indirilirken veya kaydedilirken hata oluştu: %@";
 
 // MARK: - Add playlist (M3U)
-"add_m3u.title_new" = "M3U Ekle";
 "add_m3u.title_edit" = "M3U Düzenle";
 "add_m3u.name_placeholder" = "Playlist Adı (örn. Benim M3U'm)";
 "add_m3u.section.source" = "Kaynak";
@@ -70,6 +63,7 @@
 "add_m3u.xtream_detected" = "Xtream hesabı algılandı, bağlanılıyor...";
 
 // MARK: - Dashboard tabs
+"dashboard.home" = "Ana Sayfa";
 "dashboard.live" = "Canlı TV";
 "dashboard.movies" = "Filmler";
 "dashboard.series" = "Diziler";
@@ -88,6 +82,10 @@
 "vod.empty.preparing" = "Filmler Hazırlanıyor...";
 "series.search_placeholder" = "Dizi Ara...";
 "series.empty.preparing" = "Diziler Hazırlanıyor...";
+"series.empty.no_categories" = "Bu oynatma listesinde dizi yok.";
+"series.empty.refresh" = "Yenile";
+"series.watch_again_title" = "Bu diziyi bitirdiniz.";
+"series.watch_again_action" = "Tekrar İzle";
 
 // MARK: - Common list states
 "list.no_result" = "Arama sonucu bulunamadı.";
@@ -113,6 +111,20 @@
 // MARK: - Continue watching
 "continue_watching.title" = "İzlemeye Devam Et";
 "recently_added.title" = "Son Eklenenler";
+"home.top_movies" = "En İyi Filmler";
+"home.popular_series" = "Popüler Diziler";
+"home.search_placeholder" = "Film, dizi, kanal ara...";
+"home.play" = "Oynat";
+"home.details" = "Detaylar";
+"home.most_popular_movies" = "En Popüler Filmler";
+"home.most_popular_series" = "En Popüler Diziler";
+"home.top_rated_movies" = "En Yüksek Puanlı Filmler";
+"home.top_rated_series" = "En Yüksek Puanlı Diziler";
+"home.chip_all" = "Tümü";
+"home.chip_newest" = "En Yeniler";
+"home.count_channels" = "%@ kanal";
+"home.count_movies" = "%@ film";
+"home.count_series" = "%@ dizi";
 "history.title" = "İzleme Geçmişi";
 "history.title.live" = "Canlı Geçmişi";
 "history.title.vod" = "Film Geçmişi";
@@ -138,10 +150,8 @@
 "favorites.remove" = "Favorilerden Çıkar";
 
 // MARK: - Settings (common)
-"settings.back_to_list" = "Playlist Listesine Dön";
 "settings.refresh_all" = "Tüm İçerikleri Yeniden İndir";
-"settings.player.title" = "Player Ayarları";
-"settings.player.pip.title" = "Picture in Picture";
+"settings.player.pip.title" = "Resim İçinde Resim";
 "settings.player.pip.desc" = "Oynatıcıyı PiP modunda küçültmeye izin verir";
 "settings.player.background.title" = "Arkaplanda Çalmaya Devam Et";
 "settings.player.background.desc" = "Kapalıysa uygulama arka plana geçince duraklatılır";
@@ -151,9 +161,6 @@
 "settings.player.autonext.desc" = "Bölüm bitince sonraki bölüm otomatik başlar";
 "player.autonext.countdown" = "Sonraki bölüm: %d";
 "settings.playlist.info.title" = "Playlist Bilgileri";
-"settings.playlist.name" = "İsim";
-"settings.playlist.type" = "Tür";
-"settings.playlist.server_url" = "Sunucu URL";
 "settings.playlist.username" = "Kullanıcı Adı";
 "settings.playlist.password" = "Şifre";
 "settings.playlist.subscription" = "Kalan Süre";
@@ -161,41 +168,25 @@
 "settings.playlist.max_connection" = "Maksimum Bağlantı";
 "settings.playlist.unlimited" = "Sınırsız";
 "settings.playlist.unknown" = "Bilinmiyor";
-"settings.playlist.unlimited_or_unknown" = "Sınırsız / Bilinmiyor";
 "settings.playlist.expired" = "Süresi Dolmuş";
 "settings.playlist.fetching_info" = "Abonelik Bilgileri Yükleniyor...";
 "settings.playlist.info_error" = "Bilgiler alınamadı: %@";
 
-"settings.stats.title" = "İçerik İstatistikleri";
-"settings.stats.live_count" = "Canlı Yayın Sayısı";
-"settings.stats.movie_count" = "Film Sayısı";
-"settings.stats.series_count" = "Dizi Sayısı";
-"settings.stats.channel_count" = "Kanal Sayısı";
 "settings.stats.group_count" = "Grup Sayısı";
 "settings.stats.history_count" = "İzleme Geçmişi";
-"settings.stats.history_items_format" = "%d öğe";
 
-"settings.server.title" = "Sunucu Bilgileri";
 "settings.server.timezone" = "Saat Dilimi";
 "settings.server.message" = "Sunucu Mesajı";
 
-"settings.content_management.title" = "İçerik Yönetimi";
-"settings.filter_adult.title" = "Yetişkin İçerikleri Filtrele";
 "settings.filter_adult.xtream_desc" = "Değişiklik sonrası içeriklerin yeniden indirilmesi gerekir";
 "settings.filter_adult.m3u_desc" = "Kanal adı veya grupta XXX, 18+, adult gibi kelimeler içerenler gizlenir";
 
 "settings.about.title" = "Hakkında";
-"settings.about.version" = "Sürüm";
-"settings.about.github.title" = "GitHub'da Destekle";
-"settings.about.github.desc" = "Projeye GitHub üzerinden katkıda bulun";
+"settings.about.version" = "Super X Pro Max · Sürüm";
 
 // MARK: - M3U settings
-"settings.m3u.type_label" = "M3U / M3U8";
 "settings.m3u.refresh_url" = "URL'den Yeniden İndir";
 "settings.m3u.refresh_file" = "Dosyadan Yeniden Yükle";
-"settings.m3u.source_url" = "Kaynak URL";
-"settings.m3u.source" = "Kaynak";
-"settings.m3u.epg_url" = "EPG URL (bilgi)";
 "settings.m3u.parsing" = "Ayrıştırılıyor...";
 "settings.m3u.saving" = "Veritabanına kaydediliyor...";
 "settings.m3u.reading_file" = "Dosya okunuyor...";
@@ -203,14 +194,19 @@
 
 // MARK: - Language
 "settings.language.title" = "Uygulama Dili";
-"settings.language.section" = "Dil";
 "settings.language.system" = "Sistem Dili";
-
-// MARK: - Playback URL / Stream
-"stream.live" = "Canlı";
-"stream.vod" = "Film";
-"stream.series" = "Dizi";
-"stream.m3u" = "M3U";
+"settings.group.player" = "Oynatıcı";
+"settings.group.content_data" = "İçerik ve Veriler";
+"settings.playlist.connected" = "Bağlı";
+"settings.playlist.checking" = "Kontrol ediliyor…";
+"settings.playlist.connection_failed" = "Bağlantı başarısız";
+"settings.accent.blue" = "Mavi";
+"settings.accent.violet" = "Menekşe";
+"settings.accent.pink" = "Pembe";
+"settings.accent.red" = "Kırmızı";
+"settings.accent.orange" = "Turuncu";
+"settings.accent.green" = "Yeşil";
+"settings.accent.teal" = "Turkuaz";
 
 // MARK: - Playlist load errors
 "loading.error.title" = "Yükleme hatası";
@@ -229,23 +225,24 @@
 // MARK: - VOD & Series extras
 "vod.empty.no_in_category" = "Bu kategoride film yok.";
 "vod.empty.no_movie" = "Hiç film bulunamadı.";
-"series.empty.no_in_category" = "Bu kategoride dizi yok.";
+"vod.highest_rated_provider" = "Sağlayıcıya göre en yüksek puanlı";
+"vod.empty.no_match_filters" = "Hiçbir film bu filtrelerle eşleşmiyor.";
+"vod.collection_movies_count" = "%@ film";
+"vod.browse_by_genre" = "Türe Göre Göz At";
+"vod.search_clear" = "Aramayı temizle";
 "series.empty.no_series" = "Hiç dizi bulunamadı.";
 "series.no_seasons_info" = "Sezon bilgisi bulunamadı.";
 "series.loading_seasons" = "Sezonlar yükleniyor…";
 "series.no_episodes_in_season" = "Bu sezonda bölüm bulunamadı.";
 "series.seasons" = "Sezonlar";
 "series.season_format" = "Sezon %d";
-"series.episode_format" = "Bölüm %d";
 "series.episode_count_format" = "%d bölüm";
 
 // MARK: - Search
-"search.title" = "Arama";
 "search.min_chars" = "En az 2 karakter girin";
 "search.placeholder" = "Ara...";
 
 // MARK: - Player
-"player.all_channels" = "Tüm Kanallar";
 "player.tracks.empty.video" = "Görüntü parçası yok";
 "player.tracks.empty.audio" = "Ses parçası yok";
 "player.tracks.empty.subtitle" = "Altyazı yok";
@@ -254,6 +251,20 @@
 "player.tracks.audio" = "Ses";
 "player.tracks.subtitle" = "Altyazı";
 "player.subtitle_off" = "Kapalı";
+"player.loading.percent" = "Yükleniyor %d%%";
+"player.sleep.end_of_episode_short" = "Bölüm sonu";
+"player.sleep.add_10_minutes" = "10 dakika ekle";
+"player.cast.playing_on_tv" = "TV'de oynatılıyor";
+"player.pip.unavailable" = "Oynatma başlayınca kullanılabilir";
+"player.replay" = "Tekrar Oynat";
+"player.tracks.quality" = "Kalite";
+"player.info.fps" = "Kare hızı";
+"player.info.codec" = "Kodek";
+"player.hints.title" = "Oynatıcı hareketleri";
+"player.hints.tap" = "Kontrolleri göstermek veya gizlemek için dokunun";
+"player.hints.seek" = "Aramak için yana kaydırın";
+"player.hints.sides" = "Yanlarda yukarı veya aşağı kaydırın: solda parlaklık, sağda ses";
+"player.hints.hold" = "2× hız için dokunup basılı tutun";
 "player.subtitle_import.section" = "İçe Aktarılan Altyazılar";
 "player.subtitle_import.button" = "Altyazı Dosyası İçe Aktar";
 "player.subtitle_import.footer" = "İçe aktarılan altyazılar bu içerik için saklanır ve bir sonraki oynatmada otomatik yüklenir.";
@@ -261,8 +272,6 @@
 "player.audio_delay.section" = "Ses Senkronu";
 "player.audio_delay.label" = "Ses gecikmesi";
 "player.audio_delay.footer" = "Pozitif değerler sesi geciktirir; negatif değerler daha erken çalar. Bluetooth kulaklık ve soundbar'larda işe yarar.";
-"player.buffering" = "Tampon";
-"player.ended" = "Bitti";
 
 // MARK: - Playback errors (user-facing)
 "playback.error.timeout" = "Sunucu yanıt vermiyor.";
@@ -273,32 +282,22 @@
 "playback.error.cannot_reach" = "Sunucuya veya akışa ulaşılamıyor.";
 "playback.error.unsupported" = "Bu içerik cihazda desteklenmiyor.";
 "playback.error.no_playable_stream" = "Oynatılabilir ses veya görüntü bulunamadı.";
-"playback.error.output_init_failed" = "Ses veya görüntü çıkışı başlatılamadı.";
 "playback.error.failed_check_network" = "Oynatma başlatılamadı. Ağ bağlantınızı kontrol et.";
 "player.live_badge" = "CANLI";
-"player.pip_enter" = "PiP'e Geç";
-"player.pip_exit" = "PiP'ten Çık";
 "player.aspect_fit" = "Sığdır";
 "player.aspect_fill" = "Doldur";
-"player.aspect_native" = "Orijinal";
 
 // MARK: - Subtitle Appearance
 "subtitle.settings_title" = "Altyazı Ayarları";
-"subtitle.sample_text" = "Örnek altyazı metni\nBu şekilde görünür";
-"subtitle.font_settings" = "Yazı Tipi";
 "subtitle.font_size" = "Yazı Boyutu";
 "subtitle.font_height" = "Satır Yüksekliği";
 "subtitle.letter_spacing" = "Harf aralığı";
 "subtitle.word_spacing" = "Kelime aralığı";
 "subtitle.padding" = "Dolgu";
-"subtitle.colors" = "Renkler";
 "subtitle.text_color" = "Metin Rengi";
 "subtitle.background_color" = "Arka Plan Rengi";
 "subtitle.style" = "Stil";
 "subtitle.font_weight" = "Font Kalınlığı";
-"subtitle.text_align" = "Hizalama";
-"subtitle.reset" = "Sıfırla";
-"subtitle.delay" = "Gecikme";
 "subtitle.no_delay" = "Gecikme yok";
 "subtitle.preview" = "Önizleme";
 "subtitle.apply" = "Uygula";
@@ -319,11 +318,6 @@
 "subtitle.default_value" = "Varsayılan";
 "subtitle.reset_to_default" = "Varsayılana döndür";
 "subtitle.sample_preview" = "Hoş geldin. Bu bir altyazı\nönizlemesidir.";
-"player.dev_section" = "Geliştirici";
-"player.show_debug_overlay" = "Debug bilgilerini göster";
-"player.stream_url.title" = "Yayın URL'si";
-"player.stream_url.copy" = "Yayın URL'sini kopyala";
-"player.stream_url.copied" = "Kopyalandı";
 
 // MARK: - Font weights / alignments
 "style.weight.thin" = "İnce";
@@ -337,52 +331,41 @@
 "style.align.justify" = "İki Yana";
 
 // MARK: - Loading
-"loading.takes_time_hint" = "Bu işlem internet hızınıza bağlı olarak bir süre alabilir.";
 
 // MARK: - Movie detail
 "movie.plot" = "Özet";
 "movie.cast" = "Oyuncular";
 "movie.director" = "Yönetmen";
-"movie.genre" = "Tür";
-"movie.release_date" = "Çıkış Tarihi";
-"movie.duration" = "Süre";
-"movie.rating" = "Puan";
-"movie.play" = "Oynat";
-"movie.resume" = "Devam Et";
-"movie.trailer" = "Fragman";
 
 // MARK: - Category detail
 "category.see_all" = "Tümünü Gör";
-"category.no_result_in_category" = "Bu kategoride sonuç yok.";
 
 // MARK: - Search results
 "search.all" = "Tümü";
-"search.more_results_format" = "%d sonuç daha";
+"search.trending" = "Şu An Trend";
 
 // MARK: - Player gestures / accessibility
 "player.brightness" = "Parlaklık";
 "player.volume" = "Ses";
 "player.playback_error" = "Oynatma hatası";
-"player.live_on_air" = "Yayında";
-"player.preparing" = "Oynatıcı hazırlanıyor…";
 
 // MARK: - Detail views (movie/series)
-"detail.loading_movie" = "Film bilgileri yükleniyor...";
 "detail.loading_series" = "Dizi bilgileri yükleniyor...";
 "detail.resume" = "Kaldığın Yerden Devam Et";
 "detail.watch_now" = "Hemen İzle";
 "detail.watch" = "İzle";
+"detail.trailer" = "Fragman";
 "detail.restart" = "Baştan";
 "detail.episode_fallback" = "Bölüm";
 "detail.episode_count_plural" = "%d Bölüm";
 "detail.watched" = "İzlendi";
 "detail.remaining_format" = "%@ kaldı";
+"detail.runtime_hm" = "%d sa %d dk";
+"detail.runtime_h" = "%d sa";
+"detail.runtime_m" = "%d dk";
+"detail.runtime_per_episode" = "bölüm başına";
 
 // MARK: - Favorites (Xtream multi-type)
-"favorites.type" = "Tür";
-"favorites.empty.live" = "Henüz favori kanal eklemediniz.";
-"favorites.empty.movie" = "Henüz favori film eklemediniz.";
-"favorites.empty.series" = "Henüz favori dizi eklemediniz.";
 
 // MARK: - Unknown/fallback names
 "content.unnamed" = "İsimsiz";
@@ -390,7 +373,6 @@
 // MARK: - Misc
 "misc.channel_fallback_name" = "Kanal %d";
 "misc.refresh_error" = "İçerikler yenilenirken hata oluştu: %@";
-"misc.save_setting_error" = "Ayar kaydedilemedi: %@";
 "misc.history_delete_error" = "Geçmiş silinemedi: %@";
 "misc.xtream.auth_error" = "Kullanıcı adı veya şifre hatalı.";
 "misc.xtream.invalid_url" = "Geçersiz veya hatalı URL: %@";
@@ -400,11 +382,7 @@
 // MARK: - Load phases
 "phase.preparing" = "Hazırlanıyor...";
 "phase.preparing_list" = "Liste hazırlanıyor...";
-"phase.clearing_content" = "Mevcut içerikler siliniyor...";
 "phase.fetch_categories" = "Kategoriler indiriliyor...";
-"phase.fetch_live" = "Canlı yayınlar indiriliyor...";
-"phase.fetch_movies" = "Filmler indiriliyor...";
-"phase.fetch_series" = "Diziler indiriliyor...";
 "phase.save_db" = "Veritabanına kaydediliyor...";
 
 // MARK: - Downloads
@@ -413,6 +391,11 @@
 "download.completed" = "İndirildi";
 "download.retry" = "Tekrar Dene";
 "download.cancel" = "İptal Et";
+"download.cancel.title" = "İndirme İptal Edilsin mi?";
+"download.cancel.message" = "Kısmen indirilen dosya kaldırılacak.";
+"download.keep" = "İndirmeye Devam Et";
+"download.delete.title" = "İndirme Silinsin mi?";
+"download.delete.message" = "İndirilen dosya bu cihazdan kaldırılacak.";
 "download.delete" = "Sil";
 "download.title" = "İndirmeler";
 "download.search_placeholder" = "İndirilenlerde ara...";
@@ -421,9 +404,6 @@
 "download.status.downloading" = "İndiriliyor";
 "download.status.queued" = "Sırada";
 "download.status.failed" = "Başarısız";
-"download.play" = "Oynat";
-"download.size_format" = "%@ / %@";
-"download.settings" = "İndirmeler";
 "download.wifi_only.title" = "Sadece Wi-Fi'da İndir";
 "download.wifi_only.desc" = "Açıkken mobil veriyle indirme yapılmaz.";
 "download.storage_used" = "Depolama Kullanımı";
@@ -437,7 +417,7 @@
 "detail.show_more" = "Daha fazla";
 "detail.show_less" = "Daha az";
 "player.a11y.playback_position" = "Oynatma konumu";
-"download.error.no_space" = "Cihazda yeterli boş alan yok";
+"download.error.no_space" = "Cihazda yeterli boş alan yok. Yer açmak için eski indirmeleri silin ve tekrar deneyin.";
 "download.missing_file.title" = "Dosya Cihazda Yok";
 "download.missing_file.message" = "İndirilen dosya bulunamıyor (cihaz geri yükleme veya taşıma sonrası olabilir). Yeniden indirilsin mi?";
 "content.uncategorized" = "Kategorisiz";
@@ -449,8 +429,7 @@
 "player.airplay_active" = "AirPlay ile oynatılıyor";
 "player.a11y.subtitle_appearance" = "Altyazı görünümü";
 "player.a11y.track_settings" = "Ses ve altyazı parçaları";
-"player.a11y.skip_back_15" = "15 saniye geri";
-"player.a11y.skip_forward_15" = "15 saniye ileri";
+"player.sleep_timer.minutes" = "%d dk";
 "player.a11y.play" = "Oynat";
 "player.a11y.pause" = "Duraklat";
 "player.a11y.previous_channel" = "Önceki kanal";
@@ -464,58 +443,6 @@
 "settings.show_password" = "Şifreyi göster";
 "settings.hide_password" = "Şifreyi gizle";
 "player.tracks.fallback_title" = "Parça %d";
-"player.tracks.channels" = "%d kanal";
-"player.tracks.cover_image" = "Kapak / resim";
-"player.tracks.default" = "Varsayılan";
-"player.tracks.forced" = "Zorunlu";
-
-/* EPG (Electronic Programme Guide) */
-"epg.a11y.now_playing_format" = "Şimdi oynatılıyor: %@";
-"epg.catchup.available" = "Geri izlemede mevcut";
-"epg.catchup.error.unavailable" = "Bu program artık sağlayıcınızda mevcut olmayabilir.";
-"epg.day.today" = "Bugün";
-"epg.day.tomorrow" = "Yarın";
-"epg.day.yesterday" = "Dün";
-"epg.detail.live_badge" = "CANLI";
-"epg.detail.minutes_format" = "%d dk";
-"epg.detail.play_catchup" = "Oynat";
-"epg.detail.play_channel" = "Kanalı oynat";
-"epg.detail.watch_from_start" = "Baştan izle";
-"epg.empty.message" = "Henüz program verisi yok. Yenilemeyi deneyin.";
-"epg.empty.title" = "Rehber verisi yok";
-"epg.error.cancelled" = "Rehber güncellemesi iptal edildi.";
-"epg.error.decompress" = "Rehber dosyasının sıkıştırması açılamadı.";
-"epg.error.empty_guide" = "Rehberde kanallarınız için hiç program yoktu.";
-"epg.error.invalid_url" = "Geçersiz EPG URL'si: %@";
-"epg.error.network" = "Ağ hatası: %@";
-"epg.error.no_source" = "Yapılandırılmış bir EPG kaynağı yok.";
-"epg.error.parse" = "Rehber okunamadı: %@";
-"epg.error.server" = "Sunucu hatası (HTTP %d).";
-"epg.error.too_large" = "Rehber dosyası çok büyük.";
-"epg.guide.title" = "TV Rehberi";
-"epg.categories.expand_all" = "Tümünü genişlet";
-"epg.categories.collapse_all" = "Tümünü daralt";
-"epg.categories.menu_a11y" = "Kategoriler";
-"epg.categories.collapsed_a11y" = "Daraltıldı";
-"epg.categories.expanded_a11y" = "Genişletildi";
-"epg.jump_to_now" = "Şimdi";
-"epg.last_updated" = "Son güncelleme";
-"epg.never_updated" = "Hiç";
-"epg.no_data.channel" = "Program bilgisi yok";
-"epg.no_data.programme_cell" = "Bilgi yok";
-"epg.not_configured.m3u_message" = "Rehberi görmek için oynatma listesi ayarlarına bir EPG (XMLTV) URL'si ekleyin.";
-"epg.not_configured.title" = "TV Rehberi kurulmadı";
-"epg.not_configured.xtream_message" = "Program rehberini sağlayıcınızdan indirmek için yenileyin.";
-"epg.now" = "Şimdi";
-"epg.programme_detail.title" = "Program";
-"epg.refresh" = "Rehberi yenile";
-"epg.settings.enable" = "TV rehberini göster";
-"epg.settings.matched_channels" = "Eşleşen kanallar";
-"epg.settings.matched_channels_format" = "%d";
-"epg.settings.save_url" = "EPG URL'sini kaydet";
-"epg.settings.section_title" = "TV Rehberi (EPG)";
-"epg.settings.url_footer" = "Program rehberi için kullanılan XMLTV URL'si. Mümkün olduğunda oynatma listesinden otomatik olarak algılanır.";
-"epg.settings.url_placeholder" = "EPG (XMLTV) URL'si";
 
 // MARK: - VOD sort & filter
 "sort.title" = "Sırala";
@@ -524,14 +451,683 @@
 "sort.name_desc" = "İsim (Z–A)";
 "sort.rating_desc" = "Puan";
 "sort.recently_added" = "Son Eklenenler";
-"filter.file_type" = "Dosya tipi";
 "filter.clear" = "Filtreyi temizle";
 
 // MARK: - Browse all & filters
 "browse.all_movies" = "Tüm Filmler";
 "browse.all_series" = "Tüm Diziler";
 "browse.all_live" = "Tüm Kanallar";
-"filter.genre" = "Tür";
 "filter.title" = "Filtre";
 "filter.catchup" = "Geri sarma var";
-"filter.has_epg" = "EPG var";
+// MARK: - Round 10
+"common.done" = "Bitti";
+"settings.sign_out" = "Çıkış Yap";
+"settings.my_playlists" = "Playlist'lerim";
+"playlists.active_badge" = "Aktif";
+"playlists.activate" = "Etkinleştir";
+"playlists.add_and_activate" = "Ekle ve Etkinleştir";
+"playlists.name_optional" = "Ad (isteğe bağlı)";
+"home.refresh.title" = "İçerik Yenilensin mi?";
+"home.refresh.message" = "Sağlayıcınızdan en güncel kanallar, filmler ve diziler alınsın.";
+"home.refresh.action" = "Yenile";
+"notifications.title" = "Bildirimler";
+"notifications.empty" = "Bildirim yok";
+"notifications.empty.detail" = "Her şey güncel.";
+"notifications.expiry.title" = "Sağlayıcı aboneliğiniz";
+"notifications.expiry.message" = "Sağlayıcı aboneliğiniz %d gün içinde (%@) sona eriyor.";
+"notifications.expiry.message_one" = "Sağlayıcı aboneliğiniz 1 gün içinde (%@) sona eriyor.";
+"notifications.expired.title" = "Sağlayıcı aboneliğiniz";
+"notifications.expired.message" = "Sağlayıcı aboneliğiniz %@ tarihinde sona erdi.";
+"player.sleep_timer.short" = "Uyku";
+"detail.more_like_this" = "Benzer İçerikler";
+"detail.episodes" = "Bölümler";
+"detail.continue_episode" = "Devam Et • %d. Bölüm";
+"detail.play_episode_1" = "1. Bölümü Oynat";
+"detail.play_season_episode" = "%d. Sezon · %d. Bölüm Oynat";
+"detail.play_season" = "%d. Sezonu Oynat";
+"common.off" = "Kapalı";
+"playlists.remote_playlist" = "Uzak oynatma listesi";
+"settings.account.provider_subscription" = "Sağlayıcı aboneliğiniz";
+"settings.account.until_format" = "%@ tarihine kadar";
+"settings.account.expires_today" = "Bugün sona eriyor";
+"settings.account.day_left" = "1 gün kaldı";
+"settings.account.days_left" = "%d gün kaldı";
+"settings.account.no_expiry" = "Süresiz";
+"settings.player.sleep_default.title" = "Varsayılan uyku zamanlayıcısı";
+"settings.app.notifications.desc" = "Sağlayıcı aboneliği bitiş uyarıları";
+"settings.parental_controls.title" = "Ebeveyn Denetimleri";
+
+"settings.group.privacy_legal" = "Gizlilik ve Yasal";
+"settings.legal.contact_support" = "Desteğe Başvur";
+"settings.legal.privacy_policy" = "Gizlilik Politikası";
+"settings.legal.terms" = "Kullanım Şartları";
+"settings.legal.report_content" = "Uygunsuz içeriği bildir";
+"settings.legal.support.body" = "Super X ücretsiz bir uygulamadır. Bir destek masası ve destek e-posta adresi yoktur. Sorunların çoğu, eklediğiniz oynatma listesinden veya sağlayıcı aboneliğinizden kaynaklanır: giriş bilgilerinizin sağlayıcınızın size verdiği şekilde girildiğini ve aboneliğinizin hâlâ aktif olduğunu kontrol edin. Aboneliğiniz, içeriği veya yenilenmesi hakkındaki soruları yalnızca sağlayıcınız yanıtlayabilir.";
+"settings.legal.report.body" = "Super X hiçbir kanal, film veya dizi sunmaz. İzlediğiniz her şey, kendiniz eklediğiniz oynatma listesinden ve sağlayıcı aboneliğinizden gelir; bu içerik o sağlayıcı tarafından barındırılır ve sunulur. Bu içeriğin bir kısmı uygunsuzsa veya haklarınızı ihlal ediyorsa, bildirimin etkili olacağı yer sağlayıcınızdır. Bu cihazda ayrıca Ayarlar'daki Ebeveyn Denetimleri ile yetişkin içeriğini gizleyebilir ve oynatma listesini kaldırmak, o içeriği bu cihazdan kaldırır.";
+"settings.legal.privacy.body" = "Veri toplama\n\nSuper X'in kullanıcı hesapları yoktur, sizi başka şirketlerin uygulamalarında veya web sitelerinde takip etmez ve hiçbir analiz veya reklam hizmeti kullanmaz.\n\nİçeriğiniz\n\n• IPTV oynatma listeleri, kanal listeleri, favoriler ve izleme geçmişi cihazınızda saklanır.\n• iCloud'a giriş yaptıysanız favoriler, izleme geçmişi (başlıklar ve oynatma konumları dahil) uygulama ayarları kendi iCloud hesabınız üzerinden senkronize edilir, böylece tüm cihazlarınızda sizi takip eder.\n• Oynatma listesi giriş bilgileri Anahtar Zinciri'nde saklanır ve yalnızca kendi iCloud Anahtar Zinciriniz üzerinden senkronize edilir — sunucularımıza asla ulaşmaz.\n• Uygulama, eklediğiniz oynatma listesi sunucularına, verdiğiniz giriş bilgilerini kullanarak bağlanır ve içeriğinizi getirip oynatır.\n\nÜçüncü taraf hizmetler\n\nDeğişiklikler\n\nBu politika değişirse, güncellenmiş metin burada, uygulamada görünür.";
+"settings.legal.terms.body" = "1. Uygulama\n\nSuper X ücretsiz bir medya oynatıcısıdır. Kendi kanalları, filmleri, dizileri veya başka bir içeriği yoktur ve hiçbir şey satmaz.\n\n2. Oynatma listeleriniz ve abonelikleriniz\n\nKendi oynatma listelerinizi ve sağlayıcı aboneliklerinizi siz eklersiniz. Bir sağlayıcıyla olan anlaşmanız — fiyatı, bitiş tarihi ve içeriği dahil — sizinle o sağlayıcı arasındadır. Bir sağlayıcı aboneliğinin süresi dolduğunda, yenileyene veya başka bir oynatma listesine geçene kadar o sağlayıcının içeriğinin oynatılması durur.\n\n3. Sorumluluğunuz\n\nUygulamaya eklediğiniz içeriğe erişme ve onu izleme hakkına sahip olduğunuzdan emin olmak sizin sorumluluğunuzdur.\n\n4. Garanti yok\n\nUygulama \"olduğu gibi\" sunulur, hiçbir garanti verilmez. Super X, üçüncü taraf sağlayıcılar tarafından sunulan içeriğin kullanılabilirliğinden, kalitesinden veya yasallığından sorumlu değildir.";
+
+// MARK: - Round 14/15 finisher completion (R14-NEW-KEYS + code-referenced keys)
+"settings.app.expiry_alerts.title" = "Abonelik bitiş uyarıları";
+"settings.player.video_fit.title" = "Varsayılan video sığdırma";
+"settings.player.subtitle_appearance" = "Altyazı Görünümü";
+"settings.test_connection.title" = "Bağlantıyı Test Et";
+"settings.test_connection.testing" = "Test ediliyor…";
+"settings.test_connection.server_ok" = "Sunucuya ulaşıldı";
+"settings.test_connection.account_active" = "Hesap aktif";
+"settings.test_connection.account_expired" = "Hesabın süresi dolmuş";
+"settings.test_connection.stream_ok" = "Yayın çalışıyor";
+"settings.test_connection.stream_refused" = "Yayın sunucu tarafından reddedildi";
+"settings.test_connection.no_channel" = "Test edilecek canlı kanal yok";
+"settings.test_connection.unreachable" = "Sunucuya ulaşılamadı — adresi ve bağlantınızı kontrol edin";
+"download.auto_next.title" = "Sonraki bölümü otomatik indir";
+"download.auto_next.desc" = "Bir bölümün indirmesi bitince sonraki bölümü sıraya ekler";
+"download.delete_watched" = "İzlenen indirmeleri sil";
+"download.delete_watched.message" = "İzlemeyi bitirdiğiniz indirilmiş film ve bölümleri kaldırır.";
+"settings.legal.delete_account.error_message" = "Bazı veriler silinemedi. Lütfen tekrar deneyin.";
+"gate.field.name" = "Ad";
+"gate.field.playlist_url" = "Oynatma listesi URL'si";
+"gate.paste" = "Yapıştır";
+"gate.paste_all" = "Tümünü yapıştır";
+"gate.validation.invalid_url" = "http:// dahil geçerli bir sunucu adresi girin";
+"gate.error.network" = "Sunucuya ulaşılamadı. Adresi ve internet bağlantınızı kontrol edip tekrar deneyin.";
+"gate.error.auth" = "Sunucu bu kullanıcı adı veya şifreyi reddetti. Kontrol edip tekrar deneyin.";
+"gate.error.server" = "Sunucu bir hata döndürdü. Yoğun olabilir — biraz bekleyip tekrar deneyin.";
+"gate.error.generic" = "Bir şeyler ters gitti. Bilgilerinizi kontrol edip tekrar deneyin.";
+"gate.expired.title" = "Bu hesabın süresi dolmuş";
+"gate.expired.message" = "Bu hesabın süresi %@ tarihinde doldu. Göz atabilirsiniz, ancak yenilenene kadar oynatma çalışmaz.";
+"gate.expired.enter_anyway" = "Yine de gir";
+"gate.help.link" = "Giriş bilgileriniz yok mu?";
+"gate.help.title" = "Giriş nasıl çalışır";
+"gate.help.body" = "Super X kendi içeriğini sunmaz. Giriş bilgilerinizi TV sağlayıcınız verir: bir sunucu adresi, kullanıcı adı ve şifre (Xtream için) veya bir oynatma listesi bağlantısı (M3U için). Sağlayıcınızın size gönderdiklerini aynen girin — bu uygulama içinde hiçbir şey oluşturulmaz veya satılmaz.";
+"download.error.server_refused" = "Sunucu bu indirmeyi reddetti — aboneliğiniz sona ermiş veya bağlantı limitine ulaşılmış olabilir. Daha sonra tekrar deneyin.";
+"playback.error.http_status" = "Sunucu bu akışı reddetti (HTTP %d).";
+"player.reconnecting" = "Yeniden bağlanılıyor…";
+"settings.scope.this_playlist" = "Bu oynatma listesi";
+"settings.scope.whole_app" = "Tüm uygulama";
+"settings.reset.title" = "Varsayılanlara Sıfırla";
+"settings.reset.message" = "Bu, uygulama tercihlerinizi (oynatıcı, indirmeler, görünüm) varsayılanlarına sıfırlar. Oynatma listelerinize, geçmişinize, ilerlemenize ve indirmelerinize dokunulmaz.";
+"settings.reset.done" = "Ayarlar varsayılanlara sıfırlandı.";
+"settings.backup.title" = "Yedekleme ve Aktarım";
+"settings.backup.export_settings" = "Ayarları dışa aktar (şifresiz)";
+"settings.backup.export_settings.desc" = "Oynatma listeleri ve tercihler JSON olarak. Şifreler dahil değildir — içe aktarırken yeniden girersiniz.";
+"settings.backup.export_full" = "Tam yedek dışa aktar (şifrelerle)";
+"settings.backup.export_full.desc" = "Oynatma listesi şifreleri dahil her şey.";
+"settings.backup.full_warning.title" = "Bu dosya şifreler içerir";
+"settings.backup.full_warning.message" = "Tam yedek dosyası, oynatma listesi şifrelerinizi düz metin olarak içerir. Dosyayı açabilen herkes okuyabilir. Özel bir yerde saklayın.";
+"settings.backup.export_full.confirm" = "Yine de dışa aktar";
+"settings.backup.import" = "Dosyadan içe aktar";
+"settings.backup.import.passwords_title" = "Şifreleri girin";
+"settings.backup.import.passwords.message" = "Bu oynatma listeleri şifresiz içe aktarıldı. Bitirmek için her birinin şifresini girin.";
+"settings.backup.import.done_format" = "%d oynatma listesi içe aktarıldı.";
+"settings.backup.import.failed" = "Bu dosya içe aktarılamadı.";
+"settings.group.advanced" = "Gelişmiş";
+"pin.title" = "Ebeveyn PIN'i";
+"pin.set" = "PIN belirle";
+"pin.change" = "PIN'i değiştir";
+"pin.remove" = "PIN'i kaldır";
+"pin.enter" = "PIN girin";
+"pin.enter_current" = "Mevcut PIN'i girin";
+"pin.enter_new" = "Yeni PIN girin";
+"pin.confirm_new" = "Yeni PIN'i onaylayın";
+"pin.wrong" = "Yanlış PIN";
+"pin.mismatch" = "PIN'ler eşleşmiyor";
+"pin.lock_settings" = "Ayarları PIN ile kilitle";
+"pin.lock_settings.desc" = "Ayarları açmak PIN gerektirir";
+"pin.guard.filter_off" = "Yetişkin filtresini kapatmak için PIN'inizi girin";
+"pin.guard.delete_account" = "Hesap verilerini silmek için PIN'inizi girin";
+"pin.unlock_settings" = "Ayarların kilidini aç";
+"motion.intensity.title" = "Hareket yoğunluğu";
+"motion.intensity.full" = "Tam";
+"motion.intensity.reduced" = "Azaltılmış";
+"settings.ui_sounds.title" = "Arayüz sesleri";
+"settings.ui_sounds.desc" = "İndirme, yenileme ve favoriler için kısa sesler";
+"gate.continue_with_format" = "%@ ile devam et";
+"gate.all_expired.title" = "Tüm aboneliklerin süresi dolmuş";
+"gate.all_expired.message" = "Kayıtlı tüm aboneliklerin süresi dolmuş. Aşağıdan yenisini ekleyin veya mevcut birini yenileyin.";
+"playlists.make_default" = "Varsayılan yap";
+"playlists.default_badge" = "Varsayılan";
+"playlists.change_server" = "Sunucu adresini değiştir";
+"playlists.health.responds" = "Yanıt veriyor";
+"playlists.health.refused" = "Yanıt vermiyor";
+"playlists.health.expired" = "Süresi dolmuş";
+"playlists.health.unknown" = "Henüz kontrol edilmedi";
+"playlists.recovery.title" = "Bu oynatma listesi yanıt vermiyor";
+"playlists.recovery.message" = "Son kontrol bu oynatma listesine ulaşamadı. Tekrar deneyin, liste değiştirin veya sunucu adresini kontrol edin.";
+"playlists.recovery.switch" = "Liste değiştir";
+"playlists.recovery.add_new" = "Yeni ekle";
+"playlists.reorder" = "Oynatma listelerini sırala";
+"download.a11y.tap_download" = "İndirmek için dokunun";
+"download.a11y.queued_value" = "Kuyrukta. İptal etmek için dokunun";
+"download.a11y.downloading_value" = "İndiriliyor, yüzde %d. İptal etmek için dokunun";
+"download.a11y.completed_value" = "İndirildi. Silmek için dokunun";
+"download.a11y.failed_value" = "İndirme başarısız. Tekrar denemek için dokunun";
+"home.refresh.updated" = "Güncellendi ✓";
+"home.last_updated_format" = "Güncellendi %@";
+"home.switch_playlist" = "Oynatma listesini değiştir";
+"home.browse_categories" = "Kategorilere göz at";
+"continue_watching.remove" = "İzlemeye Devam Et listesinden kaldır";
+"home.continue.removed" = "İzlemeye Devam Et listesinden kaldırıldı";
+"series.specials" = "Özel Bölümler";
+"series.seasons_count_format" = "%d sezon";
+"series.new_episodes_format" = "%d yeni bölüm";
+"series.download_season" = "Sezonu indir";
+"detail.play_next_unwatched" = "İzlenmemiş sonraki bölümü oynat";
+"detail.collection" = "Koleksiyon";
+"detail.versions" = "Sürümler";
+"watchlist.title" = "İzleme Listesi";
+"watchlist.empty" = "İzleme listeniz boş";
+"home.collections" = "Koleksiyonlar";
+"movie.format" = "Biçim";
+"download.file_size_format" = "Dosya boyutu %@";
+"sort.release_year" = "Çıkış yılı";
+"settings.title" = "Ayarlar";
+"gate.remove_account" = "Hesabı kaldır";
+"gate.remove_account.title" = "Bu hesap kaldırılsın mı?";
+"gate.remove_account.message" = "Bu, %@ öğesini ve bu cihazda sakladığı her şeyi kaldırır — kataloğu, favorileri, izleme geçmişi ve indirmeler. Bu geri alınamaz.";
+"settings.about.licenses.title" = "Lisanslar ve krediler";
+"settings.legal.license.body" = "Super X, MIT Lisansı kapsamında kullanılan Another IPTV Player üzerine inşa edilmiştir:\n\nMIT License\n\nCopyright 2025 Another IPTV Player\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER  DEALINGS IN THE SOFTWARE.";
+"live.card.hide_category" = "\"%@\" gizle";
+
+// MARK: - Build 61 (b3)
+"settings.playback.title" = "Oynatma";
+"settings.appearance.title" = "Görünüm";
+"settings.appearance.system" = "Sistem";
+"settings.appearance.light" = "Açık";
+"settings.appearance.dark" = "Koyu";
+"settings.buffer.title" = "Arabellek boyutu";
+"settings.buffer.low" = "Düşük";
+"settings.buffer.default" = "Varsayılan";
+"settings.buffer.high" = "Yüksek";
+"settings.play_last.title" = "Açılışta son kanalı oynat";
+"settings.play_last.desc" = "Uygulama açıldığında, en son izlediğiniz canlı kanal sürdürülür.";
+"parental.locked.title" = "Kilitli Kategoriler";
+"parental.locked.need_pin" = "Önce yukarıdan bir ebeveyn PIN'i belirleyin — kilitli kategoriler o PIN ile açılır.";
+"parental.locked.empty" = "Bu oynatma listesi için henüz kategori yüklenmedi.";
+"parental.locked.unlock_session" = "Bu oturum için tümünün kilidini aç";
+"parental.locked.enter_pin" = "Bu kategori kilitli. Açmak için ebeveyn PIN'ini girin.";
+"parental.hidden_channels.title" = "Gizli Kanallar";
+"parental.hidden_channels.empty" = "Bu oynatma listesi için gizli kanal yok.";
+"parental.hidden_channels.unhide" = "Göster";
+"parental.hidden_channels.unhide_all" = "Tümünü Göster";
+"parental.hidden_channels.unknown_format" = "Kanal %@";
+"storage.title" = "Depolama";
+"storage.cache" = "Önbellek";
+"storage.clear_cache" = "Temizle";
+"subscription.expired_format" = "%@ tarihinde sona erdi";
+"support.title" = "Destek";
+"support.faq.title" = "Sık Sorulan Sorular";
+"support.faq.q1" = "Super X kanal veya abonelik sağlıyor mu?";
+"support.faq.a1" = "Hayır. Super X yalnızca bir oynatıcıdır; kanal, oynatma listesi veya abonelik içermez. Kendi sağlayıcınızdan aldığınız listeyi ya da Xtream hesabını eklersiniz, Super X de onu sizin için oynatır.";
+"support.faq.q2" = "Verilerim nerede saklanıyor?";
+"support.faq.a2" = "Her şey bu cihazda kalır: listeleriniz, favorileriniz, izleme geçmişiniz, indirilenler ve ayarlarınız uygulamada yerel olarak saklanır. Super X'in sunucusu yoktur ve izledikleriniz hakkında hiçbir şey yüklenmez veya izlenmez.";
+"support.faq.q3" = "Bir kanal veya film oynamıyor. Neyi kontrol etmeliyim?";
+"support.faq.a3" = "Oynatma sorunlarının çoğu sağlayıcı kaynaklıdır: süresi dolmuş bir abonelik, hesabınızın bağlantı sınırına ulaşılması veya sağlayıcının sunucusunun kapalı olması. Abonelikler sayfasından bitiş tarihini kontrol edin ve Ayarlar'daki Bağlantıyı Test Et'i çalıştırıp sonucu sade bir dille görün.";
+"support.faq.q4" = "Ebeveyn PIN'i neyi koruyor?";
+"support.faq.a4" = "PIN; yetişkin içerik filtresini kapatmayı, tüm uygulama verilerini silmeyi, ayarlar kilidi açıkken Ayarlar'ı açmayı ve Kilitli Kategoriler altında kilitlediğiniz kategorileri korur. Kilitli bir kategori, PIN girilmeden açılamaz. PIN yalnızca bu cihazın Anahtar Zinciri'nde saklanır ve hiçbir yedeğe dahil edilmez.";
+"support.faq.q5" = "Kurulumumu yeni bir cihaza nasıl taşırım?";
+"support.faq.a5" = "Ayarlar'da Yedekleme'yi kullanarak ayarlarınızı, listelerinizi, favorilerinizi ve Daha Sonra İzle listenizi bir dosyaya aktarın, ardından o dosyayı yeni cihazda içe aktarın. Güvenlik için ayar dışa aktarımı liste parolalarını içermez — içe aktarırken onları yeniden girmeniz istenir. Parolaları içeren ayrı bir tam yedek de vardır ve uygulama onu oluşturmadan önce sizi açıkça uyarır.";
+"support.faq.q6" = "Aboneliğim neden süresi dolmuş görünüyor?";
+"support.faq.a6" = "Bitiş tarihi ve saati, kendi sağlayıcınızın panelinden gelir — uygulama oturum açtığında sağlayıcının verdiği yanıtın aynısıdır. O an geçtiğinde sağlayıcı yayınları durdurur; Super X de aboneliği süresi dolmuş olarak gösterir ve oynatmayı engeller. Sağlayıcınızdan yenileme yapmak, uygulama hesabı bir sonraki kez doğruladığında tarihi günceller.";
+"support.diagnostics.copy" = "Tanılamayı kopyala";
+"support.diagnostics.playlists_format" = "Listeler: %d (%d Xtream, %d M3U)";
+"support.diagnostics.language_format" = "Dil: %@";
+"danger.title" = "Tehlikeli Bölge";
+"danger.continue" = "Devam et";
+"danger.sign_out_all" = "Tüm listelerden çıkış yap";
+"danger.sign_out_all.desc" = "Kaydedilmiş her listeyi ve verilerini bu cihazdan kaldırır. Uygulama ayarlarınız kalır.";
+"danger.sign_out_all.message" = "Kaydedilmiş her liste, kataloğu, favorileri, izleme geçmişi ve indirilenleri bu cihazdan kaldırılacak.";
+"danger.sign_out_all.final_title" = "Tüm listelerden çıkış yapılsın mı?";
+"danger.sign_out_all.final_message" = "Bu son onaydır. Yeniden giriş için sağlayıcı bilgileriniz gerekecek.";
+"danger.sign_out_all.final_confirm" = "Tümünden çıkış yap";
+"danger.erase" = "Tüm uygulama verilerini sil";
+"danger.erase.desc" = "Listeler, favoriler, geçmiş, indirilenler, PIN ve her ayar — yeni kurulum gibi.";
+"danger.erase.message" = "Uygulamanın bu cihazda sakladığı her şey silinecek: listeler ve içerikleri, favoriler, izleme geçmişi, indirilen dosyalar, gizli ve kilitli kategoriler, ebeveyn PIN'i ve tüm ayarlar.";
+"danger.erase.final_title" = "Tüm uygulama verileri silinsin mi?";
+"danger.erase.final_message" = "Bu son onaydır. Burada silinen hiçbir şey geri getirilemez.";
+"danger.erase.final_confirm" = "Her şeyi sil";
+"danger.error_message" = "Bazı veriler kaldırılamadı. Lütfen yeniden deneyin.";
+"backup.import.summary_title" = "Bu yedek içe aktarılsın mı?";
+"backup.import.summary_format" = "Bu yedek %d liste, %d favori, %d Daha Sonra İzle öğesi ve %d ayar içeriyor. Siz onaylamadan hiçbir şey uygulanmaz.";
+"backup.import.done_library_format" = "%d liste içe aktarıldı · %d favori · %d Daha Sonra İzle öğesi";
+
+// MARK: - Build 61 (b4)
+"player.speed.title" = "Oynatma Hızı";
+"player.sleep.title" = "Uyku Zamanlayıcısı";
+"player.sleep.off" = "Kapalı";
+"player.sleep.minutes" = "%d dk";
+"player.sleep.end_of_episode" = "Bölümün sonu";
+
+// MARK: - Build 61 (b5)
+"multiview.title" = "Çoklu Görünüm";
+"multiview.two_panes" = "İki panel";
+"multiview.four_panes" = "Dört panel";
+"multiview.no_channels" = "Henüz canlı kanal yüklenmedi. Önce bir oynatma listesi yükleyin, ardından Çoklu Görünümü açın.";
+"multiview.select_channel" = "Kanal seç";
+"multiview.search_channels" = "Kanal ara";
+
+// MARK: - Build 61 (b6)
+"gate.subtitle" = "IPTV • Oynatma Listesi Girişi";
+"settings.accent.flame" = "Alev";
+"home.expiry.expiring" = "Aboneliğiniz %d gün içinde sona eriyor (%@)";
+"home.expiry.expired" = "Aboneliğiniz %@ tarihinde sona erdi";
+"home.expiry.dismiss" = "Kapat";
+"splash.accessibility_label" = "Super X Pro Max";
+
+/* MARK: Build 61 (b2) */
+"download.error.corrupt_removed" = "İndirilen dosya bozuktu ve kaldırıldı. Tekrar indirebilirsiniz.";
+"download.wifi_waiting" = "Wi-Fi bekleniyor — indirmeler hücresel bağlantıda duraklatıldı.";
+"downloadcap.blocked" = "İndirme depolama sınırına ulaşıldı. Bazı indirmeleri silin veya sınırı yükseltin.";
+"downloadcap.title" = "Depolama sınırı";
+"downloadcap.used" = "Tüm indirmeler";
+"external.infuse" = "Infuse";
+"external.share" = "Bağlantıyı paylaş";
+"external.title" = "Harici oynatıcıda aç";
+"external.vlc" = "VLC";
+"queue.pause_all" = "Tümünü duraklat";
+"queue.paused" = "Kuyruk duraklatıldı";
+"queue.resume_all" = "Tümünü sürdür";
+"queue.title" = "İndirme kuyruğu";
+"record.failed" = "Kayıt başarısız — kanal kaydedilemedi.";
+"record.interrupted" = "Kayıt kesintiye uğradı";
+"record.recording" = "Kaydediliyor…";
+"record.start" = "Kaydet";
+"record.status_format" = "%@ · %@";
+"record.stop" = "Kaydı durdur";
+"record.title" = "Kayıtlar";
+"reorder.reset" = "Sıralamayı sıfırla";
+"reorder.title" = "Kanalları yeniden sırala";
+
+/* MARK: Build 61 (b8) */
+"channels.hide" = "Kanalı Gizle";
+"channels.number_format" = "Kanal %@";
+"channels.pin" = "Kanalı Sabitle";
+"channels.preview.now" = "Şimdi";
+"channels.preview.play" = "Oynat";
+"channels.preview.title" = "Kanal Önizleme";
+"channels.preview.alternate_sources" = "Alternatif kaynaklar";
+"channels.unpin" = "Sabitlemeyi Kaldır";
+"channels.view.grid" = "Izgara Görünümü";
+"channels.view.list" = "Liste Görünümü";
+"filter.rating_min_format" = "Puan %d+";
+"filter.sort_year" = "Yıl";
+"groups.add_to_group" = "Gruba Ekle";
+"groups.create" = "Grup Oluştur";
+"groups.delete" = "Grubu Sil";
+"groups.empty" = "Henüz grup yok. Favorilerinizi düzenlemek için bir grup oluşturun.";
+"groups.group_empty" = "Bu grup boş.";
+"groups.name_placeholder" = "Grup adı";
+"groups.remove_item" = "Gruptan Kaldır";
+"groups.rename" = "Grubu Yeniden Adlandır";
+"groups.title" = "Favori Grupları";
+"groups.unavailable" = "Kullanılamıyor";
+"meta.country" = "Ülke";
+"newcontent.badge" = "YENİ";
+"newcontent.banner.title" = "Yenilikler";
+"newcontent.count.channels_format" = "%@ yeni kanal";
+"newcontent.count.episodes_format" = "%@ yeni bölüm";
+"newcontent.count.movies_format" = "%@ yeni film";
+"newcontent.count.series_format" = "%@ yeni dizi";
+"newcontent.empty" = "Son 7 günde yeni bir şey yok.";
+"newcontent.group.channels" = "Kanallar";
+"newcontent.group.movies" = "Filmler";
+"newcontent.group.series" = "Diziler";
+"newcontent.recently_added" = "Son Eklenenler";
+"series.continue.next_format" = "Sonraki: %@";
+"series.continue.title" = "Dizilere Devam Et";
+"series.mark_unwatched" = "İzlenmedi Olarak İşaretle";
+"series.mark_watched" = "İzlendi Olarak İşaretle";
+"series.progress.format" = "%d / %d bölüm izlendi";
+"series.progress.percent_format" = "%d%% izlendi";
+"series.progress.title" = "İlerleme";
+"settings.show_empty_categories.desc" = "İçinde öğe olmayan kategorileri göster.";
+"settings.show_empty_categories.title" = "Boş Kategorileri Göster";
+"watchlater.add" = "Daha Sonra İzleye Ekle";
+"watchlater.remove" = "Daha Sonra İzleden Kaldır";
+
+/* MARK: Build 61 (b9) */
+"datasaver.desc" = "Hücresel bağlantıda arka plan yenilemeyi ve kanal ön ısıtmayı duraklatır.";
+"datasaver.title" = "Hücreselde veri tasarrufu";
+"deadchannels.clear.title" = "Ölü kanal işaretlerini temizle (%d)";
+"deadchannels.hide.desc" = "Üst üste üç kez oynatılamayan kanallar kanal listelerinden gizlenir.";
+"deadchannels.hide.title" = "Ölü kanalları gizle";
+"loudness.desc" = "Yüksek ve düşük sesli kanalları dengeler (FFmpeg motoruyla oynatılan yayınlar için geçerlidir).";
+"loudness.title" = "Ses düzeyi normalleştirme";
+"perf.ttff.line" = "İlk kareye kadar süre: %d örnek · son %d ms · medyan %d ms";
+"repair.restored_message" = "Güncelleme kitaplığınızı yükseltemedi, bu yüzden hemen önce alınan otomatik yedekten geri yüklendi. Oynatma listeleriniz, favorileriniz ve geçmişiniz sağlam. Lütfen uygulamayı daha sonra tekrar güncellemeyi deneyin.";
+"repair.restored_title" = "Kitaplık yedekten geri yüklendi";
+"sort.working_first" = "Önce çalışanlar";
+
+/* MARK: Build 61 (b10) */
+"addplaylist.error.bad_credentials" = "Sunucu bu kullanıcı adını veya şifreyi kabul etmedi. Kontrol edip tekrar deneyin.";
+"addplaylist.error.empty" = "Kaynak yüklendi ancak içinde kanal yok. Adresi kontrol edip tekrar deneyin.";
+"addplaylist.error.expired" = "Bu sağlayıcı hesabı sona ermiş. Sağlayıcınızla yenileyip tekrar deneyin.";
+"addplaylist.error.invalid_url" = "Bu adres doğru görünmüyor. Sunucu adresini kontrol edip tekrar deneyin.";
+"addplaylist.error.server" = "Sunucu isteği reddetti. Birazdan tekrar deneyin.";
+"addplaylist.error.unreachable" = "Sunucuya ulaşılamadı. Bağlantınızı ve sunucu adresini kontrol edip tekrar deneyin.";
+"addplaylist.field.backup_url" = "Yedek sunucu URL'si (isteğe bağlı)";
+"addplaylist.field.backup_url.placeholder" = "http://backup.example.com";
+"addplaylist.progress.title" = "Oynatma listeniz ekleniyor";
+"addplaylist.section.connection" = "Bağlantı";
+"addplaylist.stage.channels" = "Kanallar yükleniyor";
+"addplaylist.stage.connecting" = "Sunucuya bağlanılıyor";
+"addplaylist.stage.movies_series" = "Filmler ve diziler yükleniyor";
+"addplaylist.stage.state.active" = "Sürüyor";
+"addplaylist.stage.state.done" = "Tamam";
+"addplaylist.stage.state.failed" = "Başarısız";
+"addplaylist.stage.state.pending" = "Bekliyor";
+"addplaylist.stage.verifying" = "Hesap doğrulanıyor";
+"addplaylist.summary.compatibility" = "Örneklenen %d yayından %d tanesine ulaşılabiliyor";
+"addplaylist.summary.compatibility.method" = "Her örnek yayın kısaca açılarak kontrol edildi — tam oynatma yapılmadı.";
+"addplaylist.summary.expiry" = "Sağlayıcı aboneliği %@ tarihinde bitiyor";
+"addplaylist.summary.live" = "%@ canlı kanal";
+"addplaylist.summary.movies" = "%@ film";
+"addplaylist.summary.provider_note" = "Super X ücretsizdir. Herhangi bir abonelik Super X ile değil, kendi TV sağlayıcınızladır.";
+"addplaylist.summary.series" = "%@ dizi";
+"addplaylist.summary.title" = "Oynatma listesi eklendi";
+"expired.message" = "Sağlayıcınızdaki aboneliğiniz %@ tarihinde sona erdi.";
+"expired.provider_note" = "Super X ücretsizdir — bu abonelik Super X ile değil, TV sağlayıcınızladır. Sağlayıcınızla yenileyin ya da bu listeyi değiştirin veya kaldırın.";
+"expired.remove" = "Listeyi kaldır";
+"expired.renew" = "Yenile";
+"expired.renew.hint" = "Bilgilerini güncellemeniz için bu listenin ayarlarını açar";
+"expired.switch" = "Liste değiştir";
+"expired.title" = "Aboneliğiniz sona erdi";
+"headers.backup.note" = "Ana sunucuya ulaşılamazsa uygulama bunun yerine bu adresi dener.";
+"headers.custom" = "Özel başlıklar (isteğe bağlı)";
+"headers.custom.placeholder" = "Ad: Değer — satır başına bir tane";
+"headers.user_agent" = "User-Agent (isteğe bağlı)";
+"headers.user_agent.placeholder" = "Özel User-Agent";
+"nightmode.footer" = "Yüksek sesleri yumuşatarak düşük ses seviyesinde diyalogların net kalmasını sağlar. Sonraki yayından itibaren, yerleşik FFmpeg motoruyla oynatılan içerikte geçerlidir.";
+"nightmode.section" = "Diyalog / Gece Modu";
+"nightmode.title" = "Gece modu (daha net diyalog)";
+"player.a11y.favorite.hint" = "Favorilere eklemek veya çıkarmak için iki kez dokunun";
+"player.a11y.play_pause.hint" = "Oynatmak veya duraklatmak için iki kez dokunun";
+"player.a11y.track_settings.hint" = "Ses, altyazı ve oynatma ayarlarını açar";
+"reducefx.desc" = "Parıltı, paralaks ve ağır görsel efektleri kapatır ve görseller için daha az bellek kullanır.";
+"reducefx.title" = "Efektleri azalt";
+"searchhistory.clear" = "Temizle";
+"searchhistory.rerun.hint" = "Bu aramayı tekrar çalıştırır";
+"searchhistory.title" = "Son aramalar";
+"storage.clear_search_history" = "Arama geçmişini temizle";
+"storage.clear_search_history.confirm_message" = "Bu, son aramalarınızı kaldırır. Geri alınamaz.";
+"storage.clear_search_history.confirm_title" = "Arama geçmişi temizlensin mi?";
+"storage.clear_watch_history" = "İzleme geçmişini temizle";
+"storage.clear_watch_history.confirm_message" = "Bu, İzlemeye Devam Et, Dizilere Devam Et ve Son Kanallar bölümlerini kaldırır. Geri alınamaz.";
+"storage.clear_watch_history.confirm_title" = "İzleme geçmişi temizlensin mi?";
+"subscription.status" = "Durum";
+
+/* MARK: Build 61 (b12) */
+
+/* MARK: Build 61 (b13) */
+"metrickit.cpu_format" = "%d CPU istisnası";
+"metrickit.crashes_format" = "%d çökme";
+"metrickit.disk_format" = "%d disk yazma istisnası";
+"metrickit.hangs_format" = "%d donma";
+"metrickit.summary_format" = "iOS tanılama raporları: %@.";
+"offline.banner" = "Çevrimdışısınız — kayıtlı içerik gösteriliyor";
+"offline.message" = "Çevrimdışısınız. Bunun için internet gerekir — bağlantınızı kontrol edip tekrar deneyin.";
+"offline.title" = "Bağlantı yok";
+"onboarding.get_started" = "Başla";
+"onboarding.next" = "İleri";
+"onboarding.page1.body" = "Super X, zaten sahip olduğunuz IPTV listesi için bir oynatıcıdır. Kendi kanalını veya aboneliğini sunmaz.";
+"onboarding.page1.title" = "TV'niz, listeniz";
+"onboarding.page2.body" = "Xtream hesabınızla giriş yapın veya bir M3U liste bağlantısı yükleyin — kanallarınız, filmleriniz ve dizileriniz hemen görünür.";
+"onboarding.page2.title" = "Saniyeler içinde bağlanın";
+"onboarding.page3.body" = "Oynatma listeleriniz ve izleme geçmişiniz bu cihazda kalır ve yalnızca kendi iCloud'unuz üzerinden senkronize edilir — asla sunucularımıza gönderilmez. Gol uyarılarını açarsanız, bildirim sunucumuz yalnızca anlık bildirim token'ınızı ve takip ettiğiniz takımları alır.";
+"onboarding.page3.title" = "Tasarımı gereği gizli";
+"onboarding.skip" = "Atla";
+"restored.notice_many_format" = "%d liste otomatik olarak geri yüklendi — giriş gerekmez.";
+"restored.notice_one" = "Listeniz otomatik olarak geri yüklendi — giriş gerekmez.";
+"restored.title" = "Listeler geri yüklendi";
+"sections.library" = "Kitaplığı göster";
+"sections.matches" = "Bugünün maçlarını göster";
+"sections.movies" = "Filmleri göster";
+"sections.series" = "Dizileri göster";
+"speedtest.method_format" = "Sağlayıcınızın kendi sunucusundan kısa bir indirmeyle ölçüldü (örnek %@ MB). Yaklaşık değerdir.";
+"speedtest.response_format" = "Yanıt süresi: %d ms";
+"speedtest.run" = "Bağlantı ve hız testi";
+"speedtest.throughput_format" = "İndirme hızı: ~%@ Mbps";
+"speedtest.verdict.good" = "Bağlantı iyi görünüyor";
+"speedtest.verdict.unreachable" = "Sunucuya ulaşılamıyor";
+"speedtest.verdict.weak" = "Bağlantı zayıf";
+"update.banner_format" = "Super X %@ kullanılabilir";
+"update.dismiss" = "Kapat";
+
+/* MARK: Build 61 (b7) */
+"b7.loader.loading" = "Yükleniyor";
+
+/* MARK: Build 61 (b14) */
+"player.a11y.skip_back_10" = "10 saniye geri";
+"player.a11y.skip_forward_10" = "10 saniye ileri";
+"player.controls.lock" = "Kontrolleri kilitle";
+"player.controls.locked" = "Kontroller kilitli";
+"player.controls.speed" = "Hız";
+"player.controls.unlock_hold" = "Kilidi açmak için basılı tutun";
+"player.info.bitrate" = "Bit hızı";
+"player.info.buffer" = "Arabellek";
+"player.info.network" = "Ağ";
+"player.info.resolution" = "Çözünürlük";
+"player.info.title" = "Yayın bilgisi";
+
+/* MARK: Build 61 (b15) */
+"applock.enable" = "Açılışta Uygulamayı Kilitle";
+"applock.enable.desc" = "Super X'i her açışınızda veya uygulamaya her dönüşünüzde Face ID, cihaz parolanız ya da bir uygulama PIN'i isteyin.";
+"applock.locked_desc" = "Devam etmek için kilidi açın.";
+"applock.locked_title" = "Super X kilitli";
+"applock.note" = "Bu, tüm uygulamayı kilitler. Yalnızca uygulama içindeki kategorileri kilitleyen ebeveyn PIN'inden ayrıdır.";
+"applock.passcode_note" = "Her zaman cihaz parolanızla kilidi açabilirsiniz, bu yüzden asla dışarıda kalmazsınız.";
+"applock.pin_change" = "Uygulama PIN'ini Değiştir";
+"applock.pin_confirm_new" = "Yeni uygulama PIN'ini onaylayın";
+"applock.pin_digits_entered" = "%d rakam girildi";
+"applock.pin_enter" = "Uygulama PIN'inizi girin";
+"applock.pin_enter_current" = "Mevcut uygulama PIN'i";
+"applock.pin_enter_new" = "Yeni uygulama PIN'i";
+"applock.pin_mismatch" = "İki PIN eşleşmiyor.";
+"applock.pin_or" = "veya uygulama PIN'inizi kullanın";
+"applock.pin_remove" = "Uygulama PIN'ini Kaldır";
+"applock.pin_set" = "Uygulama PIN'i Belirle";
+"applock.pin_wrong" = "Bu PIN eşleşmiyor. Tekrar deneyin.";
+"applock.title" = "Uygulama Kilidi";
+"applock.unlock" = "Kilidi Aç";
+"applock.unlock_faceid" = "Face ID ile Aç";
+"applock.unlock_passcode" = "Cihaz Parolasıyla Aç";
+"applock.unlock_touchid" = "Touch ID ile Aç";
+
+/* MARK: Build 61 (fa) */
+"audioonly.badge" = "Yalnızca ses";
+"audioonly.default.desc" = "Canlı kanallar, kanal bazında değiştirilmedikçe yalnızca sesle (videosuz) oynatılır. Pil ve veri tasarrufu sağlar.";
+"audioonly.default.title" = "Varsayılan Olarak Yalnızca Ses";
+"audioonly.off" = "Yalnızca Sesi Kapat";
+"audioonly.on" = "Yalnızca Sesi Aç";
+
+// Build 63: matches detail / follow / extras (items 8b-12)
+/* Build 83: league browser + standings Short/Full modes. */
+
+/* Build 65: redesign surfaces (display, settings hub, EPG cards, match tabs, favorites shelves, downloads dashboard). */
+"display.accent" = "Vurgu rengi";
+"display.automatic" = "Otomatik";
+"display.automatic.desc" = "Cihazınızı döndürdüğünüzde düzenler otomatik uyum sağlar — poster rafları ve ızgaralar dikey ile yatay arasında yeniden akar. Tema, sistem ayarınızı takip edebilir.";
+"display.density" = "Ana ekran aralığı";
+"display.density.comfortable" = "Rahat";
+"display.density.compact" = "Kompakt";
+"display.poster_size" = "Poster boyutu";
+"display.poster_size.large" = "Büyük";
+"display.poster_size.medium" = "Orta";
+"display.poster_size.small" = "Küçük";
+"display.preview" = "Önizleme";
+"display.preview.note" = "Aşağıdaki seçenekleri değiştirdikçe önizleme canlı güncellenir.";
+"display.theme" = "Tema";
+"display.title" = "Görünüm";
+"download.dashboard.free" = "Cihazda boş alan";
+"download.dashboard.items" = "İndirilenler";
+"download.dashboard.limit" = "Sınır";
+"download.dashboard.percent" = "%%%d kullanıldı";
+"favorites.empty.all" = "Henüz favori yok. Buraya eklemek için herhangi bir kanal, film veya dizideki yıldıza dokunun.";
+"favorites.shelf.channels" = "Favori Kanallar";
+"favorites.shelf.movies" = "Favori Filmler";
+"favorites.shelf.series" = "Favori Diziler";
+
+"settings.hub.account" = "Hesap";
+"settings.hub.parental_locks" = "Ebeveyn Kontrolleri ve Kilitler";
+"settings.hub.backup_data" = "Yedekleme ve Veriler";
+"storage.unavailable.title" = "Depolama açılamadı";
+"storage.unavailable.message" = "Super X depolamasını açamadı. Kaydedilmiş verileriniz silinmedi. Açmayı bir kez daha denemek için «Tekrar Dene»ye dokunun — sorun devam ederse uygulamayı yeniden başlatmak yardımcı olabilir.";
+"storage.unavailable.retry_failed" = "Depolama hâlâ açılamıyor. Verileriniz hâlâ silinmedi — lütfen uygulamayı yeniden başlatıp tekrar deneyin.";
+"settings.hub.section_general" = "Genel";
+"settings.hub.section_media" = "Medya";
+"settings.hub.section_security_data" = "Güvenlik ve Veriler";
+"settings.hub.subtitles_audio" = "Altyazı ve Ses";
+"settings.hub.backup_restore" = "Yedekleme ve Geri Yükleme";
+"settings.hub.playlist_count_one" = "1 playlist";
+"settings.hub.playlists_count_format" = "%d playlist";
+"settings.hub.active_until_format" = "%@ tarihine kadar aktif";
+
+/* Build 84: combined sports update */
+
+
+
+// Build 87: NHL/F1/tennis/golf/UFC, calendar, live wall,
+// player compare, gate tagline + import timeline states.
+"common.retry" = "Tekrar dene";
+"gate.a11y.progress_announcement" = "Yükleniyor: yüzde %d";
+"gate.import.back" = "Geri";
+"gate.tagline" = "Gişe filmleri • Canlı etkinlikler • Her zaman ücretsiz";
+"gate.import.checking_streams" = "Yayınlar kontrol ediliyor";
+"gate.import.current" = "Şu an";
+"gate.import.so_far" = "şu ana kadar";
+"gate.import.auto_enter" = "Yükleme bittiğinde otomatik olarak girersiniz.";
+"gate.import.expires" = "%@ tarihinde bitiyor";
+"gate.import.checking_note" = "Canlı yayınlardan örnekler oynatılarak kontrol ediliyor";
+"catalog.count_of_total" = "%@ / %@";
+"live.group.count_format" = "%@ / %@";
+"player.channel_list.title" = "Kanallar";
+"settings.hub.refresh" = "Yenile";
+
+// Build 90
+"playlists.actions" = "Oynatma listesi işlemleri";
+
+// MARK: - Build 91
+
+// MARK: - Build 91 (fixer)
+
+/* Build 92 additions */
+"playlists.last_refreshed_format" = "Son yenileme: %@";
+"detail.more_from_director_format" = "Diğer %@ çalışmaları";
+
+/* Build 92 wave 2 */
+"notifications.reminder.match_format" = "%@ - %@";
+"notifications.reminders.title" = "Maç hatırlatıcıları";
+"pin.forgot" = "PIN'i unuttunuz mu?";
+"pin.forgot.auth_reason" = "Ebeveyn PIN'inizi sıfırlamak için kimliğinizi doğrulayın";
+"search.people" = "Kişiler";
+"search.people_count_format" = "%d yapım";
+
+// Build 93
+"backup.import.cancelled" = "İçe aktarma iptal edildi. Yedekten hiçbir şey uygulanmadı.";
+"backup.import.done_history_format" = "%d oynatma listesi içe aktarıldı · %d favori · %d daha sonra izlenecek öğe · %d geçmiş öğesi";
+"backup.import.passwords.message" = "Bu yedeğin oynatma listeleri parolasız kaydedildi. Her parolayı girin, ardından içe aktarmayı tamamlamak için Kaydet'e dokunun. Siz kaydetmeden hiçbir şey uygulanmaz.";
+"backup.import.summary_history_format" = "Bu yedek %d oynatma listesi, %d favori, %d daha sonra izlenecek öğe, %d geçmiş öğesi ve %d ayar içeriyor. Siz onaylayana kadar hiçbir şey uygulanmaz.";
+"download.empty.message_m3u" = "İndirmeler ve canlı kayıtlar burada görünecek.";
+"home.continue.placeholder" = "İzledikleriniz burada görünecek, kaldığınız yerden devam etmeye hazır.";
+"home.matches.placeholder" = "Skorlar ve sonuçlar maç günlerinde burada görünecek.";
+"home.matches.none_today" = "Bugün canlı veya bitmiş maç yok.";
+"home.matches.load_failed" = "Bugünün maçları yüklenemedi.";
+"notifications.permission.allow" = "Bildirimlere İzin Ver";
+"notifications.permission.off" = "Bildirimler kapalı";
+"notifications.permission.off_desc" = "Super X için bildirimler kapalıyken maç hatırlatıcıları ve abonelik uyarıları gelmez — uygulamada ayarlanmış olsalar bile.";
+"notifications.permission.on" = "Bildirimlere izin verildi";
+"notifications.permission.on_desc" = "Maç hatırlatıcıları ve abonelik uyarıları size ulaşabilir.";
+"notifications.permission.open_settings" = "iOS Ayarlarını Aç";
+"notifications.permission.undecided" = "Bildirimlere henüz izin verilmedi";
+"notifications.permission.undecided_desc" = "Bildirimlere izin verilene kadar Super X maç hatırlatıcıları veya abonelik uyarıları gönderemez.";
+"onboarding.page4.body" = "Maçlar'da canlı skorları ve programları takip edin — ücretsiz, oynatma listesi gerekmez. Çevrimdışı izlemek için filmleri, bölümleri ve kayıtları indirin.";
+"onboarding.page4.title" = "Canlı spor ve indirmeler";
+"settings.icloud.covers" = "Ayarlarınızı, favorilerinizi ve izleme geçmişinizi aynı iCloud hesabındaki diğer cihazlarınızla senkronize eder.";
+"settings.icloud.last_synced_format" = "Son senkronizasyon: %@";
+"settings.icloud.never_synced" = "Bu cihazda henüz senkronize edilmedi";
+"settings.icloud.off" = "Kapalı";
+"settings.icloud.off_desc" = "Bu cihazda kullanılabilir bir iCloud hesabı yok, bu yüzden hiçbir şey senkronize edilmiyor.";
+"settings.icloud.on" = "Açık";
+"settings.icloud.playlists_note" = "Oynatma listesi kimlik bilgileri Anahtar Zinciri'nde saklanır ve yalnızca kendi iCloud Anahtar Zinciriniz üzerinden senkronize edilir — sunucularımıza asla ulaşmaz.";
+"settings.icloud.title" = "iCloud Senkronizasyonu";
+"settings.sign_out.message" = "Bu, her oynatma listesinin kayıtlı parolasını bu cihazdan ve iCloud Anahtar Zincirinizden kaldırır. Oynatma listeleriniz, favorileriniz ve geçmişiniz bu cihazda kalır. Bir oynatma listesini tekrar kullanmak için, Hesap sayfasından (Düzenle) parolasını yeniden girin.";
+"storage.database" = "Katalog ve veritabanı";
+"storage.downloads" = "İndirilenler";
+"storage.image_cache_limit" = "Görüntü önbelleği sınırı";
+"storage.image_cache_limit.desc" = "Super X'in kanal logoları ve posterler için kullanabileceği en fazla alan. En eski görüntüler önce kaldırılır.";
+"storage.total" = "Toplam";
+"catchup.ago_days_format" = "%d gün önce";
+"catchup.ago_hours_format" = "%d sa önce";
+"catchup.ago_minutes_format" = "%d dk önce";
+"catchup.custom_start" = "Özel başlangıç zamanı";
+"catchup.quick_title" = "Geri git";
+"catchup.title" = "Geri izleme";
+"catchup.window_days_format" = "Son %d gün kullanılabilir";
+"channels.preview.category" = "Kategori";
+"channels.unavailable" = "Kullanılamıyor";
+"common.more_actions" = "Diğer İşlemler";
+"detail.loading_movie" = "Film bilgileri yükleniyor...";
+"detail.share" = "Paylaş";
+"meta.age_rating" = "Yaş Sınırı";
+"meta.original_title" = "Orijinal Başlık";
+"series.mark_season_unwatched" = "Sezonu İzlenmedi Olarak İşaretle";
+"series.mark_season_watched" = "Sezonu İzlendi Olarak İşaretle";
+"series.mark_series_unwatched" = "Diziyi İzlenmedi Olarak İşaretle";
+"series.mark_series_watched" = "Diziyi İzlendi Olarak İşaretle";
+
+/* Build 94 */
+"player.next_episode.button" = "Sonraki Bölüm";
+"player.glass.appearance_hint" = "Yazı boyutu, renk ve arka plan";
+
+/* Build 95: Settings hub information architecture */
+"settings.hub.section_playlist_account" = "Playlist ve Hesap";
+"settings.hub.section_playback" = "Oynatma";
+"settings.hub.section_appearance" = "Görünüm";
+"settings.hub.section_storage_data" = "Depolama ve Veriler";
+"settings.hub.section_notifications" = "Bildirimler";
+"settings.hub.section_privacy_security" = "Gizlilik ve Güvenlik";
+"settings.hub.section_about" = "Hakkında";
+"pin.shared.desc" = "Bu tek PIN; Ayarlar, ebeveyn denetimleri ve Uygulama Kilidi'ni korur. Ayrı bir uygulama PIN'i yoktur.";
+"applock.enable.shared_desc" = "Super X'i her açışınızda veya uygulamaya her dönüşünüzde Face ID, cihaz parolanız ya da PIN'iniz istensin.";
+"applock.shared_pin_note" = "Uygulama Kilidi yukarıdaki PIN'in aynısını kullanır — Ebeveyn PIN'i bölümünden ayarlayın, değiştirin veya kaldırın.";
+"applock.legacy_pin_note" = "Bu cihazda hâlâ eski, ayrı bir uygulama PIN'i saklı. Onu kaldırın — yukarıdaki PIN artık tek PIN'dir.";
+"settings.group.motion_sound" = "Hareket ve Ses";
+"record.error.input_open_failed" = "Kayıt başarısız: kaynak açılamadı (%d).";
+"record.error.no_video" = "Kayıt başarısız: kanalın video akışı yok.";
+"record.error.output_open_failed" = "Kayıt başarısız: kayıt dosyası oluşturulamadı (%d).";
+"record.error.write_failed" = "Kayıt başarısız: kayıt yazılamadı (%d).";
+"record.error.read_failed" = "Kayıt başarısız: kaynak okunamadı (%d).";
+
+"detail.more_like_this_reason_genre" = "Aynı tür · %@";
+"detail.more_like_this_reason_person" = "%@ ile";
+"detail.downloaded_size_format" = "İndirildi · %@";
+
+// Build 96 (Settings gaps-close: #4, #6, #8, #10, #12, #13, #15, #16, #17, #9)
+"common.yes" = "Evet";
+"notifications.expiry_window.title" = "Bitiş uyarısı";
+"notifications.expiry_window.days_format" = "%d gün önce";
+"datasaver.active_now" = "Şu anda aktif — hücresel bağlantıdasınız, bu yüzden arka plan yenileme ve ön ısıtma duraklatıldı.";
+"settings.playback.track_prefs.title" = "Hatırlanan parça seçimleri";
+"settings.playback.track_prefs.audio_format" = "Ses: %@";
+"settings.playback.track_prefs.subtitle_format" = "Altyazılar: %@";
+"settings.playback.track_prefs.subtitle_off" = "Altyazılar: Kapalı";
+"settings.playback.track_prefs.per_content" = "Bazı içeriklerin kendi parça seçimleri vardır.";
+"settings.playback.track_prefs.clear" = "Parça seçimlerini temizle";
+"downloads.sort.size" = "Boyut";
+"downloads.auto_delete.title" = "İzlenenleri otomatik sil";
+"downloads.auto_delete.days_format" = "%d gün sonra";
+"settings.account.trial" = "Deneme hesabı";
+"settings.account.created" = "Hesap oluşturuldu";
+"settings.icloud.sync_now" = "Şimdi Senkronize Et";
+"settings.backup.last_format" = "Son yedek: %@";
+"settings.backup.never" = "Son yedek: Hiç alınmadı";
+"settings.backup.excludes_downloads" = "Yedekler oynatma listelerini, favorileri, izleme geçmişini ve ayarları içerir — indirilen video dosyaları dahil değildir ve geri yükleme sonrası yeniden indirilebilir.";
+"applock.relock.title" = "Kilit açmayı iste";
+"applock.relock.immediately" = "Hemen";
+"favorites.remove_all" = "Tüm Favorileri Kaldır";
+"favorites.remove_all.message_format" = "Bu, bu oynatma listesindeki %d favorinin tümünü kaldırır. Bu geri alınamaz.";
+
+/* Build 96: sports gaps close */
+"player.aspect_center" = "1:1";
+"player.aspect_ratio_format" = "En boy oranı: %@";
+"browse.decade_format" = "%@'ler (%@)";

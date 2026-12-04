@@ -10,6 +10,9 @@ nonisolated enum VODSortOption: String, CaseIterable, Identifiable {
     case nameDesc
     case ratingDesc
     case recentlyAdded
+    /// Build 61 (B8, C1): newest-first by the record's own release
+    /// year (parsed from `releaseDate`); undated items go last.
+    case yearDesc
 
     var id: String { rawValue }
 
@@ -22,6 +25,7 @@ nonisolated enum VODSortOption: String, CaseIterable, Identifiable {
         case .nameDesc: return "sort.name_desc"
         case .ratingDesc: return "sort.rating_desc"
         case .recentlyAdded: return "sort.recently_added"
+        case .yearDesc: return "filter.sort_year"
         }
     }
 
@@ -32,6 +36,7 @@ nonisolated enum VODSortOption: String, CaseIterable, Identifiable {
         case .nameDesc: return "arrow.down"
         case .ratingDesc: return "star"
         case .recentlyAdded: return "clock"
+        case .yearDesc: return "calendar"
         }
     }
 
@@ -49,18 +54,53 @@ nonisolated enum VODSortOption: String, CaseIterable, Identifiable {
                 $0.stream.name.localizedCaseInsensitiveCompare($1.stream.name) == .orderedDescending
             }
         case .ratingDesc:
-            return items.sorted { a, b in
-                let r1 = CatalogRatingValue.parse(a.stream.rating)
-                let r2 = CatalogRatingValue.parse(b.stream.rating)
-                if r1 != r2 { return r1 > r2 }
-                // Stable tie-break by API order so equal/unrated items stay grouped.
-                return a.stream.sortIndex < b.stream.sortIndex
+            // Build 92 (a03 F1): sort by the ONE normalized value
+            // the cards display (ContentRating.normalizedRating10 —
+            // rating5Based-aware). The old comparator parsed the
+            // raw `rating` string alone and ignored rating5Based,
+            // so the order contradicted the ★ chips on the cards.
+            // Keys are computed once per item, not per comparison.
+            let keyed = items.map { item in
+                (
+                    item: item,
+                    key: ContentRating.normalizedRating10(
+                        rating: item.stream.rating,
+                        rating5Based: item.stream.rating5Based
+                    ) ?? -1
+                )
             }
+            return keyed
+                .sorted { a, b in
+                    if a.key != b.key { return a.key > b.key }
+                    // Stable tie-break by API order so equal/unrated items stay grouped.
+                    return a.item.stream.sortIndex < b.item.stream.sortIndex
+                }
+                .map(\.item)
         case .recentlyAdded:
             return items.sorted { a, b in
-                let t1 = a.stream.added.flatMap(Int.init) ?? Int.min
-                let t2 = b.stream.added.flatMap(Int.init) ?? Int.min
+                // B95-errors (cross-team finding, Series + Data Layer
+                // workers): this was parsed with strict `Int.init`
+                // while EVERY other movie "newest" computation
+                // (PlaylistContentStore's shared ranking, VODView's
+                // Newest grid) goes through the tolerant
+                // CatalogTimestampParsing — panels that send `added`
+                // as a date string ("2024-05-01 12:30:00", ISO-8601,
+                // "2024-05-01") produced NO key here, so "Recently
+                // Added" silently degenerated to provider
+                // (sortIndex) order under a newest-first label.
+                // Epoch strings parse identically (the tolerant
+                // parser tries Int first); unparseable values keep
+                // the old fallback (Int.min, then sortIndex).
+                let t1 = CatalogTimestampParsing.epochSeconds(from: a.stream.added) ?? Int.min
+                let t2 = CatalogTimestampParsing.epochSeconds(from: b.stream.added) ?? Int.min
                 if t1 != t2 { return t1 > t2 }
+                return a.stream.sortIndex < b.stream.sortIndex
+            }
+        case .yearDesc:
+            return items.sorted { a, b in
+                let y1 = DetailFormatting.releaseYear(from: a.stream.releaseDate) ?? Int.min
+                let y2 = DetailFormatting.releaseYear(from: b.stream.releaseDate) ?? Int.min
+                if y1 != y2 { return y1 > y2 }
                 return a.stream.sortIndex < b.stream.sortIndex
             }
         }

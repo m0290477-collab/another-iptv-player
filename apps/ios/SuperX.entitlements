@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- B5 (build 61) Item 3: iCloud — CloudKit private database
+	     (favorites) + NSUbiquitousKeyValueStore (settings whitelist).
+	     SIGNING RISK: the App ID must have the iCloud capability with
+	     this container enabled, or signing/archiving fails. -->
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.irqus.superx</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+	<!-- Build 96 (OPPONENTS-96 lead audit): push notifications —
+	     without aps-environment, registerForRemoteNotifications()
+	     failed at OS level and the build-84/87 kickoff watcher
+	     could never deliver. The App ID carries the Push
+	     capability and the App Store profile was regenerated
+	     2026-11-22 to carry this entitlement; the watcher server
+	     sends to the production APNs host
+	     (SUPERX_APNS_PRODUCTION=1). -->
+	<key>aps-environment</key>
+	<string>production</string>
+</dict>
+</plist>

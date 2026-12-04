@@ -17,9 +17,27 @@ extension KeyedDecodingContainer {
         if let intValue = try? decodeIfPresent(Int.self, forKey: key) {
             return intValue
         } else if let stringValue = try? decodeIfPresent(String.self, forKey: key) {
-            return Int(stringValue)
+            // Panels also send integer fields as float-strings
+            // ("3600.0") or padded (" 42") — a strict Int() parse
+            // dropped those to nil.
+            let trimmed = stringValue.trimmingCharacters(in: .whitespaces)
+            if let intValue = Int(trimmed) { return intValue }
+            return Double(trimmed).map { Int($0) }
         } else if let doubleValue = try? decodeIfPresent(Double.self, forKey: key) {
             return Int(doubleValue)
+        }
+        return nil
+    }
+
+    func decodeFlexibleDoubleIfPresent(forKey key: K) -> Double? {
+        if let doubleValue = try? decodeIfPresent(Double.self, forKey: key) {
+            return doubleValue
+        } else if let intValue = try? decodeIfPresent(Int.self, forKey: key) {
+            return Double(intValue)
+        } else if let stringValue = try? decodeIfPresent(String.self, forKey: key) {
+            // Panels commonly send rating fields as strings
+            // ("4.5"); a strict Double decode dropped them to nil.
+            return Double(stringValue.trimmingCharacters(in: .whitespaces))
         }
         return nil
     }
@@ -125,9 +143,9 @@ struct XtreamCategory: Codable, Identifiable {
     let categoryName: String?
     let parentId: Int?
     
-    // Deterministik fallback: her erişimde yeni UUID üretmek hem SwiftUI diff'ini
-    // bozuyor hem de her yeniden senkronda DB'ye yeni mükerrer kategori satırı
-    // ekletiyordu (id upsert anahtarı).
+    // Deterministic fallback: generating a new UUID on every access both broke the SwiftUI diff
+    // and made every re-sync add a new duplicate category row to the DB
+    // (the id is the upsert key).
     var id: String { categoryId ?? "noid-\(categoryName ?? "")" }
     
     enum CodingKeys: String, CodingKey {
@@ -155,6 +173,9 @@ struct XtreamLiveStream: Codable, Identifiable {
     /// Catch-up flags — present in raw `get_live_streams` JSON, previously undecoded.
     let tvArchive: Int?
     let tvArchiveDuration: Int?
+    /// Build 61 (B8, H5): the provider's channel number (`num`),
+    /// present in raw get_live_streams JSON, previously undecoded.
+    let num: Int?
 
     var id: Int { streamId ?? 0 }
 
@@ -167,6 +188,7 @@ struct XtreamLiveStream: Codable, Identifiable {
         case isAdult = "is_adult"
         case tvArchive = "tv_archive"
         case tvArchiveDuration = "tv_archive_duration"
+        case num
     }
 
     init(from decoder: Decoder) throws {
@@ -179,6 +201,7 @@ struct XtreamLiveStream: Codable, Identifiable {
         isAdult = container?.decodeFlexibleIntIfPresent(forKey: .isAdult)
         tvArchive = container?.decodeFlexibleIntIfPresent(forKey: .tvArchive)
         tvArchiveDuration = container?.decodeFlexibleIntIfPresent(forKey: .tvArchiveDuration)
+        num = container?.decodeFlexibleIntIfPresent(forKey: .num)
     }
 }
 
@@ -191,6 +214,12 @@ struct XtreamVODStream: Codable, Identifiable {
     let containerExtension: String?
     let isAdult: Int?
     let added: String?
+    /// `rating_5based` is part of the get_vod_streams payload but
+    /// was never decoded — list-imported movies kept a nil
+    /// rating5Based until (unless) a detail fetch filled it, so
+    /// Top Rated / rating sorts silently ignored the panel's
+    /// 5-based score for every catalog movie.
+    let rating5Based: Double?
 
     var id: Int { streamId ?? 0 }
 
@@ -203,6 +232,7 @@ struct XtreamVODStream: Codable, Identifiable {
         case containerExtension = "container_extension"
         case isAdult = "is_adult"
         case added
+        case rating5Based = "rating_5based"
     }
 
     init(from decoder: Decoder) throws {
@@ -215,6 +245,7 @@ struct XtreamVODStream: Codable, Identifiable {
         containerExtension = container?.decodeFlexibleStringIfPresent(forKey: .containerExtension)
         isAdult = container?.decodeFlexibleIntIfPresent(forKey: .isAdult)
         added = container?.decodeFlexibleStringIfPresent(forKey: .added)
+        rating5Based = container?.decodeFlexibleDoubleIfPresent(forKey: .rating5Based)
     }
 }
 
@@ -231,6 +262,12 @@ struct XtreamSeries: Codable, Identifiable {
     let categoryId: String?
     let youtubeTrailer: String?
     let lastModified: String?
+    /// Same drop as VOD: `rating_5based` and `backdrop_path` are
+    /// in the get_series payload but were never decoded, so a
+    /// list-imported series had no 5-based rating and no backdrop
+    /// until its detail page was opened.
+    let rating5Based: Double?
+    let backdropPath: [String]?
 
     var id: Int { seriesId ?? 0 }
 
@@ -241,6 +278,8 @@ struct XtreamSeries: Codable, Identifiable {
         case releaseDate = "releaseDate"
         case youtubeTrailer = "youtube_trailer"
         case lastModified = "last_modified"
+        case rating5Based = "rating_5based"
+        case backdropPath = "backdrop_path"
     }
 
     init(from decoder: Decoder) throws {
@@ -257,6 +296,28 @@ struct XtreamSeries: Codable, Identifiable {
         releaseDate = container?.decodeFlexibleStringIfPresent(forKey: .releaseDate)
         youtubeTrailer = container?.decodeFlexibleStringIfPresent(forKey: .youtubeTrailer)
         lastModified = container?.decodeFlexibleStringIfPresent(forKey: .lastModified)
+        rating5Based = container?.decodeFlexibleDoubleIfPresent(forKey: .rating5Based)
+        backdropPath = Self.decodeBackdropPaths(container)
+    }
+
+    /// Mirrors `XtreamSeriesDetails.decodeBackdropPaths`: panels
+    /// send `backdrop_path` as an array (first element often an
+    /// empty string) or as a plain string; normalize to non-empty
+    /// trimmed values, nil when nothing usable remains.
+    private static func decodeBackdropPaths(
+        _ container: KeyedDecodingContainer<CodingKeys>?
+    ) -> [String]? {
+        guard let container else { return nil }
+        var raw: [String] = []
+        if let arr = try? container.decodeIfPresent([String].self, forKey: .backdropPath) {
+            raw = arr
+        } else if let s = container.decodeFlexibleStringIfPresent(forKey: .backdropPath) {
+            raw = [s]
+        }
+        let cleaned = raw
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return cleaned.isEmpty ? nil : cleaned
     }
 }
 
@@ -275,6 +336,63 @@ struct XtreamSeriesInfoResponse: Codable {
     let seasons: [XtreamSeason]?
     let info: XtreamSeriesDetails?
     let episodes: [String: [XtreamEpisode]]?
+
+    enum CodingKeys: String, CodingKey {
+        case seasons, info, episodes
+    }
+
+    /// Build 66 (W4, item 5a): tolerant per-field decoding, mirroring
+    /// the FailableDecodable pattern used for catalog lists. Panels
+    /// send this payload in messy shapes — `episodes` as `[]` instead
+    /// of a dictionary, `seasons` as an object keyed by season number
+    /// instead of an array, `info` as `[]` instead of an object — and
+    /// the old synthesized decode failed the WHOLE response on any
+    /// one of them. Each top-level field now decodes independently:
+    /// a malformed field lands as nil and the others survive.
+    init(from decoder: Decoder) throws {
+        let container = try? decoder.container(keyedBy: CodingKeys.self)
+        seasons = Self.decodeSeasons(container)
+        info = container.flatMap { c in
+            (try? c.decodeIfPresent(XtreamSeriesDetails.self, forKey: .info)) ?? nil
+        }
+        episodes = Self.decodeEpisodes(container)
+    }
+
+    private static func decodeSeasons(
+        _ container: KeyedDecodingContainer<CodingKeys>?
+    ) -> [XtreamSeason]? {
+        guard let container else { return nil }
+        // Array form (lossy per element, like the catalog lists).
+        if let array = (try? container.decodeIfPresent(
+            [FailableDecodable<XtreamSeason>].self, forKey: .seasons)) ?? nil {
+            return array.compactMap { $0.base }
+        }
+        // Object form: { "1": {…season…}, "2": {…} } — order by the
+        // numeric key so the array matches panel order as closely
+        // as the payload allows.
+        if let object = (try? container.decodeIfPresent(
+            [String: FailableDecodable<XtreamSeason>].self, forKey: .seasons)) ?? nil {
+            let orderedKeys = object.keys.sorted {
+                (Int($0.trimmingCharacters(in: .whitespaces)) ?? Int.max)
+                    < (Int($1.trimmingCharacters(in: .whitespaces)) ?? Int.max)
+            }
+            return orderedKeys.compactMap { object[$0]?.base }
+        }
+        return nil
+    }
+
+    private static func decodeEpisodes(
+        _ container: KeyedDecodingContainer<CodingKeys>?
+    ) -> [String: [XtreamEpisode]]? {
+        guard let container else { return nil }
+        // Dictionary form (lossy per episode). The `[]` array form
+        // fails this decode and lands as nil — same as absent.
+        if let dict = (try? container.decodeIfPresent(
+            [String: [FailableDecodable<XtreamEpisode>]].self, forKey: .episodes)) ?? nil {
+            return dict.mapValues { $0.compactMap { $0.base } }
+        }
+        return nil
+    }
 }
 
 extension XtreamSeriesInfoResponse {
@@ -325,7 +443,18 @@ struct XtreamSeriesDetails: Codable {
     let backdropPath: [String]?
     let youtubeTrailer: String?
     let episodeRunTime: String?
-    
+    /// Build 61 (B8, metadata completion): get_series_info also
+    /// returns the category id — previously undecoded.
+    let categoryId: String?
+    /// Build 96 (TMDB-ready): get_series_info's TMDB id, decoded
+    /// exactly as the movie path decodes it in `XtreamVODInfo`
+    /// (flexible string — panels send it as text or number).
+    /// Series records carried no TMDB id at any layer before
+    /// this; it is persisted on detail open (see the series
+    /// enrichment closure in SeriesDetailView) and keys the
+    /// dormant TMDB enrichment.
+    let tmdbId: String?
+
     enum CodingKeys: String, CodingKey {
         case name, cover, plot, cast, director, genre, rating
         case releaseDate = "releaseDate"
@@ -334,6 +463,8 @@ struct XtreamSeriesDetails: Codable {
         case backdropPath = "backdrop_path"
         case youtubeTrailer = "youtube_trailer"
         case episodeRunTime = "episode_run_time"
+        case categoryId = "category_id"
+        case tmdbId = "tmdb_id"
     }
     
     init(from decoder: Decoder) throws {
@@ -347,11 +478,38 @@ struct XtreamSeriesDetails: Codable {
         rating = container?.decodeFlexibleStringIfPresent(forKey: .rating)
         releaseDate = container?.decodeFlexibleStringIfPresent(forKey: .releaseDate)
         lastModified = container?.decodeFlexibleStringIfPresent(forKey: .lastModified)
-        rating5Based = try? container?.decodeIfPresent(Double.self, forKey: .rating5Based)
-        backdropPath = try? container?.decodeIfPresent([String].self, forKey: .backdropPath)
+        rating5Based = container?.decodeFlexibleDoubleIfPresent(forKey: .rating5Based)
+        backdropPath = Self.decodeBackdropPaths(container)
         youtubeTrailer = container?.decodeFlexibleStringIfPresent(forKey: .youtubeTrailer)
         episodeRunTime = container?.decodeFlexibleStringIfPresent(forKey: .episodeRunTime)
+        categoryId = container?.decodeFlexibleStringIfPresent(forKey: .categoryId)
+        tmdbId = container?.decodeFlexibleStringIfPresent(forKey: .tmdbId)
     }
+
+    /// Round 19 (R19-2): panels are inconsistent about
+    /// `backdrop_path` — most return an ARRAY of URLs whose FIRST
+    /// element is often an empty string, some return a plain STRING,
+    /// and some return relative TMDB paths. The old strict
+    /// `[String]` decode plus `backdropPath?.first` at the call
+    /// sites let an empty/unloadable value reach the image loader
+    /// (which then failed and showed the warning placeholder).
+    /// Normalize here: accept array or string, trim, drop empties.
+    fileprivate static func decodeBackdropPaths(
+        _ container: KeyedDecodingContainer<CodingKeys>?
+    ) -> [String]? {
+        guard let container else { return nil }
+        var raw: [String] = []
+        if let arr = try? container.decodeIfPresent([String].self, forKey: .backdropPath) {
+            raw = arr
+        } else if let s = container.decodeFlexibleStringIfPresent(forKey: .backdropPath) {
+            raw = [s]
+        }
+        let cleaned = raw
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return cleaned.isEmpty ? nil : cleaned
+    }
+
 }
 
 struct XtreamSeason: Codable, Identifiable {
@@ -384,7 +542,7 @@ struct XtreamSeason: Codable, Identifiable {
         overview = container?.decodeFlexibleStringIfPresent(forKey: .overview)
         airDate = container?.decodeFlexibleStringIfPresent(forKey: .airDate)
         episodeCount = container?.decodeFlexibleIntIfPresent(forKey: .episodeCount)
-        voteAverage = try? container?.decodeIfPresent(Double.self, forKey: .voteAverage)
+        voteAverage = container?.decodeFlexibleDoubleIfPresent(forKey: .voteAverage)
     }
 }
 
@@ -394,15 +552,27 @@ struct XtreamEpisode: Codable, Identifiable {
     let title: String?
     let containerExtension: String?
     let info: XtreamEpisodeInfo?
-    
+    // Build 81 (item 5a): many panels carry the episode still at
+    // the TOP level of the episode object (`cover`, `cover_big` or
+    // `image`) rather than inside `info` — build 80 and earlier
+    // never read them, so those stills were dropped at parse time
+    // and the cards fell back to placeholders even though the data
+    // carried a picture.
+    let cover: String?
+    let coverBig: String?
+    let image: String?
+
     enum CodingKeys: String, CodingKey {
         case id
         case episodeNum = "episode_num"
         case title
         case containerExtension = "container_extension"
         case info
+        case cover
+        case coverBig = "cover_big"
+        case image
     }
-    
+
     init(from decoder: Decoder) throws {
         let container = try? decoder.container(keyedBy: CodingKeys.self)
         id = container?.decodeFlexibleStringIfPresent(forKey: .id)
@@ -410,6 +580,25 @@ struct XtreamEpisode: Codable, Identifiable {
         title = container?.decodeFlexibleStringIfPresent(forKey: .title)
         containerExtension = container?.decodeFlexibleStringIfPresent(forKey: .containerExtension)
         info = try? container?.decodeIfPresent(XtreamEpisodeInfo.self, forKey: .info)
+        cover = container?.decodeFlexibleStringIfPresent(forKey: .cover)
+        coverBig = container?.decodeFlexibleStringIfPresent(forKey: .coverBig)
+        image = container?.decodeFlexibleStringIfPresent(forKey: .image)
+    }
+}
+
+extension XtreamEpisode {
+    /// Build 81 (item 5a): the episode's still, resolved from
+    /// EVERY field panels actually use for it — `info.movie_image`,
+    /// `info.cover`, `info.cover_big`, then the episode object's
+    /// own top-level `cover` / `cover_big` / `image`. First
+    /// non-empty wins. Before build 81 the DB write read only the
+    /// first two, so stills carried in any other field were lost
+    /// at import even though the payload contained them.
+    var stillURLString: String? {
+        let candidates = [info?.movieImage, info?.cover, info?.coverBig, cover, coverBig, image]
+        return candidates
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
     }
 }
 
@@ -419,12 +608,18 @@ struct XtreamEpisodeInfo: Codable {
     let rating: String?
     let cover: String?
     let movieImage: String?
-    
+    // Build 81 (item 5a): `cover_big` inside `info` is the
+    // standard episode-still field on many panels and was never
+    // decoded — the single biggest parse-side cause of missing
+    // episode stills (see XtreamEpisode.stillURLString).
+    let coverBig: String?
+
     enum CodingKeys: String, CodingKey {
         case plot, duration, rating, cover
         case movieImage = "movie_image"
+        case coverBig = "cover_big"
     }
-    
+
     init(from decoder: Decoder) throws {
         let container = try? decoder.container(keyedBy: CodingKeys.self)
         plot = container?.decodeFlexibleStringIfPresent(forKey: .plot)
@@ -432,16 +627,33 @@ struct XtreamEpisodeInfo: Codable {
         rating = container?.decodeFlexibleStringIfPresent(forKey: .rating)
         cover = container?.decodeFlexibleStringIfPresent(forKey: .cover)
         movieImage = container?.decodeFlexibleStringIfPresent(forKey: .movieImage)
+        coverBig = container?.decodeFlexibleStringIfPresent(forKey: .coverBig)
     }
 }
 // MARK: - VOD Info
 struct XtreamVODInfoResponse: Codable {
     let info: XtreamVODInfo?
     let movieData: XtreamVODMovieData?
-    
+
     enum CodingKeys: String, CodingKey {
         case info
         case movieData = "movie_data"
+    }
+
+    /// Build 66 (W4, item 5a): tolerant per-field decoding, mirroring
+    /// the FailableDecodable pattern used for catalog lists. Panels
+    /// sometimes send `info` / `movie_data` as `[]` instead of an
+    /// object; the old synthesized decode failed the WHOLE response
+    /// on that. Each field now decodes independently — a malformed
+    /// field lands as nil and the other survives.
+    init(from decoder: Decoder) throws {
+        let container = try? decoder.container(keyedBy: CodingKeys.self)
+        info = container.flatMap { c in
+            (try? c.decodeIfPresent(XtreamVODInfo.self, forKey: .info)) ?? nil
+        }
+        movieData = container.flatMap { c in
+            (try? c.decodeIfPresent(XtreamVODMovieData.self, forKey: .movieData)) ?? nil
+        }
     }
 }
 
@@ -461,7 +673,20 @@ struct XtreamVODInfo: Codable {
     let durationSecs: Int?
     let tmdbId: String?
     let kinopoiskURL: String?
-    
+    // Build 61 (B8, metadata completion): the remaining fields
+    // get_vod_info commonly returns, previously undecoded. All
+    // optional — panels that omit them decode nil and the detail
+    // page simply shows nothing for them.
+    let actors: String?
+    let descriptionText: String?
+    let originalName: String?
+    let age: String?
+    let mpaaRating: String?
+    let country: String?
+    let bitrate: String?
+    let status: String?
+    let rating5Based: Double?
+
     enum CodingKeys: String, CodingKey {
         case name, plot, cast, director, genre, rating, duration
         case movieImage = "movie_image"
@@ -472,8 +697,17 @@ struct XtreamVODInfo: Codable {
         case durationSecs = "duration_secs"
         case tmdbId = "tmdb_id"
         case kinopoiskURL = "kinopoisk_url"
+        case actors
+        case descriptionText = "description"
+        case originalName = "o_name"
+        case age
+        case mpaaRating = "mpaa_rating"
+        case country
+        case bitrate
+        case status
+        case rating5Based = "rating_5based"
     }
-    
+
     init(from decoder: Decoder) throws {
         let container = try? decoder.container(keyedBy: CodingKeys.self)
         name = container?.decodeFlexibleStringIfPresent(forKey: .name)
@@ -485,13 +719,47 @@ struct XtreamVODInfo: Codable {
         genre = container?.decodeFlexibleStringIfPresent(forKey: .genre)
         releaseDate = container?.decodeFlexibleStringIfPresent(forKey: .releaseDate)
         rating = container?.decodeFlexibleStringIfPresent(forKey: .rating)
-        backdropPath = try? container?.decodeIfPresent([String].self, forKey: .backdropPath)
+        backdropPath = Self.decodeBackdropPaths(container)
         youtubeTrailer = container?.decodeFlexibleStringIfPresent(forKey: .youtubeTrailer)
         duration = container?.decodeFlexibleStringIfPresent(forKey: .duration)
         durationSecs = container?.decodeFlexibleIntIfPresent(forKey: .durationSecs)
         tmdbId = container?.decodeFlexibleStringIfPresent(forKey: .tmdbId)
         kinopoiskURL = container?.decodeFlexibleStringIfPresent(forKey: .kinopoiskURL)
+        actors = container?.decodeFlexibleStringIfPresent(forKey: .actors)
+        descriptionText = container?.decodeFlexibleStringIfPresent(forKey: .descriptionText)
+        originalName = container?.decodeFlexibleStringIfPresent(forKey: .originalName)
+        age = container?.decodeFlexibleStringIfPresent(forKey: .age)
+        mpaaRating = container?.decodeFlexibleStringIfPresent(forKey: .mpaaRating)
+        country = container?.decodeFlexibleStringIfPresent(forKey: .country)
+        bitrate = container?.decodeFlexibleStringIfPresent(forKey: .bitrate)
+        status = container?.decodeFlexibleStringIfPresent(forKey: .status)
+        rating5Based = container?.decodeFlexibleDoubleIfPresent(forKey: .rating5Based)
     }
+
+    /// Round 19 (R19-2): panels are inconsistent about
+    /// `backdrop_path` — most return an ARRAY of URLs whose FIRST
+    /// element is often an empty string, some return a plain STRING,
+    /// and some return relative TMDB paths. The old strict
+    /// `[String]` decode plus `backdropPath?.first` at the call
+    /// sites let an empty/unloadable value reach the image loader
+    /// (which then failed and showed the warning placeholder).
+    /// Normalize here: accept array or string, trim, drop empties.
+    fileprivate static func decodeBackdropPaths(
+        _ container: KeyedDecodingContainer<CodingKeys>?
+    ) -> [String]? {
+        guard let container else { return nil }
+        var raw: [String] = []
+        if let arr = try? container.decodeIfPresent([String].self, forKey: .backdropPath) {
+            raw = arr
+        } else if let s = container.decodeFlexibleStringIfPresent(forKey: .backdropPath) {
+            raw = [s]
+        }
+        let cleaned = raw
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return cleaned.isEmpty ? nil : cleaned
+    }
+
 }
 
 struct XtreamVODMovieData: Codable {

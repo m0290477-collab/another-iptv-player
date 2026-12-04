@@ -1,1 +1,2 @@
 "NSLocalNetworkUsageDescription" = "AirPlay ile oynatmak için video, yerel ağ üzerinden Apple TV'ye aktarılır.";
+"NSFaceIDUsageDescription" = "Uygulama kilidi açıkken uygulamanın kilidini açmak için Super X, Face ID kullanır.";

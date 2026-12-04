@@ -1,15 +1,37 @@
 import SwiftUI
 
 struct SubtitleAppearanceSheet: View {
-    @ObservedObject var player: VideoPlayerController
+    /// Round 14 (B4): the player is OPTIONAL so Settings ▸ Player can
+    /// present this same sheet with no active playback. With a player,
+    /// changes apply live exactly as before; without one, Apply simply
+    /// persists through `SubtitleAppearancePersistence` — the very
+    /// store `VideoPlayerController.applySubtitleAppearanceSettings`
+    /// writes — and the next playback loads the saved appearance.
+    let player: VideoPlayerController?
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: SubtitleAppearanceSettings
     @State private var initial: SubtitleAppearanceSettings
 
-    init(player: VideoPlayerController) {
+    init(player: VideoPlayerController?) {
         self.player = player
-        let loaded = SubtitleAppearancePersistence.load()
+        // Build 96 (X-3): with a live player, start the draft from
+        // the player's EFFECTIVE appearance — the global settings
+        // with the per-content subtitle delay for the loaded
+        // content when one is stored — i.e. the delay the engine
+        // is actually running with. It used to load the global
+        // store only, so the timing stepper displayed (and, on an
+        // Apply-less close, restored) a delay the engine was not
+        // using, and the first stepper move overwrote both stores
+        // from that wrong start. With no player (the Settings
+        // path) the loaded value is the global store, exactly as
+        // before. Writes are unchanged: the delay stepper still
+        // goes through `player.applySubtitleDelaySeconds` and
+        // Apply still goes through
+        // `player.applySubtitleAppearanceSettings` /
+        // `SubtitleAppearancePersistence.save`.
+        let loaded = player?.effectiveSubtitleAppearanceSettings
+            ?? SubtitleAppearancePersistence.load()
         _draft = State(initialValue: loaded)
         _initial = State(initialValue: loaded)
     }
@@ -25,12 +47,7 @@ struct SubtitleAppearanceSheet: View {
                     Text(L("subtitle.preview"))
                 }
 
-                fontSection
-                colorSection
-                styleSection
-                extraSection
-                timingSection
-                resetSection
+                SubtitleAppearanceFormSections(draft: $draft)
             }
             .navigationTitle(L("subtitle.settings_title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -41,27 +58,53 @@ struct SubtitleAppearanceSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("subtitle.apply")) {
                         didApply = true
-                        player.applySubtitleAppearanceSettings(draft)
+                        if let player {
+                            player.applySubtitleAppearanceSettings(draft)
+                        } else {
+                            // No live player (opened from Settings):
+                            // persist only — the same save the player
+                            // path performs first.
+                            SubtitleAppearancePersistence.save(draft)
+                        }
                         dismiss()
                     }
                     .disabled(draft == initial)
                 }
             }
             .onChange(of: draft.delaySeconds) { _, new in
-                player.applySubtitleDelaySeconds(new)
+                player?.applySubtitleDelaySeconds(new)
             }
-            // Gecikme slider'ı canlı önizleme için anında mpv'ye gider; Apply'sız
-            // kapanışta eski değere dönmezsek oynatma, sheet'in bir daha göstermeyeceği
-            // bir gecikmeyle kalıyordu.
+            // The delay slider goes to mpv instantly for live preview; if on an Apply-less
+            // close we don't return to the old value, playback stayed with a delay
+            // the sheet would never show again.
             .onDisappear {
                 if !didApply {
-                    player.applySubtitleDelaySeconds(initial.delaySeconds)
+                    player?.applySubtitleDelaySeconds(initial.delaySeconds)
                 }
             }
         }
     }
 
     @State private var didApply = false
+}
+
+/// Build 94 (B4): the appearance form's sections, shared by the
+/// standalone sheet (Settings path, unchanged behaviour) and the
+/// player's glass-panel editor (`SubtitleAppearancePanelView`
+/// below), so both hosts edit the same draft through the same rows.
+struct SubtitleAppearanceFormSections: View {
+    @Binding var draft: SubtitleAppearanceSettings
+
+    var body: some View {
+        Group {
+            fontSection
+            colorSection
+            styleSection
+            extraSection
+            timingSection
+            resetSection
+        }
+    }
 
     // MARK: - Sections
 
@@ -275,6 +318,30 @@ struct SubtitleAppearanceSheet: View {
             Slider(value: value, in: range, step: step)
         }
         .padding(.vertical, 4)
+    }
+}
+
+/// Build 94 (B4): the subtitle-appearance editor hosted INSIDE the
+/// player's frosted-glass panel, over the playing video — no
+/// separate settings page. There is no Apply step here: the owner
+/// of `draft` (PlayerView) live-applies every change to the player,
+/// so the real subtitle and the sample line over the video restyle
+/// as the controls move. The standalone sheet above keeps its
+/// Apply flow for the Settings path.
+struct SubtitleAppearancePanelView: View {
+    @Binding var draft: SubtitleAppearanceSettings
+
+    var body: some View {
+        VStack(spacing: 12) {
+            SubtitlePreviewCard(settings: draft)
+                .frame(height: 88)
+            List {
+                SubtitleAppearanceFormSections(draft: $draft)
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .frame(minHeight: 160, maxHeight: 340)
+        }
     }
 }
 

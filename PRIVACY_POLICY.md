@@ -1,21 +1,21 @@
 # Privacy Policy
 
+Last updated: November 22, 2026
+
 ## Data Collection
-This application does not collect, store, or transmit any personal data or user information.
+Super X has no user accounts and does not track you across other companies' apps or websites.
 
 ## User Content
-- IPTV playlists and channel lists are stored locally on your device only
-- No data is sent to external servers
-- No analytics or tracking services are used
+- IPTV playlists, channel lists, favorites and watch history are stored on your device
+- If you are signed in to iCloud, favorites, watch history (including titles and playback positions), and app settings sync through your own iCloud account (CloudKit and iCloud Key-Value Storage), so they follow you across your devices. There is no in-app switch for this; it follows your system iCloud settings
+- Playlist sign-in details are stored in your device's Keychain. If you have iCloud Keychain turned on, they sync through your own iCloud Keychain, so your playlists can be restored on a new device
+- The app connects to the playlist servers you add, using the sign-in details you provide, to fetch and play your content
 
 ## Third-Party Services
-This application does not integrate with any third-party analytics, advertising, or data collection services.
+This application does not integrate with any third-party analytics or advertising services.
 
 ## Open Source
-This application is open source. You can review the complete source code to verify our privacy practices.
-
-## Contact
-For questions about this privacy policy, please open an issue on our GitHub repository.
+This application is built on an open-source player codebase. You can review that base project's source code to verify our privacy practices.
 
 ## Changes
 Any updates to this privacy policy will be reflected in this document with a new "last updated" date.

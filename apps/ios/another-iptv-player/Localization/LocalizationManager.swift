@@ -2,15 +2,19 @@ import Foundation
 import Combine
 import SwiftUI
 
-/// Runtime dil değiştirme destekli localization yöneticisi.
-/// Default = cihaz dili (ayar yoksa). Kullanıcı seçimi UserDefaults'ta saklanır.
+/// Localization manager with runtime language switching.
+/// Default = device language (when no setting exists). The user's choice is stored in UserDefaults.
 @MainActor
 final class LocalizationManager: ObservableObject {
     static let shared = LocalizationManager()
 
-    /// Desteklenen diller — Flutter projesindeki l10n ARB dosyalarıyla aynı.
+    /// Supported languages — exactly the app's on-disk
+    /// `Localization/*.lproj` bundles (build 96, cross-cutting
+    /// F22: the stale predecessor-app provenance that stood here
+    /// is gone; the debug assertion in `init` ties this list to
+    /// the bundles actually shipped).
     nonisolated static let supportedLanguages: [AppLanguage] = [
-        .init(code: "system", nativeName: "Sistem Dili", englishName: "System"),
+        .init(code: "system", nativeName: "System", englishName: "System"),
         .init(code: "en", nativeName: "English", englishName: "English"),
         .init(code: "tr", nativeName: "Türkçe", englishName: "Turkish"),
         .init(code: "ar", nativeName: "العربية", englishName: "Arabic"),
@@ -23,10 +27,11 @@ final class LocalizationManager: ObservableObject {
         .init(code: "zh", nativeName: "中文", englishName: "Chinese"),
     ]
 
-    /// UserDefaults key — "system" veya iki harfli ISO 639-1 kod.
+    /// UserDefaults key — the value is "system" or a two-letter
+    /// ISO 639-1 code from `supportedLanguages`.
     private let storageKey = "app.selected_language"
 
-    /// Kullanıcı seçimi. Değişince tüm view'lar re-render olsun diye @Published.
+    /// The user's choice. @Published so all views re-render when it changes.
     @Published var selectedLanguage: String {
         didSet {
             UserDefaults.standard.set(selectedLanguage, forKey: storageKey)
@@ -35,9 +40,24 @@ final class LocalizationManager: ObservableObject {
 
     private init() {
         self.selectedLanguage = UserDefaults.standard.string(forKey: storageKey) ?? "system"
+        #if DEBUG
+        // Build 96 (cross-cutting F22): the language list and the
+        // on-disk .lproj bundles must stay in sync — a bundle
+        // added without a list entry (or vice versa) otherwise
+        // fails SILENTLY to English through the bundle fallback
+        // above. "Base" is the one legitimate on-disk extra.
+        let diskCodes = Set(Bundle.main.paths(forResourcesOfType: "lproj").map {
+            (($0 as NSString).lastPathComponent as NSString).deletingPathExtension
+        })
+        let listedCodes = Set(Self.supportedLanguages.map(\.code)).subtracting(["system"])
+        assert(listedCodes.isSubset(of: diskCodes),
+               "LocalizationManager: listed languages missing on-disk .lproj bundles: \(listedCodes.subtracting(diskCodes))")
+        assert(diskCodes.subtracting(listedCodes).isSubset(of: ["Base"]),
+               "LocalizationManager: on-disk .lproj bundles missing from supportedLanguages: \(diskCodes.subtracting(listedCodes))")
+        #endif
     }
 
-    /// Aktif kullanılan dil kodu — "system" ise cihaz diline çevrilir.
+    /// The actively used language code — "system" resolves to the device language.
     var effectiveLanguageCode: String {
         if selectedLanguage == "system" {
             return Self.systemLanguageCode()
@@ -45,45 +65,83 @@ final class LocalizationManager: ObservableObject {
         return selectedLanguage
     }
 
-    /// Seçili dile göre .lproj bundle'ı; bulamazsa fallback olarak English, sonra main.
+    /// The .lproj bundle for the selected language; falls back to English, then main.
     var bundle: Bundle {
-        if let b = loadBundle(for: effectiveLanguageCode) {
+        if let b = Self.cachedBundle(for: effectiveLanguageCode) {
             return b
         }
-        if let fallback = loadBundle(for: "en") {
+        if let fallback = Self.cachedBundle(for: "en") {
             return fallback
         }
         return .main
     }
 
-    private func loadBundle(for code: String) -> Bundle? {
-        guard let path = Bundle.main.path(forResource: code, ofType: "lproj"),
-              let bundle = Bundle(path: path) else {
+    // MARK: - Build 95 (speed-launch): .lproj bundle cache
+    //
+    // Every L() call (1,800+ call sites; dozens fire while the root
+    // hierarchy builds at launch) used to pay a
+    // `Bundle.main.path(forResource:)` filesystem lookup PLUS a
+    // fresh `Bundle(path:)` allocation — once for the selected
+    // language and again for the English fallback on a miss. The
+    // .lproj bundles on disk never change during a process run, so
+    // each code's result (hit AND miss) is now resolved once and
+    // cached. The lock guards the cache: L() is `nonisolated` and
+    // is called from arbitrary threads.
+    // `nonisolated(unsafe)`: the cache is reached from the
+    // nonisolated L() path; all access is serialized by the lock.
+    nonisolated private static let bundleCacheLock = NSLock()
+    nonisolated(unsafe) private static var bundleCacheHits: [String: Bundle] = [:]
+    nonisolated(unsafe) private static var bundleCacheMisses: Set<String> = []
+
+    nonisolated static func cachedBundle(for code: String) -> Bundle? {
+        bundleCacheLock.lock()
+        if let hit = bundleCacheHits[code] {
+            bundleCacheLock.unlock()
+            return hit
+        }
+        if bundleCacheMisses.contains(code) {
+            bundleCacheLock.unlock()
             return nil
         }
-        return bundle
+        bundleCacheLock.unlock()
+
+        let resolved: Bundle?
+        if let path = Bundle.main.path(forResource: code, ofType: "lproj") {
+            resolved = Bundle(path: path)
+        } else {
+            resolved = nil
+        }
+
+        bundleCacheLock.lock()
+        if let resolved {
+            bundleCacheHits[code] = resolved
+        } else {
+            bundleCacheMisses.insert(code)
+        }
+        bundleCacheLock.unlock()
+        return resolved
     }
 
-    /// Verilen key için mevcut dilde string dön. Seçili dilde yoksa İngilizce'ye, o da yoksa
-    /// Main bundle'a, son çare olarak key'in kendisine düşer (debug için).
+    /// Returns the string for the given key in the current language. If it is missing in the selected language, falls back to English, and if that is missing too,
+    /// to the main bundle, and as a last resort to the key itself (for debugging).
     func string(for key: String) -> String {
         Self.resolveLocalizedString(for: key)
     }
 
-    /// Actor-bağımsız lookup — LocalizedError gibi nonisolated contexlerden de güvenle çağrılabilir.
-    /// Seçili dil UserDefaults'tan okunur (`selectedLanguage` @Published değeri zaten UserDefaults'a yazılıyor).
+    /// Actor-independent lookup — safe to call from nonisolated contexts such as LocalizedError.
+    /// The selected language is read from UserDefaults (the `selectedLanguage` @Published value is already written to UserDefaults).
     nonisolated static func resolveLocalizedString(for key: String) -> String {
         let sentinel = "\u{1e}__missing__\u{1e}"
         let stored = UserDefaults.standard.string(forKey: "app.selected_language") ?? "system"
         let effective = stored == "system" ? systemLanguageCode() : stored
 
-        if let bundle = nonisolatedBundle(for: effective) {
+        if let bundle = cachedBundle(for: effective) {
             let primary = bundle.localizedString(forKey: key, value: sentinel, table: nil)
             if primary != sentinel { return primary }
         }
 
-        // Seçili dilde key yoksa İngilizce fallback.
-        if effective != "en", let en = nonisolatedBundle(for: "en") {
+        // If the key is missing in the selected language, fall back to English.
+        if effective != "en", let en = cachedBundle(for: "en") {
             let enValue = en.localizedString(forKey: key, value: sentinel, table: nil)
             if enValue != sentinel { return enValue }
         }
@@ -91,18 +149,24 @@ final class LocalizationManager: ObservableObject {
         return key
     }
 
-    nonisolated private static func nonisolatedBundle(for code: String) -> Bundle? {
-        guard let path = Bundle.main.path(forResource: code, ofType: "lproj"),
-              let bundle = Bundle(path: path) else {
-            return nil
-        }
-        return bundle
-    }
-
     // MARK: - System detection
 
+    /// Build 95 (speed-launch): the resolved system language is
+    /// computed ONCE per process (a static let: lazy + thread-safe).
+    /// Previously every L() call with the "system" setting rebuilt
+    /// the supported-code Set and re-walked `Locale.preferredLanguages`
+    /// with a `Locale(identifier:)` construction per entry. The
+    /// preferred-language list cannot change under a running app
+    /// (iOS relaunches apps on a system-language change), so the
+    /// cached value is the value every call used to recompute.
+    nonisolated private static let cachedSystemLanguageCode: String = computeSystemLanguageCode()
+
     nonisolated private static func systemLanguageCode() -> String {
-        // Tercih edilen diller sırasıyla; desteklenen ilk eşleşmeyi bul.
+        cachedSystemLanguageCode
+    }
+
+    nonisolated private static func computeSystemLanguageCode() -> String {
+        // Preferred languages in order; find the first supported match.
         let supportedCodes = Set(supportedLanguages.map { $0.code }).subtracting(["system"])
         for lang in Locale.preferredLanguages {
             let base = Locale(identifier: lang).language.languageCode?.identifier ?? lang
@@ -121,18 +185,18 @@ struct AppLanguage: Identifiable, Equatable {
     let englishName: String
 }
 
-/// Global helper — tüm view'larda kullanılır: `L("settings.title")` gibi.
-/// Dil değiştiğinde LocalizationManager @Published yayar, view re-render olur, L() yeni değeri çeker.
-/// `nonisolated` — LocalizedError gibi actor-bağımsız contextlerden de çağrılabilir.
+/// Global helper — used in all views: e.g. `L("settings.title")`.
+/// When the language changes, LocalizationManager publishes, the view re-renders, and L() picks up the new value.
+/// `nonisolated` — can also be called from actor-independent contexts such as LocalizedError.
 nonisolated func L(_ key: String) -> String {
     LocalizationManager.resolveLocalizedString(for: key)
 }
 
 /// Parametreli format helper: `L("episode_count", 10)` → `"10 episodes"`.
-/// `String.localizedStringWithFormat` kullanılır ki Localizable.stringsdict'teki çoğul
-/// kuralları (one/few/many/other) uygulanabilsin — düz `String(format:)` bunları yok
-/// sayar ve "1 Days" gibi hatalı metin üretir.
+/// Uses `String.localizedStringWithFormat` so the plural rules in Localizable.stringsdict
+/// (one/few/many/other) are applied — plain `String(format:)` ignores them
+/// and produces wrong text such as "1 Days".
 nonisolated func L(_ key: String, _ args: CVarArg...) -> String {
     let format = LocalizationManager.resolveLocalizedString(for: key)
-    return withVaList(args) { NSString(format: format, locale: nil, arguments: $0) as String }
+    return withVaList(args) { NSString(format: format, locale: AppTheme.appLocale, arguments: $0) as String }
 }
