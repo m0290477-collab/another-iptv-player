@@ -34,18 +34,23 @@ struct FavoritesView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // Noir tabs with counts (mockup 09) instead of a segmented picker.
-            HStack(spacing: 22) {
-                favTab(title: L("dashboard.movies"), count: favoriteVODs.count, tag: "vod")
-                favTab(title: L("dashboard.series"), count: favoriteSeries.count, tag: "series")
-                favTab(title: L("dashboard.live"), count: favoriteLive.count, tag: "live")
-                Spacer()
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
+            OndoPageTitle(title: L("noir.my_list"))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                .padding(.bottom, 12)
 
-            Rectangle().fill(Noir.hairline).frame(height: 1)
+            // Ondo segmented pills with counts, bound to the existing type state.
+            OndoSegmentedPills(
+                items: [
+                    (id: "vod", title: "\(L("dashboard.movies")) (\(favoriteVODs.count))"),
+                    (id: "series", title: "\(L("dashboard.series")) (\(favoriteSeries.count))"),
+                    (id: "live", title: "\(L("dashboard.live")) (\(favoriteLive.count))")
+                ],
+                selection: $selectedType
+            )
+            .padding(.horizontal, 20)
+            .padding(.bottom, 10)
 
             Group {
                 if selectedType == "live" {
@@ -57,33 +62,10 @@ struct FavoritesView: View {
                 }
             }
         }
-        .noirBackground()
+        .ondoBackground()
         .navigationTitle(L("noir.my_list"))
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: L("favorites.search_placeholder"))
-    }
-
-    private func favTab(title: String, count: Int, tag: String) -> some View {
-        Button {
-            selectedType = tag
-        } label: {
-            VStack(spacing: 7) {
-                HStack(spacing: 5) {
-                    Text(title)
-                        .font(.system(size: 13.5, weight: selectedType == tag ? .heavy : .semibold))
-                    Text("\(count)")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(selectedType == tag ? Noir.accentStart : Noir.microGray)
-                }
-                .foregroundStyle(selectedType == tag ? Noir.textPrimary : Noir.inactive)
-                .lineLimit(1)
-                Rectangle()
-                    .fill(selectedType == tag ? Noir.accentGradient : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 2.5)
-                    .clipShape(Capsule())
-            }
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Search filtering (favori listeleri küçük olduğundan render başına filtre yeterli)
@@ -148,27 +130,28 @@ struct FavoritesView: View {
                                 )
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(item.stream.name)
-                                        .font(.system(size: 15, weight: .bold))
-                                        .foregroundStyle(Noir.textPrimary)
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(Ondo.textPrimary)
                                         .lineLimit(1)
                                     Text(item.categoryName)
                                         .font(.system(size: 11.5))
-                                        .foregroundStyle(Noir.microGray)
+                                        .foregroundStyle(Ondo.textSecondary)
                                         .lineLimit(1)
                                 }
                                 Spacer(minLength: 8)
+                                OndoLiveBadge()
                                 Image(systemName: "heart.fill")
                                     .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(Noir.liveRed)
+                                    .foregroundStyle(Ondo.liveRed)
                             }
                             .padding(.horizontal, 20)
                             .padding(.vertical, 12)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        Rectangle().fill(Noir.hairline).frame(height: 1)
+                        Rectangle().fill(Ondo.hairline).frame(height: 1)
                     }
-                    Color.clear.frame(height: Noir.dockClearance)
+                    Color.clear.frame(height: Ondo.tabClearance)
                 }
             }
         }
@@ -180,13 +163,13 @@ struct FavoritesView: View {
             emptyState(icon: "film", message: trimmedQuery.isEmpty ? L("favorites.empty.movie") : L("list.no_result"))
         } else {
             ScrollView {
-                LazyVGrid(columns: wallColumns, spacing: 2.5) {
+                LazyVGrid(columns: wallColumns, spacing: 16) {
                     ForEach(displayedVODs) { item in
                         NavigationLink(destination: MovieDetailView(playlist: playlist, movie: item.stream)) {
-                            NoirPosterCell(
+                            OndoPosterCell(
                                 imageURL: item.stream.streamIcon.flatMap { URL(string: $0) },
                                 title: item.stream.name,
-                                ratingText: item.stream.rating,
+                                subtitle: item.categoryName,
                                 progress: vodProgressMap[String(item.stream.streamId)],
                                 showFavoriteBadge: true,
                                 iconName: "film"
@@ -195,7 +178,9 @@ struct FavoritesView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                Color.clear.frame(height: Noir.dockClearance)
+                .padding(.horizontal, 20)
+                .padding(.top, 6)
+                Color.clear.frame(height: Ondo.tabClearance)
             }
         }
     }
@@ -206,13 +191,13 @@ struct FavoritesView: View {
             emptyState(icon: "play.tv", message: trimmedQuery.isEmpty ? L("favorites.empty.series") : L("list.no_result"))
         } else {
             ScrollView {
-                LazyVGrid(columns: wallColumns, spacing: 2.5) {
+                LazyVGrid(columns: wallColumns, spacing: 16) {
                     ForEach(displayedSeries) { item in
                         NavigationLink(destination: SeriesDetailView(playlist: playlist, series: item.series)) {
-                            NoirPosterCell(
+                            OndoPosterCell(
                                 imageURL: item.series.cover.flatMap { URL(string: $0) },
                                 title: item.series.name,
-                                ratingText: item.series.rating,
+                                subtitle: item.categoryName,
                                 progress: seriesProgressMap[String(item.series.seriesId)],
                                 showFavoriteBadge: true,
                                 iconName: "play.tv"
@@ -221,16 +206,18 @@ struct FavoritesView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                Color.clear.frame(height: Noir.dockClearance)
+                .padding(.horizontal, 20)
+                .padding(.top, 6)
+                Color.clear.frame(height: Ondo.tabClearance)
             }
         }
     }
 
     private var wallColumns: [GridItem] {
         [
-            GridItem(.flexible(), spacing: 2.5),
-            GridItem(.flexible(), spacing: 2.5),
-            GridItem(.flexible(), spacing: 2.5)
+            GridItem(.flexible(), spacing: 12),
+            GridItem(.flexible(), spacing: 12),
+            GridItem(.flexible(), spacing: 12)
         ]
     }
     

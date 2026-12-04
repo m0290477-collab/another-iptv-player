@@ -57,7 +57,7 @@ struct AddM3UPlaylistView: View {
                         .submitLabel(.next)
                         .onSubmit { focusedField = .url }
                 }
-                .listRowBackground(Noir.panel)
+                .listRowBackground(Ondo.surface)
 
                 Section(header: Text(L("add_m3u.section.source")), footer: Text(L("add_m3u.section.source_footer"))) {
                     TextField(L("add_m3u.url_placeholder"), text: $url)
@@ -98,22 +98,21 @@ struct AddM3UPlaylistView: View {
                         }
                     }
                 }
-                .listRowBackground(Noir.panel)
+                .listRowBackground(Ondo.surface)
 
                 Section {
                     Button {
                         Task { await savePlaylist() }
                     } label: {
                         Text(editingPlaylist == nil ? L("noir.sign_in") : L("common.save"))
-                            .font(.system(size: 16.5, weight: .heavy))
+                            .font(.system(size: 16.5, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .frame(height: 54)
                             .background(
-                                Noir.accentGradient.opacity(canSave ? 1 : 0.35),
-                                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                Ondo.accentGradient.opacity(canSave ? 1 : 0.35),
+                                in: Capsule()
                             )
-                            .shadow(color: Noir.accentEnd.opacity(canSave ? 0.4 : 0), radius: 14, y: 6)
                     }
                     .buttonStyle(.plain)
                     .disabled(!canSave)
@@ -122,8 +121,8 @@ struct AddM3UPlaylistView: View {
                 .listRowInsets(EdgeInsets())
             }
             .scrollContentBackground(.hidden)
-            .background(Noir.bg.ignoresSafeArea())
-            .tint(Noir.accentStart)
+            .ondoBackground()
+            .tint(Ondo.accentStart)
             .navigationTitle(editingPlaylist == nil ? L("add_m3u.title_new") : L("add_m3u.title_edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -153,7 +152,7 @@ struct AddM3UPlaylistView: View {
                             .multilineTextAlignment(.center)
                     }
                     .padding(24)
-                    .background(Color(.systemBackground).opacity(0.9))
+                    .background(Ondo.surface.opacity(0.95))
                     .cornerRadius(12)
                     .shadow(radius: 20)
                 }

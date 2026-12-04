@@ -18,7 +18,7 @@ struct DownloadsView: View {
     /// "Tamamlandı" görünen ama dosyası diskte olmayan kayıt (cihaz geri yükleme sonrası
     /// tipik durum — Downloads klasörü yedeğe girmez). Alert ile yeniden indirme önerilir.
     @State private var missingFileItem: DBDownloadedItem?
-    /// Noir filter tabs (mockup 10): all / movies / series.
+    /// Ondo filter pills: all / movies / series.
     @State private var typeFilter: String = "all"
     @State private var storageUsedBytes: Int64 = 0
     @State private var storageTotalBytes: Int64 = 0
@@ -136,8 +136,8 @@ struct DownloadsView: View {
                 }
             }
         }
-        .noirBackground()
-        .noirDockClearance()
+        .ondoBackground()
+        .ondoTabClearance()
         .task { await refreshStorage() }
         .navigationTitle(L("download.title"))
         .navigationBarTitleDisplayMode(.inline)
@@ -176,73 +176,52 @@ struct DownloadsView: View {
         }
     }
 
-    // MARK: - Noir header + filter tabs (mockup 10)
+    // MARK: - Ondo storage card + filter pills
 
     private var storageHeader: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     Text(ByteCountFormatter.string(fromByteCount: storageUsedBytes, countStyle: .file))
-                        .font(.system(size: 34, weight: .black))
-                        .tracking(-0.6)
-                        .foregroundStyle(Noir.textPrimary)
+                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .foregroundStyle(Ondo.textPrimary)
                     Text(L("noir.used"))
-                        .font(.system(size: 15, weight: .black))
-                        .textCase(.uppercase)
-                        .foregroundStyle(Noir.microGray)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Ondo.textSecondary)
                 }
                 Spacer()
                 if storageTotalBytes > 0 {
-                    NoirMicroLabel(text: L(
+                    Text(L(
                         "noir.storage.summary_format",
                         ByteCountFormatter.string(fromByteCount: storageTotalBytes, countStyle: .file),
                         ByteCountFormatter.string(fromByteCount: max(0, storageTotalBytes - storageUsedBytes), countStyle: .file)
                     ))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Ondo.textSecondary)
                 }
             }
             if storageTotalBytes > 0 {
-                NoirGradientProgress(fraction: Double(storageUsedBytes) / Double(storageTotalBytes), height: 6)
-                    .clipShape(Capsule())
+                OndoProgressBar(fraction: Double(storageUsedBytes) / Double(storageTotalBytes), height: 4)
             }
         }
+        .padding(18)
+        .background(Ondo.surface, in: RoundedRectangle(cornerRadius: Ondo.cardRadius, style: .continuous))
         .padding(.horizontal, 20)
         .padding(.top, 14)
-        .padding(.bottom, 6)
+        .padding(.bottom, 12)
     }
 
     private var filterTabs: some View {
-        HStack(spacing: 22) {
-            downloadTab(title: L("search.all"), count: items.count, tag: "all")
-            downloadTab(title: L("dashboard.movies"), count: items.filter { $0.type == "vod" }.count, tag: "vod")
-            downloadTab(title: L("dashboard.series"), count: items.filter { $0.type == "episode" }.count, tag: "episode")
-            Spacer()
-        }
+        OndoSegmentedPills(
+            items: [
+                (id: "all", title: "\(L("search.all")) (\(items.count))"),
+                (id: "vod", title: "\(L("dashboard.movies")) (\(items.filter { $0.type == "vod" }.count))"),
+                (id: "episode", title: "\(L("dashboard.series")) (\(items.filter { $0.type == "episode" }.count))")
+            ],
+            selection: $typeFilter
+        )
         .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
-    }
-
-    private func downloadTab(title: String, count: Int, tag: String) -> some View {
-        Button {
-            typeFilter = tag
-        } label: {
-            VStack(spacing: 7) {
-                HStack(spacing: 5) {
-                    Text(title)
-                        .font(.system(size: 13.5, weight: typeFilter == tag ? .heavy : .semibold))
-                    Text("\(count)")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(typeFilter == tag ? Noir.accentStart : Noir.microGray)
-                }
-                .foregroundStyle(typeFilter == tag ? Noir.textPrimary : Noir.inactive)
-                .lineLimit(1)
-                Rectangle()
-                    .fill(typeFilter == tag ? Noir.accentGradient : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 2.5)
-                    .clipShape(Capsule())
-            }
-        }
-        .buttonStyle(.plain)
+        .padding(.bottom, 8)
     }
 
     private func refreshStorage() async {
@@ -339,7 +318,7 @@ struct DownloadsView: View {
             CachedImage(
                 url: item.imageURL.flatMap { URL(string: $0) },
                 width: 56, height: 78,
-                cornerRadius: 6,
+                cornerRadius: Ondo.posterRadius,
                 contentMode: .fill,
                 iconName: item.type == "episode" ? "play.tv" : "film",
                 loadProfile: .grid
@@ -347,13 +326,13 @@ struct DownloadsView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
-                    .font(.system(size: 14.5, weight: .bold))
-                    .foregroundStyle(Noir.textPrimary)
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(Ondo.textPrimary)
                     .lineLimit(2)
                 if let sub = item.secondaryTitle, !sub.isEmpty {
                     Text(sub)
                         .font(.system(size: 12))
-                        .foregroundStyle(Noir.microGray)
+                        .foregroundStyle(Ondo.textSecondary)
                         .lineLimit(1)
                 }
                 footer(for: item)
@@ -372,14 +351,18 @@ struct DownloadsView: View {
             let p = manager.progress[item.id]
             VStack(alignment: .trailing, spacing: 3) {
                 Text("\(Int((p?.fraction ?? 0) * 100))%")
-                    .font(.system(size: 21, weight: .black))
-                    .foregroundStyle(Noir.accentGradient)
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundStyle(Ondo.accentStart)
                 if let p, p.totalBytes > 0 {
-                    NoirMicroLabel(text: ByteCountFormatter.string(fromByteCount: p.totalBytes, countStyle: .file), size: 8.5)
+                    Text(ByteCountFormatter.string(fromByteCount: p.totalBytes, countStyle: .file))
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Ondo.textSecondary)
                 }
             }
         case .queued:
-            NoirMicroLabel(text: L("download.status.queued"))
+            Text(L("download.status.queued"))
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Ondo.textSecondary)
         case .failed:
             Image(systemName: "arrow.clockwise.circle.fill")
                 .font(.title2)
@@ -389,7 +372,9 @@ struct DownloadsView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 19, weight: .bold))
                     .foregroundStyle(.green)
-                NoirMicroLabel(text: L("noir.saved"), size: 8.5)
+                Text(L("noir.saved"))
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Ondo.textSecondary)
             }
         }
     }
@@ -401,9 +386,7 @@ struct DownloadsView: View {
             let p = manager.progress[item.id]
             let fraction = p?.fraction ?? 0
             VStack(alignment: .leading, spacing: 4) {
-                ProgressView(value: fraction)
-                    .progressViewStyle(.linear)
-                    .tint(Noir.accentStart)
+                OndoProgressBar(fraction: fraction)
                 HStack {
                     Text(L("download.downloading_format", Int(fraction * 100)))
                         .font(.caption2)

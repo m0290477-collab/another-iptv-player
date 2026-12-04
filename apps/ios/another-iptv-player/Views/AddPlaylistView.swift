@@ -73,7 +73,7 @@ struct AddPlaylistView: View {
                         }
                     }
                 }
-                .listRowBackground(Noir.panel)
+                .listRowBackground(Ondo.surface)
 
                 Section(header: Text(L("add_playlist.section.credentials"))) {
                     TextField(L("add_playlist.username"), text: $username)
@@ -102,11 +102,11 @@ struct AddPlaylistView: View {
                         }
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(1.2)
-                        .foregroundStyle(Noir.microGray)
+                        .foregroundStyle(Ondo.textSecondary)
                         .buttonStyle(.plain)
                     }
                 }
-                .listRowBackground(Noir.panel)
+                .listRowBackground(Ondo.surface)
 
                 Section(header: Text(L("add_playlist.section.content_settings"))) {
                     Toggle(isOn: $filterAdultContent) {
@@ -118,22 +118,21 @@ struct AddPlaylistView: View {
                         }
                     }
                 }
-                .listRowBackground(Noir.panel)
+                .listRowBackground(Ondo.surface)
 
                 Section {
                     Button {
                         Task { await savePlaylist() }
                     } label: {
                         Text(editingPlaylist == nil ? L("noir.sign_in") : L("common.save"))
-                            .font(.system(size: 16.5, weight: .heavy))
+                            .font(.system(size: 16.5, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .frame(height: 54)
                             .background(
-                                Noir.accentGradient.opacity(canSave ? 1 : 0.35),
-                                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                Ondo.accentGradient.opacity(canSave ? 1 : 0.35),
+                                in: Capsule()
                             )
-                            .shadow(color: Noir.accentEnd.opacity(canSave ? 0.4 : 0), radius: 14, y: 6)
                     }
                     .buttonStyle(.plain)
                     .disabled(!canSave)
@@ -142,8 +141,8 @@ struct AddPlaylistView: View {
                 .listRowInsets(EdgeInsets())
             }
             .scrollContentBackground(.hidden)
-            .background(Noir.bg.ignoresSafeArea())
-            .tint(Noir.accentStart)
+            .ondoBackground()
+            .tint(Ondo.accentStart)
             .navigationTitle(editingPlaylist == nil ? L("add_playlist.xtream.title_new") : L("add_playlist.xtream.title_edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -169,7 +168,7 @@ struct AddPlaylistView: View {
                             .multilineTextAlignment(.center)
                     }
                     .padding(24)
-                    .background(Color(.systemBackground).opacity(0.9))
+                    .background(Ondo.surface.opacity(0.95))
                     .cornerRadius(12)
                     .shadow(radius: 20)
                 }

@@ -22,40 +22,29 @@ struct SearchView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 22) {
-                    ForEach(SearchFilter.allCases, id: \.self) { filter in
-                        Button {
-                            selectedFilter = filter
-                        } label: {
-                            VStack(spacing: 7) {
-                                Text(filter.displayName)
-                                    .font(.system(size: 13.5, weight: selectedFilter == filter ? .heavy : .semibold))
-                                    .foregroundStyle(selectedFilter == filter ? Noir.textPrimary : Noir.inactive)
-                                    .lineLimit(1)
-                                Rectangle()
-                                    .fill(selectedFilter == filter ? Noir.accentGradient : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
-                                    .frame(height: 2.5)
-                                    .clipShape(Capsule())
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+            OndoPageTitle(title: L("search.title"))
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 4)
-            }
+                .padding(.top, 10)
+                .padding(.bottom, 12)
 
-            Rectangle().fill(Noir.hairline).frame(height: 1)
+            OndoSegmentedPills(
+                items: SearchFilter.allCases.map { (id: $0.rawValue, title: $0.displayName) },
+                selection: Binding(
+                    get: { selectedFilter.rawValue },
+                    set: { if let f = SearchFilter(rawValue: $0) { selectedFilter = f } }
+                )
+            )
+            .padding(.horizontal, 20)
+            .padding(.bottom, 10)
 
             if debouncedQuery.count < 2 {
                 Spacer()
-                NoirFlameMark(size: 40)
+                OndoWordmark(fontSize: 22)
                     .padding(.bottom, 10)
                 Text(L("search.min_chars"))
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Ondo.textSecondary)
                 Spacer()
             } else {
                 SearchResultsView(
@@ -66,7 +55,7 @@ struct SearchView: View {
                 )
             }
         }
-        .noirBackground()
+        .ondoBackground()
         .navigationTitle(L("search.title"))
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: L("search.placeholder"))
@@ -168,7 +157,7 @@ private struct SearchResultsView: View {
                         if !allLiveShown && liveResults.count > 4 {
                             Button { onSelectFilter(.live) } label: {
                                 Text(L("search.more_results_format", liveResults.count - 4))
-                                    .font(.footnote).foregroundColor(.accentColor)
+                                    .font(.footnote.weight(.semibold)).foregroundStyle(Ondo.accentStart)
                             }
                         }
                     } header: { SectionLabel(title: L("dashboard.live"), count: liveResults.count, icon: "tv") }
@@ -193,7 +182,7 @@ private struct SearchResultsView: View {
                         if !allMoviesShown && movieResults.count > 4 {
                             Button { onSelectFilter(.movies) } label: {
                                 Text(L("search.more_results_format", movieResults.count - 4))
-                                    .font(.footnote).foregroundColor(.accentColor)
+                                    .font(.footnote.weight(.semibold)).foregroundStyle(Ondo.accentStart)
                             }
                         }
                     } header: { SectionLabel(title: L("dashboard.movies"), count: movieResults.count, icon: "film") }
@@ -218,7 +207,7 @@ private struct SearchResultsView: View {
                         if !allSeriesShown && seriesResults.count > 4 {
                             Button { onSelectFilter(.series) } label: {
                                 Text(L("search.more_results_format", seriesResults.count - 4))
-                                    .font(.footnote).foregroundColor(.accentColor)
+                                    .font(.footnote.weight(.semibold)).foregroundStyle(Ondo.accentStart)
                             }
                         }
                     } header: { SectionLabel(title: L("dashboard.series"), count: seriesResults.count, icon: "play.tv") }
@@ -324,7 +313,7 @@ private struct ResultRow: View {
                 url: iconURL,
                 width: 46,
                 height: isLive ? 46 : 68,
-                cornerRadius: 6,
+                cornerRadius: Ondo.posterRadius,
                 contentMode: .fill,
                 iconName: typeIcon,
                 loadProfile: .grid
@@ -332,15 +321,16 @@ private struct ResultRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(name)
                     .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(Ondo.textPrimary)
                     .lineLimit(1)
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Ondo.textSecondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
             if isLive {
-                NoirLiveBadge()
+                OndoLiveBadge()
             }
         }
         .padding(.vertical, 4)
@@ -356,8 +346,10 @@ private struct SectionLabel: View {
         HStack(spacing: 7) {
             Image(systemName: icon)
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(Noir.accentStart)
-            NoirMicroLabel(text: "\(title) (\(count))")
+                .foregroundStyle(Ondo.accentStart)
+            Text("\(title) (\(count))")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Ondo.textPrimary)
         }
     }
 }

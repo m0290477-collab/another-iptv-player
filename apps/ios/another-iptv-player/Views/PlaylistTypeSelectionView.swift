@@ -37,10 +37,10 @@ struct PlaylistTypeSelectionView: View {
                         )
                     }
                 }
-                .listRowBackground(Noir.panel)
+                .listRowBackground(Ondo.surface)
             }
             .scrollContentBackground(.hidden)
-            .background(Noir.bg.ignoresSafeArea())
+            .ondoBackground()
             .foregroundColor(.primary)
             .navigationTitle(L("playlist_type.title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -51,7 +51,7 @@ struct PlaylistTypeSelectionView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .tint(Noir.accentStart)
+        .tint(Ondo.accentStart)
     }
 
     @ViewBuilder
@@ -59,13 +59,13 @@ struct PlaylistTypeSelectionView: View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Noir.accentStart)
+                .foregroundStyle(Ondo.accentStart)
                 .frame(width: 34, height: 34)
-                .background(Noir.tile, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(Ondo.surfaceRaised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Noir.textPrimary)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Ondo.textPrimary)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundColor(.secondary)

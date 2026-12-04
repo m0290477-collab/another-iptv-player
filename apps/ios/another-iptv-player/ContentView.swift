@@ -163,18 +163,10 @@ struct ContentView: View {
     
     private var loginHeader: some View {
         VStack(alignment: .leading, spacing: 14) {
-            NoirFlameMark(size: 44)
-            HStack(spacing: 0) {
-                Text("SUPER ")
-                    .foregroundStyle(Noir.textPrimary)
-                Text("X")
-                    .foregroundStyle(Noir.accentGradient)
-            }
-            .font(.system(size: 54, weight: .black))
-            .tracking(-1.5)
+            OndoWordmark(fontSize: 30)
             Text(L("noir.login.tagline"))
                 .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Noir.microGray)
+                .foregroundStyle(Ondo.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,9 +179,9 @@ struct ContentView: View {
                 .padding(.top, 34)
             Spacer(minLength: 28)
 
-            // Glass sign-in sheet: pick a source, the matching form opens.
+            // Ondo sign-in card: pick a source, the matching form opens.
             VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 22) {
+                HStack(spacing: 9) {
                     loginTab(title: L("playlist_type.xtream.title"), active: true) {
                         showingAddXtreamPlaylist = true
                     }
@@ -200,69 +192,40 @@ struct ContentView: View {
                         showingAddM3UPlaylist = true
                     }
                 }
-                Rectangle().fill(Noir.hairline).frame(height: 1)
 
                 Text(L("playlists.empty.message"))
                     .font(.subheadline)
-                    .foregroundStyle(Noir.microGray)
+                    .foregroundStyle(Ondo.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Button {
+                OndoPlayButton(title: L("noir.sign_in"), icon: "arrow.right") {
                     showingAddXtreamPlaylist = true
-                } label: {
-                    Text(L("noir.sign_in"))
-                        .font(.system(size: 16.5, weight: .heavy))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 54)
-                        .background(Noir.accentGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .shadow(color: Noir.accentEnd.opacity(0.4), radius: 14, y: 6)
                 }
-                .buttonStyle(.plain)
 
-                NoirMicroLabel(text: L("noir.login.footer"))
+                Text(L("noir.login.footer"))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Ondo.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .multilineTextAlignment(.center)
             }
             .padding(22)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .background(Color(noirHex: 0x101016, opacity: 0.55), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .strokeBorder(Noir.glassBorder, lineWidth: 1)
-            )
+            .background(Ondo.surface, in: RoundedRectangle(cornerRadius: Ondo.heroRadius, style: .continuous))
             .padding(.horizontal, 16)
             .padding(.bottom, 18)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            ZStack {
-                Noir.bg
-                RadialGradient(
-                    colors: [Noir.accentEnd.opacity(0.20), .clear],
-                    center: .topTrailing, startRadius: 10, endRadius: 340
-                )
-                RadialGradient(
-                    colors: [Color(noirHex: 0x3B2A6E, opacity: 0.25), .clear],
-                    center: .leading, startRadius: 10, endRadius: 300
-                )
-            }
-            .ignoresSafeArea()
-        }
+        .ondoBackground()
     }
 
     private func loginTab(title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 7) {
-                Text(title)
-                    .font(.system(size: 14.5, weight: active ? .heavy : .semibold))
-                    .foregroundStyle(active ? Noir.textPrimary : Noir.inactive)
-                    .lineLimit(1)
-                Rectangle()
-                    .fill(active ? Noir.accentGradient : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 2.5)
-                    .clipShape(Capsule())
-            }
+            Text(title)
+                .font(.system(size: 14.5, weight: .semibold))
+                .foregroundStyle(active ? Color.black : Ondo.textPrimary)
+                .lineLimit(1)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 9)
+                .background(active ? Color.white : Ondo.surfaceRaised, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -301,24 +264,13 @@ struct ContentView: View {
                 }
 
                 VStack(spacing: 16) {
-                    Button {
+                    OndoPlayButton(title: L("noir.add_account"), icon: "plus") {
                         showingTypePicker = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "plus")
-                                .font(.system(size: 14, weight: .heavy))
-                            Text(L("noir.add_account"))
-                                .font(.system(size: 15, weight: .heavy))
-                        }
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Noir.accentGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .shadow(color: Noir.accentEnd.opacity(0.35), radius: 12, y: 5)
                     }
-                    .buttonStyle(.plain)
 
-                    NoirMicroLabel(text: L("noir.login.footer"))
+                    Text(L("noir.login.footer"))
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(Ondo.textSecondary)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.top, 14)
@@ -329,53 +281,38 @@ struct ContentView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
         }
-        .background {
-            ZStack {
-                Noir.bg
-                RadialGradient(
-                    colors: [Noir.accentEnd.opacity(0.16), .clear],
-                    center: .topTrailing, startRadius: 10, endRadius: 320
-                )
-            }
-            .ignoresSafeArea()
-        }
+        .ondoBackground()
     }
 
     private func accountCard(_ playlist: Playlist) -> some View {
         let isLastUsed = UserDefaults.standard.string(forKey: lastPlaylistKey) == playlist.id.uuidString
         return HStack(spacing: 13) {
-            NoirGradientAvatar(name: playlist.name, size: 42)
+            OndoAvatar(name: playlist.name, size: 42)
             VStack(alignment: .leading, spacing: 3) {
                 Text(playlist.name)
-                    .font(.system(size: 15.5, weight: .bold))
-                    .foregroundStyle(Noir.textPrimary)
+                    .font(.system(size: 15.5, weight: .semibold))
+                    .foregroundStyle(Ondo.textPrimary)
                     .lineLimit(1)
                 Text(accountSubtitle(playlist, isLastUsed: isLastUsed))
                     .font(.system(size: 12))
-                    .foregroundStyle(Noir.microGray)
+                    .foregroundStyle(Ondo.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             Spacer(minLength: 8)
             if isLastUsed {
                 Text(L("noir.switch"))
-                    .font(.system(size: 11, weight: .heavy))
-                    .tracking(1.4)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Noir.accentStart)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Ondo.accentStart)
             } else {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Noir.microGray)
+                    .foregroundStyle(Ondo.textSecondary)
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Noir.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Noir.hairline, lineWidth: 1)
-        )
+        .background(Ondo.surface, in: RoundedRectangle(cornerRadius: Ondo.cardRadius, style: .continuous))
         .contentShape(Rectangle())
     }
 

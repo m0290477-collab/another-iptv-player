@@ -58,8 +58,9 @@ struct M3UFavoritesView: View {
         }
         .task(id: recomputeKey) { await recompute() }
         .onDisappear { debounceTask?.cancel(); debounceTask = nil }
+        .ondoBackground()
         .navigationTitle(L("favorites.title"))
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar(.hidden, for: .tabBar)
     }
 
