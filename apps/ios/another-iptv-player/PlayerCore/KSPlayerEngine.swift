@@ -92,7 +92,8 @@ final class KSPlayerEngine: NSObject, ObservableObject {
     play: Bool,
     startSeconds: TimeInterval?,
     liveLowLatency: Bool,
-    userAgent: String?
+    userAgent: String?,
+    forceAlternateEngine: Bool = false
   ) {
     guard !isDisposed else { return }
     resetForNewLoad()
@@ -100,7 +101,12 @@ final class KSPlayerEngine: NSObject, ObservableObject {
     // Motor sırası içerik türünden seçilir. AVPlayer'ın oynatamayacağı kaplarda
     // (mkv/avi/ts/uzantısız canlı TS) önce AVPlayer'ı deneyip başarısızlığını beklemek
     // açılışı saniyelerce uzatıyordu; doğrudan FFmpeg ile başla.
-    if Self.prefersFFmpegFirst(for: url) {
+    // `forceAlternateEngine`: ilk motor hata vermeden sessizce takılan bir VOD
+    // açılışında controller'ın tek seferlik değişimi — sırayı ters çevirir, böylece
+    // yedek motor bu kez açılışı yapar. Katmanın kendi hata-fallback'i yalnız gerçek
+    // hatada devreye girer; takılmada hiç girmez, o yüzden değişim buradan zorlanır.
+    let ffmpegFirst = Self.prefersFFmpegFirst(for: url) != forceAlternateEngine
+    if ffmpegFirst {
       KSOptions.firstPlayerType = KSMEPlayer.self
       KSOptions.secondPlayerType = KSAVPlayer.self
     } else {

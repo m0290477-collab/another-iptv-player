@@ -220,6 +220,23 @@ final class VideoPlayerController: ObservableObject {
     let startSeconds: TimeInterval?
     let isLiveStream: Bool
     let userAgent: String?
+    /// Yalnız takılma değişiminin kurduğu yüklemede true: motor sırası ters çevrilir.
+    /// Diğer tüm yüklemeler (ilk açılış, sessiz tekrar, cast dönüşü) false taşır.
+    let forceAlternateEngine: Bool
+
+    init(
+      url: URL,
+      startSeconds: TimeInterval?,
+      isLiveStream: Bool,
+      userAgent: String?,
+      forceAlternateEngine: Bool = false
+    ) {
+      self.url = url
+      self.startSeconds = startSeconds
+      self.isLiveStream = isLiveStream
+      self.userAgent = userAgent
+      self.forceAlternateEngine = forceAlternateEngine
+    }
   }
 
   private var pendingLoadRequest: PendingLoadRequest?
@@ -251,6 +268,12 @@ final class VideoPlayerController: ObservableObject {
   /// Recoverable open failures (timeout / host unreachable) trigger one silent reload
   /// before the error is surfaced. Reset on every explicit `play(url:)`.
   private var didAutoRetryCurrentLoad = false
+  /// Sessizce takılan (hata vermeden ilk kareye hiç ulaşmayan) bir VOD açılışında
+  /// tek seferlik motor değişimi yapıldı mı? `play(url:)` ile sıfırlanır.
+  private var didSwapEngineCurrentLoad = false
+  /// Takılma zamanlayıcısı: VOD yüklemesi ~10 sn içinde kurulamazsa değişimi tetikler.
+  /// Kuruluşta, hata basıldığında, yeni `play(url:)`de ve teardown'da iptal edilir.
+  private var loadStallWorkItem: DispatchWorkItem?
 
   /// Imported external subtitles (`ImportedSubtitleStore`): the content key comes from
   /// PlayerView; once playback is established the stored files are re-added to mpv.
@@ -361,6 +384,11 @@ final class VideoPlayerController: ObservableObject {
   }
 
   private func handleEngineChange() {
+    // Takılma zamanlayıcısı yalnız "ne kuruluş ne hata" penceresinde anlamlı;
+    // ikisinden biri görünür görünmez işi biter (hatayı sessiz tekrar devralır).
+    if engine.isPlaybackEstablished || engine.playbackFailureMessage != nil {
+      cancelLoadStallTimer()
+    }
     let established = engine.isPlaybackEstablished
     if established != lastEngineEstablished {
       lastEngineEstablished = established
@@ -625,7 +653,8 @@ final class VideoPlayerController: ObservableObject {
       play: true,
       startSeconds: request.startSeconds,
       liveLowLatency: request.isLiveStream,
-      userAgent: request.userAgent
+      userAgent: request.userAgent,
+      forceAlternateEngine: request.forceAlternateEngine
     )
     // Yeni KSPlayerLayer kurulurken eskisinin deinit'i tüm remote-command
     // hedeflerini sildi; kilit ekranı kontrollerini geri kur.
@@ -634,6 +663,56 @@ final class VideoPlayerController: ObservableObject {
     engine.applySubtitleAppearanceFromSettings(saved)
     engine.setSubDelay(seconds: saved.delaySeconds)
     engine.setAudioDelay(seconds: AudioDelayPersistence.load())
+  }
+
+  // MARK: - Stall engine swap (VOD)
+
+  /// VOD yüklemesi ilk kareye ~10 sn içinde ulaşamazsa tek seferlik motor
+  /// değişimini planlar. Canlı yayınlar kapsam dışı — zamanlayıcı onlar için
+  /// hiç kurulmaz ve canlı davranışı bu turda değişmez.
+  private func scheduleLoadStallTimer(for request: PendingLoadRequest?) {
+    cancelLoadStallTimer()
+    guard let request, !request.isLiveStream else { return }
+    let item = DispatchWorkItem { [weak self] in
+      self?.handleLoadStall()
+    }
+    loadStallWorkItem = item
+    DispatchQueue.main.asyncAfter(deadline: .now() + 10, execute: item)
+  }
+
+  private func cancelLoadStallTimer() {
+    loadStallWorkItem?.cancel()
+    loadStallWorkItem = nil
+  }
+
+  /// Takılma anı: mevcut denemeyi bırakıp aynı içeriği ÖTEKİ motorla bir kez
+  /// daha aç (motor, eski katmanı `load` içinde durdurur). Değişim bu
+  /// yüklemenin sessiz tekrar hakkını da tüketir (`didAutoRetryCurrentLoad`):
+  /// ikinci motor da takılır/başarısız olursa mevcut hata yolu aynen basılır,
+  /// üçüncü bir deneme olmaz. Hata, iki motor da başarısız olmadan asla
+  /// gösterilmez; yükleme göstergesi iki deneme boyunca da animasyonlu kalır
+  /// (durum hiç `.error`a geçmeden `.loading`de kalır).
+  private func handleLoadStall() {
+    loadStallWorkItem = nil
+    guard !isTornDown,
+          !didSwapEngineCurrentLoad,
+          castController?.isPresenting != true,
+          !engine.isPlaybackEstablished,
+          engine.playbackFailureMessage == nil,
+          let request = currentLoadRequest,
+          !request.isLiveStream
+    else { return }
+    didSwapEngineCurrentLoad = true
+    didAutoRetryCurrentLoad = true
+    log.info("VOD load stalled before first frame; swapping playback engine once")
+    pendingLoadRequest = PendingLoadRequest(
+      url: request.url,
+      startSeconds: request.startSeconds,
+      isLiveStream: request.isLiveStream,
+      userAgent: request.userAgent,
+      forceAlternateEngine: true
+    )
+    tryFlushPendingLoad()
   }
 
   func setupAudioSession() {
@@ -659,6 +738,8 @@ final class VideoPlayerController: ObservableObject {
   ) {
     guard !isTornDown else { return }
     didAutoRetryCurrentLoad = false
+    didSwapEngineCurrentLoad = false
+    cancelLoadStallTimer()
     currentLoadRequest = PendingLoadRequest(
       url: url,
       startSeconds: startSeconds,
@@ -713,6 +794,7 @@ final class VideoPlayerController: ObservableObject {
     setupAudioSession()
     pendingLoadRequest = currentLoadRequest
     tryFlushPendingLoad()
+    scheduleLoadStallTimer(for: currentLoadRequest)
   }
 
   func setupAudioHandler() {
@@ -1003,6 +1085,7 @@ final class VideoPlayerController: ObservableObject {
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     playbackPresentation = nil
     cancelNowPlayingArtworkFetch(clearImage: true)
+    cancelLoadStallTimer()
     pendingLoadRequest = nil
     let wasActivated = audioSessionActivated
     let leaseToRelease = audioSessionLease
