@@ -27,7 +27,7 @@ struct M3UDashboardView: View {
                             .navigationTitle("")
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar(.hidden, for: .tabBar)
-                            .toolbarBackground(Noir.bg, for: .navigationBar)
+                            .toolbarBackground(Ondo.bg, for: .navigationBar)
                     }
                 }
 
@@ -37,22 +37,22 @@ struct M3UDashboardView: View {
                             .navigationTitle(L("dashboard.settings"))
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar(.hidden, for: .tabBar)
-                            .noirDockClearance()
+                            .ondoTabClearance()
                     }
                 }
             }
             .tabViewStyle(.sidebarAdaptable)
             .environment(\.posterMetrics, posterMetrics)
 
-            // Floating glass dock (Noir) — replaces the system tab bar visually.
+            // Full-width bottom tab bar (Ondo) — replaces the system tab bar visually.
             // Hidden while the mini player is docked at the bottom.
             if playerOverlay.presentation == nil || playerOverlay.mode != .mini {
                 VStack {
                     Spacer()
-                    NoirDock(
+                    OndoTabBar(
                         items: [
-                            NoirDockItem(value: 0, icon: "tv.fill", title: L("dashboard.channels")),
-                            NoirDockItem(value: 1, icon: "gearshape.fill", title: L("dashboard.settings"))
+                            OndoTabItem(value: 0, icon: "tv", title: L("dashboard.channels")),
+                            OndoTabItem(value: 1, icon: "gearshape", title: L("dashboard.settings"))
                         ],
                         selection: $selectedTab
                     )

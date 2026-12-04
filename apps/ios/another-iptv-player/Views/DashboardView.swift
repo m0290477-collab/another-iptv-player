@@ -38,8 +38,8 @@ struct DashboardView: View {
     private let posterMetrics = PosterMetrics(windowSize: UIScreen.main.bounds.size)
     @State private var showDownloadsSheet = false
 
-    /// Dock selection works in raw tab values; unknown values are ignored.
-    private var dockBinding: Binding<Int> {
+    /// Tab bar selection works in raw tab values; unknown values are ignored.
+    private var tabBarBinding: Binding<Int> {
         Binding(
             get: { selectedTab.rawValue },
             set: { raw in
@@ -50,13 +50,13 @@ struct DashboardView: View {
         )
     }
 
-    private var dockItems: [NoirDockItem] {
+    private var tabBarItems: [OndoTabItem] {
         [
-            NoirDockItem(value: DashboardTab.home.rawValue, icon: "house.fill", title: L("dashboard.home")),
-            NoirDockItem(value: DashboardTab.movies.rawValue, icon: "film.fill", title: L("dashboard.movies")),
-            NoirDockItem(value: DashboardTab.series.rawValue, icon: "play.rectangle.fill", title: L("dashboard.series")),
-            NoirDockItem(value: DashboardTab.live.rawValue, icon: "dot.radiowaves.left.and.right", title: L("dashboard.live")),
-            NoirDockItem(value: DashboardTab.search.rawValue, icon: "magnifyingglass", title: L("dashboard.search"))
+            OndoTabItem(value: DashboardTab.home.rawValue, icon: "house", title: L("dashboard.home")),
+            OndoTabItem(value: DashboardTab.movies.rawValue, icon: "film", title: L("dashboard.movies")),
+            OndoTabItem(value: DashboardTab.series.rawValue, icon: "play.rectangle", title: L("dashboard.series")),
+            OndoTabItem(value: DashboardTab.live.rawValue, icon: "tv", title: L("dashboard.live")),
+            OndoTabItem(value: DashboardTab.myList.rawValue, icon: "bookmark", title: L("noir.my_list"))
         ]
     }
 
@@ -103,13 +103,21 @@ struct DashboardView: View {
                     }
                 }
 
+                Tab(L("noir.my_list"), systemImage: "bookmark", value: DashboardTab.myList) {
+                    NavigationStack {
+                        FavoritesView(playlist: playlist)
+                            .toolbar(.hidden, for: .tabBar)
+                            .toolbar(.hidden, for: .navigationBar)
+                    }
+                }
+
                 Tab(L("dashboard.settings"), systemImage: "gear", value: DashboardTab.settings) {
                     NavigationStack {
                         PlaylistSettingsView(playlist: playlist, onDismiss: onDismiss)
                             .navigationTitle(L("dashboard.settings"))
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar(.hidden, for: .tabBar)
-                            .noirDockClearance()
+                            .ondoTabClearance()
                     }
                 }
 
@@ -119,19 +127,19 @@ struct DashboardView: View {
                             .navigationTitle(L("dashboard.search"))
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar(.hidden, for: .tabBar)
-                            .noirDockClearance()
+                            .ondoTabClearance()
                     }
                 }
             }
             .tabViewStyle(.sidebarAdaptable)
             .environment(\.posterMetrics, posterMetrics)
 
-            // Floating glass dock (Noir) — replaces the system tab bar visually.
+            // Full-width bottom tab bar (Ondo) — replaces the system tab bar visually.
             // Hidden while the mini player is docked at the bottom.
             if playerOverlay.presentation == nil || playerOverlay.mode != .mini {
                 VStack {
                     Spacer()
-                    NoirDock(items: dockItems, selection: dockBinding)
+                    OndoTabBar(items: tabBarItems, selection: tabBarBinding)
                 }
                 .zIndex(5_000)
             }
@@ -159,6 +167,10 @@ struct DashboardView: View {
         }
         .environmentObject(playerOverlay)
         .environment(\.epgSnapshot, epgStore.snapshot)
+        // Search is not in the tab bar; header search buttons post this instead.
+        .onReceive(NotificationCenter.default.publisher(for: .superXOpenSearch)) { _ in
+            selectedTab = .search
+        }
         .task(id: playlist.id) {
             await contentStore.loadPlaylist(playlist)
             // Bind the EPG store to this playlist and refresh the guide if stale.
@@ -227,6 +239,9 @@ private enum DashboardTab: Int, CaseIterable {
     /// Added in build 101 (Noir redesign). Appended so persisted raw values
     /// 0–4 keep their meaning; Home is a persisted content tab like the others.
     case home = 5
+    /// Added in build 102 (Ondo restyle). Appended only — raw values 0–5 keep
+    /// their meaning; My List is a persisted content tab like the others.
+    case myList = 6
 
     static let storageKey = "dashboard_selected_tab"
     private static let migrationKey = "dashboard_removed_home_tab_migration_v1"
