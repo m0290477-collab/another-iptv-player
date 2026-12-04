@@ -578,9 +578,10 @@ struct SeriesCategoryContent: View, Equatable {
 
     private static let pageSize = 90
 
-    init(playlist: Playlist, items: [SeriesWithCategory]) {
+    init(playlist: Playlist, items: [SeriesWithCategory], wallStyle: Bool = false) {
         self.playlist = playlist
         self.items = items
+        self.wallStyle = wallStyle
         _progressMap = Query(WatchProgressMapRequest(playlistId: playlist.id, type: "series"), in: \.appDatabase)
     }
 

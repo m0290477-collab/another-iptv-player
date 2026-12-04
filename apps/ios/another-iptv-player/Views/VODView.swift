@@ -618,9 +618,10 @@ struct VODCategoryContent: View, Equatable {
     private static let pageSize = 90
     private static let gridTopID = "vodGridTop"
 
-    init(playlist: Playlist, items: [VODWithCategory]) {
+    init(playlist: Playlist, items: [VODWithCategory], wallStyle: Bool = false) {
         self.playlist = playlist
         self.items = items
+        self.wallStyle = wallStyle
         _progressMap = Query(WatchProgressMapRequest(playlistId: playlist.id, type: "vod"), in: \.appDatabase)
     }
 
