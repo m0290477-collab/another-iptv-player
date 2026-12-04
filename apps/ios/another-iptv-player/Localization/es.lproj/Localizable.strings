@@ -880,7 +880,9 @@
 
 /* MARK: Build 61 (b14) */
 "player.a11y.skip_back_10" = "Retroceder 10 segundos";
+"player.a11y.skip_back_30" = "Retroceder 30 segundos";
 "player.a11y.skip_forward_10" = "Adelantar 10 segundos";
+"player.a11y.skip_forward_30" = "Adelantar 30 segundos";
 "player.controls.lock" = "Bloquear controles";
 "player.controls.locked" = "Controles bloqueados";
 "player.controls.speed" = "Velocidad";

@@ -426,9 +426,30 @@ struct ContentView: View {
     }
     
     private func attemptAutoLoad(_ list: [Playlist]) {
+        // Build 105 (owner defect): a session already established
+        // (dashboard up, or the expired state owning the screen) is
+        // never re-decided by later query emissions — an
+        // in-dashboard playlist switch must not be yanked back to
+        // the ranked pick below.
+        guard selectedPlaylist == nil, expiredCandidate == nil else { return }
         guard !hasAttemptedAutoLoad else { return }
 
-        // If the query has returned (even if empty), we finalize the check
+        // Build 105 (owner defect): an EMPTY list is not a verdict,
+        // and it must not finalize the attempt. The playlist query
+        // can emit [] before the real rows are visible — its error
+        // path maps any observation failure to a one-shot []
+        // (PlaylistRequest's catch), and the reinstall-restore
+        // pass inserts into an initially empty table only after
+        // this view already stands. The previous code latched
+        // `hasAttemptedAutoLoad` on that first transient empty and
+        // ignored every later, real emission, so a configured
+        // user who left the app and came back (background
+        // termination → relaunch) landed on the gate and stayed
+        // there for the whole session. Only a NON-EMPTY list
+        // finalizes the one auto-load attempt.
+        guard !list.isEmpty else { return }
+
+        // If the query has returned a real list, we finalize the check
         hasAttemptedAutoLoad = true
 
         // Round 11 (owner): a returning user with a saved playlist

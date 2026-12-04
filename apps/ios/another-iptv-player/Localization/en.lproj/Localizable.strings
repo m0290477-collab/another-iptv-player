@@ -898,7 +898,9 @@
 
 /* MARK: Build 61 (b14) */
 "player.a11y.skip_back_10" = "Back 10 seconds";
+"player.a11y.skip_back_30" = "Back 30 seconds";
 "player.a11y.skip_forward_10" = "Forward 10 seconds";
+"player.a11y.skip_forward_30" = "Forward 30 seconds";
 "player.controls.lock" = "Lock controls";
 "player.controls.locked" = "Controls locked";
 "player.controls.speed" = "Speed";

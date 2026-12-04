@@ -89,9 +89,10 @@ private struct PlayerCCVerticalSlider: View {
 
   var body: some View {
     ZStack(alignment: .bottom) {
-      // Material arka plan — tüm rounded rect'i kaplar.
+      // Düz koyu arka plan — tüm rounded rect'i kaplar (Build 105:
+      // material/blur kaldırıldı, onaylı mockup'ın düz siyah dili).
       Rectangle()
-        .fill(.ultraThinMaterial)
+        .fill(Color.black.opacity(0.45))
 
       // Fill — düz beyaz, edge-to-edge, `clipShape` ile rounded corner'lara uyumlu.
       Rectangle()

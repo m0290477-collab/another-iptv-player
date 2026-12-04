@@ -207,8 +207,8 @@ final class KSPlayerEngine: NSObject, ObservableObject {
     // kareyi geciktirmez; yalnız yeniden-buffer yastığını ve seek/second-open'ı yönetir.
     options.isSecondOpen = true
     if liveLowLatency {
-      options.preferredForwardBufferDuration = 2
-      options.maxBufferDuration = 16
+      options.preferredForwardBufferDuration = 6
+      options.maxBufferDuration = 30
       // FFmpeg yolunda ilk kare, avformat_find_stream_info'nun varsayılan 5 MB probe'u
       // yavaş IPTV soketinden çekmesine takılıyordu. Bu iki değer, uygulamanın kendi
       // remux giriş yolunda (RemuxHLSWriter) sahada kanıtlanmış değerlerdir; AVPlayer/HLS
@@ -217,7 +217,7 @@ final class KSPlayerEngine: NSObject, ObservableObject {
       options.probesize = 1_500_000
       options.maxAnalyzeDuration = 2_000_000  // AV_TIME_BASE birimi = 2.0s
     } else {
-      options.preferredForwardBufferDuration = 3
+      options.preferredForwardBufferDuration = 8
       options.maxBufferDuration = 60
       // VOD (mkv/avi/ts): çok parçalı başlıkları aç bırakmadan en kötü analiz süresini sınırla.
       options.maxAnalyzeDuration = 3_000_000  // 3.0s tavan

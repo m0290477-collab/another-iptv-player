@@ -1671,7 +1671,7 @@ private struct PlayerViewImpl: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(.ultraThinMaterial, in: Capsule())
+                        .background(Color.black.opacity(0.55), in: Capsule())
                         .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
                         .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
                         .padding(.top, 64)
@@ -1697,7 +1697,7 @@ private struct PlayerViewImpl: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 10)
-                                .background(.ultraThinMaterial, in: Capsule())
+                                .background(Color.black.opacity(0.55), in: Capsule())
                                 .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
                         }
 
@@ -1742,7 +1742,7 @@ private struct PlayerViewImpl: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(.ultraThinMaterial.opacity(0.8), in: Capsule())
+                        .background(Color.black.opacity(0.6), in: Capsule())
                         .overlay(Capsule().stroke(.white.opacity(0.15), lineWidth: 0.5))
                         .shadow(color: .black.opacity(0.15), radius: 10, y: 5)
                         .padding(.top, 64)
@@ -1924,14 +1924,14 @@ private struct PlayerViewImpl: View {
 
     private var topChrome: some View {
         HStack(alignment: .center, spacing: 12) {
-            glassIconButton(systemName: "xmark", size: 44) { performPlayerDismiss() }
+            roundChromeButton(systemName: "xmark") { performPlayerDismiss() }
                 .accessibilityLabel(L("common.close"))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.system(size: 19, weight: .bold))
                     .foregroundStyle(.white)
-                    .lineLimit(2)
+                    .lineLimit(1)
                     .multilineTextAlignment(.leading)
                     .shadow(color: .black.opacity(0.45), radius: 4, y: 1)
                 if let subtitle, !subtitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -1955,14 +1955,27 @@ private struct PlayerViewImpl: View {
                 }
             }
 
-            HStack(spacing: 2) {
-                topChromeActions
+            // Build 105 (owner-approved player mockup): the actions
+            // sit in ONE flat dark pill — solid fill, no material —
+            // with the stream quality badge under it, right-aligned.
+            VStack(alignment: .trailing, spacing: 6) {
+                HStack(spacing: 2) {
+                    topChromeActions
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 4)
+                .background(Color.black.opacity(0.55), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
+
+                if let qualityBadgeText {
+                    Text(qualityBadgeText)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.45), radius: 4, y: 1)
+                        .padding(.trailing, 4)
+                }
             }
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 4)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
         }
         // The containing chrome already has 12pt + safe-area padding. A second
         // 20pt inset made the live-TV toolbar overflow on compact phones.
@@ -1972,11 +1985,19 @@ private struct PlayerViewImpl: View {
 
     @ViewBuilder
     private var topChromeActions: some View {
+        // Build 105: order follows the owner-approved mockup's pill —
+        // cast/AirPlay first, then favorite, aspect, PiP, subtitles,
+        // track settings. (The mockup's volume and lock slots have
+        // no counterpart here: volume lives on the right edge
+        // slider, and the app has no controls-lock feature — no
+        // dead buttons are added.)
         if isCompactWidth {
-            favoriteTopChromeAction
             airPlayTopChromeAction
+            favoriteTopChromeAction
             compactTopChromeMoreMenu
         } else {
+            airPlayTopChromeAction
+
             favoriteTopChromeAction
 
             groupedCapsuleButton(systemName: selectedAspectMode.iconName) {
@@ -1990,8 +2011,6 @@ private struct PlayerViewImpl: View {
                 }
                 .accessibilityLabel(L("player.a11y.pip"))
             }
-
-            airPlayTopChromeAction
 
             groupedCapsuleButton(systemName: "textformat.size") {
                 showSubtitleAppearance = true
@@ -2150,20 +2169,28 @@ private struct PlayerViewImpl: View {
     private var transportPlayHit: CGFloat { isCompactWidth ? 84 : 96 }
     private var transportPlaySymbol: CGFloat { isCompactWidth ? 46 : 52 }
 
-    /// iOS native player stili: pill arka plan yok, sadece SF Symbols + shadow.
-    /// Alt gradient arkaplanı karartıyor, butonlar direkt üstünde durur.
+    /// Build 105 (owner-approved player mockup): the center row is
+    /// prev (dim) · −30 s · play/pause (largest) · +30 s · next
+    /// (dim), flat symbols on the video — no pill backgrounds.
+    /// Prev/next are the SAME actions that used to sit in the
+    /// bottom chrome (live channel / series episode / VOD queue
+    /// skip, resolved by `centerPreviousAction`/`centerNextAction`);
+    /// with no skip context (a plain movie) they render dimmed and
+    /// disabled, exactly as in the approved mockup.
     private var centerTransport: some View {
         HStack(spacing: transportSpacing) {
+            centerSkipButton(isNext: false)
+
             if effectiveSeekable && !isCenterTransportLoading {
                 transparentTransportButton(
-                    systemName: "gobackward.15",
+                    systemName: "gobackward.30",
                     symbolSize: transportSkipSymbol,
                     hitFrame: transportSkipHit
                 ) {
-                    player.jump(seconds: -15)
+                    player.jump(seconds: -30)
                     UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
                 }
-                .accessibilityLabel(L("player.a11y.skip_back_15"))
+                .accessibilityLabel(L("player.a11y.skip_back_30"))
                 .disabled(hasPlaybackFailure)
                 .opacity(hasPlaybackFailure ? 0.4 : 1)
             }
@@ -2172,19 +2199,75 @@ private struct PlayerViewImpl: View {
 
             if effectiveSeekable && !isCenterTransportLoading {
                 transparentTransportButton(
-                    systemName: "goforward.15",
+                    systemName: "goforward.30",
                     symbolSize: transportSkipSymbol,
                     hitFrame: transportSkipHit
                 ) {
-                    player.jump(seconds: 15)
+                    player.jump(seconds: 30)
                     UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
                 }
-                .accessibilityLabel(L("player.a11y.skip_forward_15"))
+                .accessibilityLabel(L("player.a11y.skip_forward_30"))
                 .disabled(hasPlaybackFailure)
                 .opacity(hasPlaybackFailure ? 0.4 : 1)
             }
+
+            centerSkipButton(isNext: true)
         }
         .padding(.vertical, 8)
+    }
+
+    // MARK: - Build 105: center-row prev/next (moved from bottom chrome)
+
+    private var centerPreviousAction: (() -> Void)? {
+        if showSeriesEpisodeSkip { return onPreviousEpisode }
+        if showLiveChannelSkip || showVODQueueSkip { return onPreviousChannel }
+        return nil
+    }
+
+    private var centerNextAction: (() -> Void)? {
+        if showSeriesEpisodeSkip { return onNextEpisode }
+        if showLiveChannelSkip || showVODQueueSkip { return onNextChannel }
+        return nil
+    }
+
+    private var centerCanPrevious: Bool {
+        if showSeriesEpisodeSkip { return canGoToPreviousEpisode }
+        if showLiveChannelSkip || showVODQueueSkip { return canGoToPreviousChannel }
+        return false
+    }
+
+    private var centerCanNext: Bool {
+        if showSeriesEpisodeSkip { return canGoToNextEpisode }
+        if showLiveChannelSkip || showVODQueueSkip { return canGoToNextChannel }
+        return false
+    }
+
+    private var centerPreviousLabel: String {
+        if showSeriesEpisodeSkip { return L("player.a11y.previous_episode") }
+        if isLiveStream { return L("player.a11y.previous_channel") }
+        return L("player.a11y.previous_item")
+    }
+
+    private var centerNextLabel: String {
+        if showSeriesEpisodeSkip { return L("player.a11y.next_episode") }
+        if isLiveStream { return L("player.a11y.next_channel") }
+        return L("player.a11y.next_item")
+    }
+
+    private func centerSkipButton(isNext: Bool) -> some View {
+        let action = isNext ? centerNextAction : centerPreviousAction
+        let can = isNext ? centerCanNext : centerCanPrevious
+        let enabled = action != nil && can && !hasPlaybackFailure
+        return transparentTransportButton(
+            systemName: isNext ? "forward.end.fill" : "backward.end.fill",
+            symbolSize: isCompactWidth ? 24 : 28,
+            hitFrame: transportSkipHit
+        ) {
+            action?()
+        }
+        .accessibilityLabel(isNext ? centerNextLabel : centerPreviousLabel)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.38)
     }
 
     /// Orta: yüklenirken `ProgressView`, hazır olunca oynat / duraklat.
@@ -2234,77 +2317,21 @@ private struct PlayerViewImpl: View {
         .buttonStyle(.plain)
     }
 
-    /// Bölüm atlama ayrı; zaman çubuğu yalnızca `scrubTimelineCard` içinde.
+    /// Build 105: prev/next skip moved to the center row (see
+    /// `centerTransport`); the bottom chrome keeps only the live
+    /// channel-list toggle and the scrub pill.
     private var bottomTransportChrome: some View {
         VStack(alignment: .trailing, spacing: 10) {
-            if showLiveChannelSkip || showLiveChannelListButton {
+            if showLiveChannelListButton, let toggle = onToggleLiveChannelSidePanel {
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)
-                    if showLiveChannelSkip {
-                        glassIconButton(systemName: "chevron.left.circle.fill", size: 44, symbolSize: 17) {
-                            onPreviousChannel?()
-                        }
-                        .accessibilityLabel(L("player.a11y.previous_channel"))
-                        .disabled(!canGoToPreviousChannel)
-                        .opacity(canGoToPreviousChannel ? 1 : 0.38)
-
-                        glassIconButton(systemName: "chevron.right.circle.fill", size: 44, symbolSize: 17) {
-                            onNextChannel?()
-                        }
-                        .accessibilityLabel(L("player.a11y.next_channel"))
-                        .disabled(!canGoToNextChannel)
-                        .opacity(canGoToNextChannel ? 1 : 0.38)
+                    roundChromeButton(
+                        systemName: isLiveChannelSidePanelVisible ? "rectangle.bottomthird.inset.filled" : "rectangle.grid.1x2",
+                        symbolSize: 17
+                    ) {
+                        toggle()
                     }
-                    if showLiveChannelListButton, let toggle = onToggleLiveChannelSidePanel {
-                        glassIconButton(
-                            systemName: isLiveChannelSidePanelVisible ? "rectangle.bottomthird.inset.filled" : "rectangle.grid.1x2",
-                            size: 44,
-                            symbolSize: 17
-                        ) {
-                            toggle()
-                        }
-                        .accessibilityLabel(L("list.channel_list"))
-                    }
-                }
-                .padding(.horizontal, 12)
-            }
-
-            if showSeriesEpisodeSkip {
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    glassIconButton(systemName: "backward.end.fill", size: 44, symbolSize: 17) {
-                        onPreviousEpisode?()
-                    }
-                    .accessibilityLabel(L("player.a11y.previous_episode"))
-                    .disabled(!canGoToPreviousEpisode)
-                    .opacity(canGoToPreviousEpisode ? 1 : 0.38)
-
-                    glassIconButton(systemName: "forward.end.fill", size: 44, symbolSize: 17) {
-                        onNextEpisode?()
-                    }
-                    .accessibilityLabel(L("player.a11y.next_episode"))
-                    .disabled(!canGoToNextEpisode)
-                    .opacity(canGoToNextEpisode ? 1 : 0.38)
-                }
-                .padding(.horizontal, 12)
-            }
-
-            if showVODQueueSkip {
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    glassIconButton(systemName: "backward.end.fill", size: 44, symbolSize: 17) {
-                        onPreviousChannel?()
-                    }
-                    .accessibilityLabel(L("player.a11y.previous_item"))
-                    .disabled(!canGoToPreviousChannel)
-                    .opacity(canGoToPreviousChannel ? 1 : 0.38)
-
-                    glassIconButton(systemName: "forward.end.fill", size: 44, symbolSize: 17) {
-                        onNextChannel?()
-                    }
-                    .accessibilityLabel(L("player.a11y.next_item"))
-                    .disabled(!canGoToNextChannel)
-                    .opacity(canGoToNextChannel ? 1 : 0.38)
+                    .accessibilityLabel(L("list.channel_list"))
                 }
                 .padding(.horizontal, 12)
             }
@@ -2315,15 +2342,14 @@ private struct PlayerViewImpl: View {
         }
     }
 
-    /// iOS native player stili: kartsız, düz düzen; okunabilirlik alt gradient'ten gelir.
+    /// Build 105 (owner-approved player mockup): the scrubber is a
+    /// full-width flat dark pill with the elapsed / total time
+    /// centered INSIDE it (the pill body itself is drawn by
+    /// `PlayerTimeline`). Scrubbing keeps the exact same binding
+    /// and callbacks; the side time labels are gone — the centered
+    /// text shows the scrub position while dragging, as before.
     private var scrubTimelineCard: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(isScrubbing ? formatMs(Int(scrubValue * Double(player.durationMs))) : formatMs(Int(player.timeMs)))
-                .font(.footnote.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.white.opacity(0.95))
-                .shadow(color: .black.opacity(0.35), radius: 2, y: 0.5)
-                .frame(minWidth: 52, alignment: .leading)
-
+        ZStack {
             PlayerTimeline(
                 value: sliderBinding,
                 isSeekable: effectiveSeekable,
@@ -2357,8 +2383,8 @@ private struct PlayerViewImpl: View {
             )
             .layoutPriority(1)
             // DragGesture VoiceOver altında erişilemez; kaydırıcıyı ayarlanabilir öğe
-            // olarak sun (yan parlaklık/ses slider'larıyla aynı desen). ±15 sn adım,
-            // mevcut goforward/gobackward.15 butonlarıyla tutarlı.
+            // olarak sun (yan parlaklık/ses slider'larıyla aynı desen). ±30 sn adım,
+            // mevcut goforward/gobackward.30 butonlarıyla tutarlı.
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L("player.a11y.playback_position"))
             .accessibilityValue("\(formatMs(Int(player.timeMs))) / \(totalDurationLabel)")
@@ -2366,17 +2392,17 @@ private struct PlayerViewImpl: View {
                 guard effectiveSeekable else { return }
                 resetTimer()
                 switch direction {
-                case .increment: player.jump(seconds: 15)
-                case .decrement: player.jump(seconds: -15)
+                case .increment: player.jump(seconds: 30)
+                case .decrement: player.jump(seconds: -30)
                 @unknown default: break
                 }
             }
 
-            Text(totalDurationLabel)
-                .font(.footnote.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.white.opacity(0.95))
+            Text("\(isScrubbing ? formatMs(Int(scrubValue * Double(player.durationMs))) : formatMs(Int(player.timeMs))) / \(totalDurationLabel)")
+                .font(.subheadline.monospacedDigit().weight(.bold))
+                .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.35), radius: 2, y: 0.5)
-                .frame(minWidth: 52, alignment: .trailing)
+                .allowsHitTesting(false)
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 6)
@@ -2420,20 +2446,52 @@ private struct PlayerViewImpl: View {
             && !player.engine.isBuffering
     }
 
-    private func glassIconButton(
-        systemName: String, size: CGFloat,
-        symbolSize: CGFloat? = nil,
+    /// Build 105 (owner-approved player mockup): flat round bar
+    /// button — a solid dark disc (black at partial opacity with a
+    /// hairline stroke), NO material/blur. Same reset-timer
+    /// behaviour the glass button wrapper always had.
+    private func roundChromeButton(
+        systemName: String,
+        symbolSize: CGFloat = 15,
         action: @escaping () -> Void
     ) -> some View {
-        GlassSystemIconButton(
-            systemName: systemName,
-            pointSize: symbolSize ?? size * 0.34,
-            buttonSize: size,
-            action: {
-                resetTimer()
-                action()
-            }
-        )
+        Button {
+            resetTimer()
+            action()
+        } label: {
+            Image(systemName: systemName)
+                .font(.system(size: symbolSize, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(Color.black.opacity(0.55), in: Circle())
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Build 105: the quality badge under the top toolbar pill
+    /// ("1080P • 24FPS" in the approved mockup). Built ONLY from
+    /// stream facts the controller already publishes (video
+    /// dimensions + stream/render FPS — the same values the debug
+    /// overlay reads); nil until the stream reports a size, so no
+    /// placeholder is ever shown.
+    private var qualityBadgeText: String? {
+        guard player.videoWidth > 0, player.videoHeight > 0 else { return nil }
+        let height = player.videoHeight
+        let resolution: String
+        switch height {
+        case 2000...: resolution = "4K"
+        case 1000...: resolution = "1080P"
+        case 700...: resolution = "720P"
+        case 500...: resolution = "576P"
+        case 400...: resolution = "480P"
+        default: resolution = "\(height)P"
+        }
+        let fps = player.streamFPS > 0 ? player.streamFPS : player.renderFPS
+        guard fps > 0 else { return resolution }
+        return "\(resolution) • \(Int(fps.rounded()))FPS"
     }
 
     private func resetTimer() {
@@ -2735,7 +2793,7 @@ struct LiveChannelSidePanel: View {
             channelStrip
         }
         .padding(.vertical, 8)
-        .background(.ultraThinMaterial)
+        .background(Color.black.opacity(0.35))
         .background(Color.black.opacity(0.55))
         .overlay(alignment: .top) {
             Rectangle()
