@@ -1,8 +1,10 @@
 import SwiftUI
 import GRDB
+import GRDBQuery
 
-/// Noir Home (build 101): full-bleed shuffled hero, Continue Watching,
-/// Trending with ghost numerals and Live Now — the v2 mockup 02 layout.
+/// Ondo Home (build 102): header with playlist name / search / avatar / gear,
+/// one large rounded hero card, an "in Progress" row, a poster Trending rail
+/// and Live Now — same data and navigation as the build-101 Home.
 struct HomeView: View {
     let playlist: Playlist
     let onSwitchAccount: () -> Void
@@ -21,10 +23,11 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 28) {
+                header
                 hero
 
-                ContinueWatchingRow(
+                OndoInProgressRow(
                     playlist: playlist,
                     destination: {
                         WatchHistoryListView(playlist: playlist, typeFilter: nil) { item in
@@ -38,13 +41,12 @@ struct HomeView: View {
 
                 trendingSection
                 liveNowSection
-
-                Color.clear.frame(height: Noir.dockClearance)
             }
+            .padding(.top, 12)
         }
-        .ignoresSafeArea(edges: .top)
         .scrollIndicators(.hidden)
-        .noirBackground()
+        .ondoBackground()
+        .ondoTabClearance()
         .navigationDestination(item: $pendingMovieDetail) { movie in
             MovieDetailView(playlist: playlist, movie: movie)
         }
@@ -55,6 +57,41 @@ struct HomeView: View {
         .onAppear { buildFeatured() }
     }
 
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            OndoWordmark()
+
+            Button(action: onSwitchAccount) {
+                HStack(spacing: 4) {
+                    Text(playlist.name)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Ondo.textSecondary)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Ondo.textSecondary)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 0)
+
+            OndoHeaderIconButton(icon: "magnifyingglass") {
+                NotificationCenter.default.post(name: .superXOpenSearch, object: nil)
+            }
+
+            Button(action: onSwitchAccount) {
+                OndoAvatar(name: playlist.name)
+            }
+            .buttonStyle(.plain)
+
+            OndoHeaderIconButton(icon: "gearshape.fill", action: onOpenSettings)
+        }
+        .padding(.horizontal, 20)
+    }
+
     // MARK: - Hero
 
     private var hero: some View {
@@ -63,9 +100,9 @@ struct HomeView: View {
                 ForEach(Array(featured.enumerated()), id: \.element.id) { index, item in
                     CachedImage(
                         url: item.imageURL,
-                        width: UIScreen.main.bounds.width,
-                        height: 486,
-                        cornerRadius: 0,
+                        width: UIScreen.main.bounds.width - 40,
+                        height: 460,
+                        cornerRadius: Ondo.heroRadius,
                         contentMode: .fill,
                         iconName: item.isSeries ? "play.tv" : "film",
                         loadProfile: .high
@@ -74,108 +111,71 @@ struct HomeView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: 486)
+            .frame(height: 460)
 
             LinearGradient(
                 stops: [
-                    .init(color: Noir.bg.opacity(0.34), location: 0),
-                    .init(color: .clear, location: 0.30),
-                    .init(color: .clear, location: 0.46),
-                    .init(color: Noir.bg.opacity(0.88), location: 0.82),
-                    .init(color: Noir.bg, location: 1)
+                    .init(color: .clear, location: 0.42),
+                    .init(color: Color.black.opacity(0.55), location: 0.72),
+                    .init(color: Color.black.opacity(0.88), location: 1)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: 486)
+            .frame(height: 460)
+            .clipShape(RoundedRectangle(cornerRadius: Ondo.heroRadius))
             .allowsHitTesting(false)
 
-            VStack(spacing: 0) {
-                HStack(alignment: .center) {
-                    NoirWordmark()
-                    Spacer()
-                    HStack(spacing: 8) {
-                        NoirAccountPill(name: playlist.name, action: onSwitchAccount)
-                        NoirGlassIconButton(icon: "gearshape.fill", action: onOpenSettings)
+            if let item = featured[safe: heroIndex] {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(item.title)
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .shadow(color: .black.opacity(0.6), radius: 10, y: 3)
+                    if !item.metaLine.isEmpty {
+                        Text(item.metaLine)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Color.white.opacity(0.82))
+                            .lineLimit(1)
                     }
+                    HStack(spacing: 10) {
+                        Button {
+                            playFeatured(item)
+                        } label: {
+                            OndoHeroPlayLabel(title: L("movie.play"))
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            toggleFavorite(item)
+                        } label: {
+                            OndoHeroSecondaryLabel(
+                                title: L("noir.my_list"),
+                                icon: favoriteKeys.contains(item.favoriteKey) ? "checkmark" : "plus"
+                            )
+                        }
+                        .buttonStyle(.plain)
+
+                        Spacer()
+
+                        HStack(spacing: 5) {
+                            ForEach(featured.indices, id: \.self) { i in
+                                Capsule()
+                                    .fill(i == heroIndex ? Color.white : Color.white.opacity(0.35))
+                                    .frame(width: i == heroIndex ? 16 : 6, height: 6)
+                            }
+                        }
+                    }
+                    .padding(.top, 4)
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 58)
-
-                Spacer()
-
-                if let item = featured[safe: heroIndex] {
-                    VStack(alignment: .leading, spacing: 10) {
-                        NoirMicroLabel(text: L("noir.featured"), accent: true)
-                        Text(item.title)
-                            .font(.system(size: 42, weight: .black))
-                            .tracking(-0.8)
-                            .textCase(.uppercase)
-                            .foregroundStyle(.white)
-                            .lineLimit(2)
-                            .shadow(color: .black.opacity(0.6), radius: 10, y: 3)
-                        if !item.metaLine.isEmpty {
-                            Text(item.metaLine)
-                                .font(.system(size: 10.5, weight: .bold))
-                                .tracking(1.8)
-                                .textCase(.uppercase)
-                                .foregroundStyle(Color.white.opacity(0.75))
-                                .lineLimit(1)
-                        }
-                        HStack(spacing: 10) {
-                            Button {
-                                playFeatured(item)
-                            } label: {
-                                HStack(spacing: 7) {
-                                    Image(systemName: "play.fill")
-                                        .font(.system(size: 13, weight: .bold))
-                                    Text(L("movie.play"))
-                                        .font(.system(size: 14.5, weight: .heavy))
-                                }
-                                .foregroundStyle(.black)
-                                .padding(.horizontal, 22)
-                                .frame(height: 44)
-                                .background(Color.white, in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-
-                            Button {
-                                toggleFavorite(item)
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: favoriteKeys.contains(item.favoriteKey) ? "checkmark" : "plus")
-                                        .font(.system(size: 12, weight: .bold))
-                                    Text(L("noir.my_list"))
-                                        .font(.system(size: 13.5, weight: .bold))
-                                }
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 16)
-                                .frame(height: 44)
-                                .background(.ultraThinMaterial, in: Capsule())
-                                .background(Color.black.opacity(0.25), in: Capsule())
-                                .overlay(Capsule().strokeBorder(Noir.glassBorder, lineWidth: 1))
-                            }
-                            .buttonStyle(.plain)
-
-                            Spacer()
-
-                            HStack(spacing: 5) {
-                                ForEach(featured.indices, id: \.self) { i in
-                                    Capsule()
-                                        .fill(i == heroIndex ? Color.white : Color.white.opacity(0.35))
-                                        .frame(width: i == heroIndex ? 16 : 6, height: 6)
-                                }
-                            }
-                        }
-                        .padding(.top, 4)
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 18)
-                }
+                .padding(.bottom, 18)
             }
-            .frame(height: 486)
         }
-        .frame(height: 486)
+        .frame(height: 460)
+        .clipShape(RoundedRectangle(cornerRadius: Ondo.heroRadius))
+        .padding(.horizontal, 20)
     }
 
     private func buildFeatured() {
@@ -275,25 +275,20 @@ struct HomeView: View {
         let movies = trendingMovies
         if !movies.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                NoirSectionHeader(title: L("noir.trending"))
+                OndoSectionHeader(title: L("noir.trending"))
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .bottom, spacing: 0) {
-                        ForEach(Array(movies.enumerated()), id: \.element.id) { index, movie in
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(movies) { movie in
                             NavigationLink {
                                 MovieDetailView(playlist: playlist, movie: movie)
                             } label: {
-                                HStack(alignment: .bottom, spacing: -14) {
-                                    NoirGhostNumber(value: index + 1, size: 56, highlighted: index == 0)
-                                        .offset(y: 6)
-                                    NoirPosterCell(
-                                        imageURL: movie.streamIcon.flatMap { URL(string: $0) },
-                                        title: movie.name,
-                                        ratingText: movie.rating,
-                                        iconName: "film",
-                                        cornerRadius: 6
-                                    )
-                                    .frame(width: 92)
-                                }
+                                OndoPosterCell(
+                                    imageURL: movie.streamIcon.flatMap { URL(string: $0) },
+                                    title: movie.name,
+                                    subtitle: trendingSubtitle(for: movie),
+                                    iconName: "film"
+                                )
+                                .frame(width: 108)
                             }
                             .buttonStyle(.plain)
                         }
@@ -302,6 +297,13 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    private func trendingSubtitle(for movie: DBVODStream) -> String? {
+        let parts = [DetailFormatting.year(from: movie.releaseDate),
+                     movie.rating.map { "★ \($0)" }]
+            .compactMap { $0 }.filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     // MARK: - Live Now
@@ -316,7 +318,7 @@ struct HomeView: View {
         let streams = visibleLiveStreams
         if !streams.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                NoirSectionHeader(title: L("noir.live_now"))
+                OndoSectionHeader(title: L("noir.live_now"))
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(Array(streams.prefix(14))) { item in
@@ -410,6 +412,127 @@ struct HomeView: View {
         default:
             return nil
         }
+    }
+}
+
+// MARK: - In Progress row (Ondo style, same history data as ContinueWatchingRow)
+
+private struct OndoInProgressRow<Destination: View>: View {
+    let playlist: Playlist
+    @Query<RecentWatchHistoryRequest> private var historyItems: [DBWatchHistory]
+    @ViewBuilder let destination: () -> Destination
+    var onPlay: (DBWatchHistory) -> Void
+
+    init(
+        playlist: Playlist,
+        @ViewBuilder destination: @escaping () -> Destination,
+        onPlay: @escaping (DBWatchHistory) -> Void
+    ) {
+        self.playlist = playlist
+        self.destination = destination
+        self.onPlay = onPlay
+        _historyItems = Query(
+            RecentWatchHistoryRequest(playlistId: playlist.id, limit: 10, type: nil),
+            in: \.appDatabase
+        )
+    }
+
+    var body: some View {
+        if !historyItems.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                NavigationLink {
+                    destination()
+                } label: {
+                    HStack(alignment: .center) {
+                        Text(L("continue_watching.title"))
+                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .foregroundStyle(Ondo.textPrimary)
+                            .lineLimit(1)
+                        Spacer()
+                        HStack(spacing: 3) {
+                            Text(L("noir.see_all"))
+                                .font(.system(size: 14, weight: .semibold))
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                        .foregroundStyle(Ondo.textSecondary)
+                    }
+                    .padding(.horizontal, 20)
+                }
+                .buttonStyle(.plain)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(historyItems) { item in
+                            OndoHistoryCard(item: item)
+                                .onTapGesture {
+                                    onPlay(item)
+                                }
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+        }
+    }
+}
+
+private struct OndoHistoryCard: View {
+    let item: DBWatchHistory
+
+    private var remainingText: String? {
+        guard item.type != "live", item.durationMs > item.lastTimeMs, item.durationMs > 0 else { return nil }
+        let remainingMin = max(1, Int(((Double(item.durationMs - item.lastTimeMs) / 1000) / 60).rounded()))
+        return L("detail.remaining_format", "\(remainingMin) MIN")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .bottom) {
+                CachedImage(
+                    url: item.imageURL.flatMap { URL(string: $0) },
+                    width: 260,
+                    height: 146,
+                    cornerRadius: Ondo.cardRadius,
+                    contentMode: .fill,
+                    iconName: item.type == "live" ? "tv" : "film"
+                )
+
+                if item.type != "live" && item.durationMs > 0 {
+                    VStack(alignment: .leading, spacing: 7) {
+                        if let remainingText {
+                            HStack(spacing: 6) {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 10, weight: .bold))
+                                Text(remainingText)
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.7), radius: 6, y: 2)
+                        }
+                        OndoProgressBar(fraction: Double(item.lastTimeMs) / Double(item.durationMs))
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 10)
+                }
+            }
+            .frame(width: 260, height: 146)
+
+            Text(item.title)
+                .font(.system(size: 14.5, weight: .semibold))
+                .foregroundStyle(Ondo.textPrimary)
+                .lineLimit(1)
+                .padding(.top, 8)
+            if let subtitle = item.secondaryTitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Ondo.textSecondary)
+                    .lineLimit(1)
+                    .padding(.top, 2)
+            }
+        }
+        .frame(width: 260, alignment: .leading)
     }
 }
 
