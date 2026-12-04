@@ -9,10 +9,7 @@ struct LiveStreamsView: View {
     @ObservedObject private var hiddenStore = HiddenCategoryStore.shared
     @EnvironmentObject private var playerOverlay: PlayerOverlayController
 
-    @State private var searchText = ""
     @State private var debouncedQuery = ""
-    @State private var debounceTask: Task<Void, Never>?
-    @State private var isSearchActive = false
 
     @State private var displayCategories: [DBCategory] = []
     @State private var displayItemsByCategory: [String: [LiveStreamWithCategory]] = [:]
@@ -20,12 +17,8 @@ struct LiveStreamsView: View {
     @State private var showingCategoryPicker = false
     @State private var pendingScrollTarget: String? = nil
 
-    /// Noir rail selection: "all" or a category id.
+    /// Ondo rail selection: "all" or a category id.
     @State private var selectedCategoryId: String = "all"
-
-    private var totalChannelCount: Int {
-        displayCategories.reduce(0) { $0 + (displayItemsByCategory[$1.id]?.count ?? 0) }
-    }
 
     private var railItems: [LiveStreamWithCategory] {
         if selectedCategoryId == "all" {
@@ -88,38 +81,37 @@ struct LiveStreamsView: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    NoirPageHeader(
-                        micro: L("noir.channels_on_air_format", totalChannelCount),
-                        microAccent: true,
-                        title: L("dashboard.live")
-                    ) {
-                        HStack(spacing: 8) {
-                            NavigationLink {
-                                FavoritesView(playlist: playlist, initialType: "live")
-                            } label: {
-                                Image(systemName: "heart.fill")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(Noir.textPrimary)
-                                    .frame(width: 38, height: 38)
-                                    .background(.ultraThinMaterial, in: Circle())
-                                    .background(Color.black.opacity(0.25), in: Circle())
-                                    .overlay(Circle().strokeBorder(Noir.glassBorder, lineWidth: 1))
-                            }
-                            .buttonStyle(.plain)
-                            NoirGlassIconButton(icon: "gearshape.fill", action: onOpenSettings)
+                    HStack(alignment: .center, spacing: 8) {
+                        OndoPageTitle(title: L("dashboard.live"))
+                        Spacer(minLength: 0)
+                        OndoHeaderIconButton(icon: "magnifyingglass") {
+                            NotificationCenter.default.post(name: .superXOpenSearch, object: nil)
                         }
+                        .accessibilityLabel(L("dashboard.search"))
+                        NavigationLink {
+                            FavoritesView(playlist: playlist, initialType: "live")
+                        } label: {
+                            Image(systemName: "heart.fill")
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(Ondo.textPrimary)
+                                .frame(width: 40, height: 40)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L("favorites.title"))
+                        OndoHeaderIconButton(icon: "gearshape.fill", action: onOpenSettings)
                     }
+                    .padding(.horizontal, 20)
                     .padding(.top, 14)
 
                     if debouncedQuery.isEmpty {
-                        NoirCategoryRail(
+                        OndoChipRail(
                             items: [(id: "all", title: L("search.all"))] + displayCategories.map { (id: $0.id, title: $0.name) },
                             selection: $selectedCategoryId
                         )
                         .padding(.top, 14)
                     }
 
-                    NoirLiveChannelList(
+                    OndoLiveChannelList(
                         playlist: playlist,
                         items: railItems,
                         onStreamSelected: { stream, history in
@@ -129,19 +121,8 @@ struct LiveStreamsView: View {
                 }
             }
         }
-        .noirBackground()
-        .searchable(text: $searchText, isPresented: $isSearchActive, prompt: L("live.search_placeholder"))
-        .onChange(of: searchText) { _, new in
-            debounceTask?.cancel()
-            debounceTask = Task {
-                try? await Task.sleep(nanoseconds: 250_000_000)
-                guard !Task.isCancelled else { return }
-                await MainActor.run { debouncedQuery = new }
-            }
-        }
-        .onChange(of: isSearchActive) { _, active in
-            if !active { searchText = ""; debouncedQuery = "" }
-        }
+        .ondoBackground()
+        .ondoTabClearance()
         .task(id: debouncedQuery) { await recomputeFilter() }
         .task(id: contentStore.streamsLoaded) { await recomputeFilter() }
         .task(id: hiddenStore.hiddenIds(playlistId: playlist.id, type: "live")) { await recomputeFilter() }
@@ -971,12 +952,12 @@ struct LivePlaybackSession: Equatable {
     var resumeTimeMs: Int?
 }
 
-// MARK: - Noir channel rows (build 101)
+// MARK: - Ondo channel rows (build 102)
 
-/// Hairline channel rows for the Channels tab: logo tile, name, now/next
-/// programme lines and a full-bleed gradient progress rule per row.
-/// Sort/filter behaviour mirrors `LiveCategoryContent`.
-struct NoirLiveChannelList: View {
+/// Ondo channel rows for the Live TV tab: rounded logo tile on a dark
+/// surface, bold channel name, current programme, white progress bar and a
+/// "Next: …" line per row. Sort/filter behaviour mirrors `LiveCategoryContent`.
+struct OndoLiveChannelList: View {
     let playlist: Playlist
     let items: [LiveStreamWithCategory]
     var onStreamSelected: ((DBLiveStream, DBWatchHistory?) -> Void)? = nil
@@ -1061,7 +1042,7 @@ struct NoirLiveChannelList: View {
                         Image(systemName: "chevron.down")
                             .font(.system(size: 9, weight: .bold))
                     }
-                    .foregroundStyle(isFilterActive ? Noir.accentStart : Noir.microGray)
+                    .foregroundStyle(isFilterActive ? Ondo.textPrimary : Ondo.textSecondary)
                 }
             }
             .padding(.horizontal, 20)
@@ -1082,9 +1063,8 @@ struct NoirLiveChannelList: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(displayItems.prefix(visibleCount).enumerated()), id: \.element.stream.streamId) { index, item in
-                            NoirLiveChannelRow(
-                                stream: item.stream,
-                                categoryName: item.categoryName
+                            OndoLiveChannelRow(
+                                stream: item.stream
                             ) { stream in
                                 onStreamSelected?(stream, nil)
                             }
@@ -1097,10 +1077,11 @@ struct NoirLiveChannelList: View {
                                 .padding(.vertical, 24)
                         }
 
-                        NoirMicroLabel(text: L("noir.showing_format", min(visibleCount, displayItems.count), displayItems.count))
+                        Text(L("noir.showing_format", min(visibleCount, displayItems.count), displayItems.count))
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Ondo.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.vertical, 16)
-                        Color.clear.frame(height: Noir.dockClearance)
                     }
                 }
             }
@@ -1111,9 +1092,8 @@ struct NoirLiveChannelList: View {
     }
 }
 
-struct NoirLiveChannelRow: View {
+struct OndoLiveChannelRow: View {
     let stream: DBLiveStream
-    let categoryName: String
     var onSelect: ((DBLiveStream) -> Void)? = nil
 
     @Environment(\.epgSnapshot) private var epgSnapshot
@@ -1126,66 +1106,58 @@ struct NoirLiveChannelRow: View {
         Button {
             onSelect?(stream)
         } label: {
-            VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: 13) {
+            HStack(alignment: .center, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: Ondo.tileRadius, style: .continuous)
+                        .fill(Ondo.surface)
                     CachedImage(
                         url: stream.streamIcon.flatMap { URL(string: $0) },
-                        width: 46,
-                        height: 46,
-                        cornerRadius: 12,
+                        width: 42,
+                        height: 42,
+                        cornerRadius: 9,
                         iconName: "tv",
                         loadProfile: .grid
                     )
+                }
+                .frame(width: 58, height: 58)
 
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 8) {
-                            Text(stream.name)
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(Noir.textPrimary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(stream.name)
+                        .font(.system(size: 15.5, weight: .bold))
+                        .foregroundStyle(Ondo.textPrimary)
+                        .lineLimit(1)
+                    if let now = nowNext?.now {
+                        HStack(spacing: 5) {
+                            Text(now.title)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Ondo.textSecondary)
                                 .lineLimit(1)
-                            Text(categoryName)
-                                .font(.system(size: 9.5, weight: .bold))
-                                .tracking(1.4)
-                                .textCase(.uppercase)
-                                .foregroundStyle(Noir.microGray)
+                            Text("· \(EPGTimeFormat.time(now.start))")
+                                .font(.system(size: 12.5))
+                                .foregroundStyle(Ondo.textTertiary)
+                        }
+                        if let fraction = now.progress(at: Date()) {
+                            OndoProgressBar(fraction: fraction)
+                                .padding(.top, 3)
+                        }
+                        if let next = nowNext?.next {
+                            Text("\(L("noir.next_format", next.title)) · \(EPGTimeFormat.time(next.start))")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Ondo.textTertiary)
                                 .lineLimit(1)
+                                .padding(.top, 2)
                         }
-                        if let now = nowNext?.now {
-                            HStack(spacing: 5) {
-                                Text(now.title)
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Color.white.opacity(0.88))
-                                    .lineLimit(1)
-                                Text("· \(EPGTimeFormat.time(now.start))")
-                                    .font(.system(size: 12.5))
-                                    .foregroundStyle(Noir.microGray)
-                            }
-                            if let next = nowNext?.next {
-                                Text("\(L("noir.next_format", next.title)) · \(EPGTimeFormat.time(next.start))")
-                                    .font(.system(size: 11.5))
-                                    .foregroundStyle(Noir.microGray)
-                                    .lineLimit(1)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    if nowNext?.now != nil {
-                        NoirLiveBadge()
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 13)
-                .contentShape(Rectangle())
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                if let now = nowNext?.now, let fraction = now.progress(at: Date()) {
-                    NoirGradientProgress(fraction: fraction, height: 2.5)
-                } else {
-                    Rectangle()
-                        .fill(Noir.hairline)
-                        .frame(height: 1)
+                if nowNext?.now != nil {
+                    OndoLiveBadge()
                 }
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 11)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

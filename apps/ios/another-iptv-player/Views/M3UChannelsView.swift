@@ -28,7 +28,7 @@ struct M3UChannelsView: View {
         return displayGroups.filter { !hidden.contains($0) }
     }
 
-    /// Noir rail selection: nil = all groups.
+    /// Ondo rail selection: nil = all groups.
     @State private var selectedGroup: String? = nil
     @State private var visibleCount = 90
 
@@ -72,7 +72,8 @@ struct M3UChannelsView: View {
                 channelsLayout
             }
         }
-        .noirBackground()
+        .ondoBackground()
+        .ondoTabClearance()
         .searchable(text: $searchText, isPresented: $isSearchActive, prompt: L("m3u.search_placeholder"))
         .onChange(of: searchText) { _, new in
             debounceTask?.cancel()
@@ -114,36 +115,30 @@ struct M3UChannelsView: View {
 
     private var channelsLayout: some View {
         VStack(spacing: 0) {
-            NoirPageHeader(
-                micro: L("noir.channels_on_air_format", displayedChannels.count),
-                microAccent: true,
-                title: L("dashboard.live")
-            ) {
-                HStack(spacing: 10) {
-                    NoirGlassIconButton(icon: "magnifyingglass") {
-                        isSearchActive = true
-                    }
-                    .accessibilityLabel(L("dashboard.search"))
-
-                    NavigationLink {
-                        M3UFavoritesView(playlist: playlist)
-                    } label: {
-                        Image(systemName: "heart.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Noir.textPrimary)
-                            .frame(width: 38, height: 38)
-                            .background(.ultraThinMaterial, in: Circle())
-                            .background(Color.black.opacity(0.25), in: Circle())
-                            .overlay(Circle().strokeBorder(Noir.glassBorder, lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L("favorites.title"))
+            HStack(alignment: .center, spacing: 8) {
+                OndoPageTitle(title: L("dashboard.live"))
+                Spacer(minLength: 0)
+                OndoHeaderIconButton(icon: "magnifyingglass") {
+                    isSearchActive = true
                 }
+                .accessibilityLabel(L("dashboard.search"))
+
+                NavigationLink {
+                    M3UFavoritesView(playlist: playlist)
+                } label: {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Ondo.textPrimary)
+                        .frame(width: 40, height: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("favorites.title"))
             }
+            .padding(.horizontal, 20)
             .padding(.top, 14)
 
             if debouncedQuery.isEmpty {
-                NoirCategoryRail(
+                OndoChipRail(
                     items: [(id: "all", title: L("search.all"))] + visibleShelfGroups.map {
                         (id: $0, title: M3UContentStore.displayName(forGroup: $0))
                     },
@@ -158,7 +153,7 @@ struct M3UChannelsView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(displayedChannels.prefix(visibleCount).enumerated()), id: \.element.id) { index, channel in
-                        NoirM3UChannelRow(channel: channel) { ch in
+                        OndoM3UChannelRow(channel: channel) { ch in
                             present(ch, queue: displayedChannels)
                         }
                         .onAppear {
@@ -174,10 +169,11 @@ struct M3UChannelsView: View {
                             .padding(.vertical, 24)
                     }
 
-                    NoirMicroLabel(text: L("noir.showing_format", min(visibleCount, displayedChannels.count), displayedChannels.count))
+                    Text(L("noir.showing_format", min(visibleCount, displayedChannels.count), displayedChannels.count))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Ondo.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.vertical, 16)
-                    Color.clear.frame(height: Noir.dockClearance)
                 }
             }
             .refreshable {
@@ -868,9 +864,9 @@ enum M3UStreamClassifier {
     }
 }
 
-// MARK: - Noir M3U channel row (build 101)
+// MARK: - Ondo M3U channel row (build 102)
 
-struct NoirM3UChannelRow: View {
+struct OndoM3UChannelRow: View {
     let channel: DBM3UChannel
     var onSelect: ((DBM3UChannel) -> Void)? = nil
 
@@ -884,68 +880,58 @@ struct NoirM3UChannelRow: View {
         Button {
             onSelect?(channel)
         } label: {
-            VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: 13) {
+            HStack(alignment: .center, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: Ondo.tileRadius, style: .continuous)
+                        .fill(Ondo.surface)
                     CachedImage(
                         url: channel.tvgLogo.flatMap { URL(string: $0) },
-                        width: 46,
-                        height: 46,
-                        cornerRadius: 12,
+                        width: 42,
+                        height: 42,
+                        cornerRadius: 9,
                         iconName: "tv",
                         loadProfile: .grid
                     )
+                }
+                .frame(width: 58, height: 58)
 
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 8) {
-                            Text(channel.name)
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(Noir.textPrimary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(channel.name)
+                        .font(.system(size: 15.5, weight: .bold))
+                        .foregroundStyle(Ondo.textPrimary)
+                        .lineLimit(1)
+                    if let now = nowNext?.now {
+                        HStack(spacing: 5) {
+                            Text(now.title)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Ondo.textSecondary)
                                 .lineLimit(1)
-                            if let group = channel.groupTitle, !group.isEmpty {
-                                Text(group)
-                                    .font(.system(size: 9.5, weight: .bold))
-                                    .tracking(1.4)
-                                    .textCase(.uppercase)
-                                    .foregroundStyle(Noir.microGray)
-                                    .lineLimit(1)
-                            }
+                            Text("· \(EPGTimeFormat.time(now.start))")
+                                .font(.system(size: 12.5))
+                                .foregroundStyle(Ondo.textTertiary)
                         }
-                        if let now = nowNext?.now {
-                            HStack(spacing: 5) {
-                                Text(now.title)
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Color.white.opacity(0.88))
-                                    .lineLimit(1)
-                                Text("· \(EPGTimeFormat.time(now.start))")
-                                    .font(.system(size: 12.5))
-                                    .foregroundStyle(Noir.microGray)
-                            }
-                            if let next = nowNext?.next {
-                                Text("\(L("noir.next_format", next.title)) · \(EPGTimeFormat.time(next.start))")
-                                    .font(.system(size: 11.5))
-                                    .foregroundStyle(Noir.microGray)
-                                    .lineLimit(1)
-                            }
+                        if let fraction = now.progress(at: Date()) {
+                            OndoProgressBar(fraction: fraction)
+                                .padding(.top, 3)
                         }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    if nowNext?.now != nil {
-                        NoirLiveBadge()
+                        if let next = nowNext?.next {
+                            Text("\(L("noir.next_format", next.title)) · \(EPGTimeFormat.time(next.start))")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Ondo.textTertiary)
+                                .lineLimit(1)
+                                .padding(.top, 2)
+                        }
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 13)
-                .contentShape(Rectangle())
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                if let now = nowNext?.now, let fraction = now.progress(at: Date()) {
-                    NoirGradientProgress(fraction: fraction, height: 2.5)
-                } else {
-                    Rectangle()
-                        .fill(Noir.hairline)
-                        .frame(height: 1)
+                if nowNext?.now != nil {
+                    OndoLiveBadge()
                 }
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 11)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .contextMenu {
