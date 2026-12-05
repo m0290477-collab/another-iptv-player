@@ -497,6 +497,10 @@ struct HomeView: View {
                 // scrolls. The bar keeps its opaque background
                 // so content sliding under it on the way out
                 // never shows through.
+                // shahid-style: the scroll offset at which the
+                // floating top bar turns solid (a plain value, so the
+                // scroll-geometry transform captures no view state).
+                let solidThreshold = max(24, heroCardHeight * 0.55)
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         // shahid-style: the top bar floats OVER the
@@ -686,7 +690,7 @@ struct HomeView: View {
                     // has mostly scrolled away.
                     .ignoresSafeArea(edges: showsFullBleedHero ? .top : [])
                     .onScrollGeometryChange(for: Bool.self) { geo in
-                        geo.contentOffset.y > max(24, heroCardHeight * 0.55)
+                        geo.contentOffset.y > solidThreshold
                     } action: { _, solid in
                         if topBarScrolledSolid != solid {
                             withAnimation(Motion.animate(Motion.shahidSpring)) { topBarScrolledSolid = solid }
