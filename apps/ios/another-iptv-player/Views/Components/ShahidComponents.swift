@@ -127,7 +127,7 @@ struct ShahidLiveBadge: View {
             Circle()
                 .fill(Color.white)
                 .frame(width: 5, height: 5)
-            Text("LIVE")
+            Text(L("player.live_badge"))
                 .font(.caption2.weight(.heavy))
                 .latinBrandTracking(0.6)
         }
@@ -334,5 +334,30 @@ struct ShahidHeroSlide: View {
         }
         .frame(width: width, height: height)
         .clipped()
+    }
+}
+
+// MARK: Poster → detail zoom (iOS 18 navigation zoom transition)
+
+extension View {
+    /// Marks a poster as the source of the poster → detail zoom.
+    /// Off under Reduce Motion / motion-off (plain push instead).
+    @ViewBuilder
+    func shahidZoomSource(id: some Hashable, in namespace: Namespace.ID, reduceMotion: Bool) -> some View {
+        if reduceMotion || Motion.animate(.default) == nil {
+            self
+        } else {
+            self.matchedTransitionSource(id: id, in: namespace)
+        }
+    }
+
+    /// Applies the matching zoom on the pushed detail screen.
+    @ViewBuilder
+    func shahidZoomDestination(id: some Hashable, in namespace: Namespace.ID, reduceMotion: Bool) -> some View {
+        if reduceMotion || Motion.animate(.default) == nil {
+            self
+        } else {
+            self.navigationTransition(.zoom(sourceID: id, in: namespace))
+        }
     }
 }

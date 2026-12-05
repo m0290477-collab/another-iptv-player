@@ -366,14 +366,16 @@ struct HistoryCard: View {
                 if item.type != "live" && item.durationMs > 0 {
                     let progress = Double(item.lastTimeMs) / Double(item.durationMs)
                     ZStack(alignment: .leading) {
+                        // shahid-style: white 20% track, green
+                        // gradient fill.
                         Rectangle()
-                            .fill(.black.opacity(0.5))
+                            .fill(Color.white.opacity(0.2))
                             .frame(height: 3)
 
                         // B12: the bar animates filling on appear
                         // (width from 0 to the real progress).
                         Rectangle()
-                            .fill(AppTheme.accent)
+                            .fill(AppTheme.brandGradient)
                             .frame(width: cardWidth * min(max(progress, 0), 1) * fillFraction, height: 3)
                     }
                     .cornerRadius(1.5)

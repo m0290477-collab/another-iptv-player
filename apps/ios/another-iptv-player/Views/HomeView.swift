@@ -499,7 +499,13 @@ struct HomeView: View {
                 // never shows through.
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
-                        homeHeaderBar
+                        // shahid-style: the top bar floats OVER the
+                        // scroll (transparent on the hero, solid
+                        // once scrolled). Without a full-bleed hero
+                        // the content starts below the bar.
+                        if !showsFullBleedHero {
+                            Color.clear.frame(height: homeTopBarHeight)
+                        }
 
                     // Build 65: the row spacing is the Display
                     // screen's Home-density preference (default
@@ -565,6 +571,11 @@ struct HomeView: View {
                         // never outranks the picked hero.
                         if !featured.isEmpty {
                             featuredCarousel
+                            // shahid-style: the playlist switcher /
+                            // "Updated" caption row sits under the
+                            // hero (it used to live in the bar).
+                            playlistMetaRow
+                                .padding(.horizontal, AppTheme.spacingScreenMargin)
                         } else if !contentStore.streamsLoaded {
                             // B6: skeleton placeholders instead of the
                             // bare spinner while the catalog lands.
@@ -603,6 +614,16 @@ struct HomeView: View {
                         // rail, same content and destinations,
                         // re-ordered only.
                         mergedContinueRail
+
+                        // shahid-style: Live Now — the user's own
+                        // live channels (favourites first, else the
+                        // first visible live category) with the red
+                        // LIVE badge. Only in the VOD-led
+                        // composition; the live-led one already
+                        // leads with its channel rails.
+                        if !isLiveLedHome, !liveNowStreams.isEmpty {
+                            liveNowRail
+                        }
 
 
                         // Build 93 (C5#1): the live-led
@@ -650,7 +671,7 @@ struct HomeView: View {
                         // of the Home scroll.
                         homeSupportEntry
                     }
-                    .padding(.top, 8)
+                    .padding(.top, showsFullBleedHero ? 0 : 8)
                     // Build 88 (F3): the bottom inset clears the
                     // floating tab bar (the iOS 26 glass pill
                     // overlays scroll content instead of reserving
@@ -660,6 +681,18 @@ struct HomeView: View {
                     .padding(.bottom, 96)
                     } // The in-scroll VStack: header + rails.
                     }
+                    // shahid-style: the hero runs under the status
+                    // bar; the top bar turns solid once the hero
+                    // has mostly scrolled away.
+                    .ignoresSafeArea(edges: showsFullBleedHero ? .top : [])
+                    .onScrollGeometryChange(for: Bool.self) { geo in
+                        geo.contentOffset.y > max(24, heroCardHeight * 0.55)
+                    } action: { _, solid in
+                        if topBarScrolledSolid != solid {
+                            withAnimation(Motion.animate(Motion.shahidSpring)) { topBarScrolledSolid = solid }
+                        }
+                    }
+                    .overlay(alignment: .top) { shahidTopBar(solid: topBarScrolledSolid || !showsFullBleedHero) }
                     .refreshable {
                     // G5 (B13): playlist refresh is network-only —
                     // offline it answers with the plain offline
@@ -699,10 +732,11 @@ struct HomeView: View {
         .cinematicBackground()
         // Build 92 (a01 F1): feed the container width the hero
         // sizing derives from (see heroCardWidth).
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { _, newWidth in
-            homeContainerWidth = newWidth
+        .onGeometryChange(for: CGSize.self) { proxy in
+            proxy.size
+        } action: { _, newSize in
+            homeContainerWidth = newSize.width
+            homeContainerHeight = newSize.height
         }
         .sheet(isPresented: $showSearchSheet) {
             NavigationStack {
@@ -973,26 +1007,14 @@ struct HomeView: View {
     /// under the bar on its way out never shows through, and
     /// the hairline still separates it from what follows.
     private var homeHeaderBar: some View {
-        // Build 96 (GAPS Home #5/#13): the header is now TWO
-        // rows — the wordmark/buttons bar, and below it the
-        // playlist row (switcher + "Updated HH:mm" caption).
-        // The playlist name used to sit under the wordmark in
-        // the bar's own HStack, where the wordmark + five 38 pt
-        // buttons starved it to a single letter ("H", f045);
-        // on its own full-width row the full name fits.
+        // shahid-style: the empty / loading state keeps the bar
+        // mounted (solid, no hero) with the playlist row under it.
         VStack(alignment: .leading, spacing: 6) {
-            homeTopBar
+            shahidTopBar(solid: true)
             playlistMetaRow
+                .padding(.horizontal, AppTheme.spacingScreenMargin)
+                .padding(.bottom, 8)
         }
-            .padding(.horizontal, AppTheme.spacingScreenMargin)
-            .padding(.top, 10)
-            .padding(.bottom, 10)
-            .background(AppTheme.background)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(AppTheme.cardBorderColor)
-                    .frame(height: 0.5)
-            }
     }
 
     /// Build 96 (GAPS Home #5/#13): the header's second row —
@@ -1073,55 +1095,21 @@ struct HomeView: View {
         return formatter
     }()
 
-    private var homeTopBar: some View {
-        HStack(spacing: 8) {
-            // Build 61 (Design-4, home panel 4): flame mark +
-            // SUPER X wordmark — the flame in the fixed brand
-            // gradient, the X in the accent.
-            // Build 96 (GAPS Home #5): the playlist name that sat
-            // under the wordmark moved to `playlistMetaRow` —
-            // the wordmark keeps the bar's leading slot alone.
-            HStack(spacing: 5) {
-                // Build 95 (merge): the wordmark flame stays
-                // the static brand-gradient glyph — the ONE
-                // breathing mark is GATE's FlameMarkView
-                // (splash / gate lockup); FX-APP's
-                // AnimatedLogoMark was retired at merge so
-                // the app carries a single flame treatment.
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundStyle(AppTheme.brandGradient)
-                Text("Super")
-                Text("X")
-                    .foregroundColor(AppTheme.accent)
-            }
-            .font(.system(size: 24, weight: .black))
-            // C9: tracking on the Latin brand wordmark ONLY.
-            .latinBrandTracking(-0.5)
-            .foregroundStyle(.primary)
-            // Build 95 (HEADERS): the brand lockup is
-            // fixed-size — on narrow widths it never truncates,
-            // and the icon buttons are never squeezed.
-            .fixedSize(horizontal: true, vertical: false)
+    /// shahid-style: the bar row — the bold gradient X wordmark,
+    /// then the existing actions (Refresh, Search, Downloads,
+    /// Notifications) as plain glyphs. Favorites moved to the
+    /// My List tab, so its star is no longer duplicated here.
+    private func homeTopBar(onArt: Bool) -> some View {
+        let tint: Color = onArt ? .white : .primary
+        return HStack(spacing: 2) {
+            XWordmark(size: 30)
 
             Spacer(minLength: 4)
-
-            // F6 (B13): the Library (Favorites) entry follows the
-            // ONE visibility store, like its Home shelf.
-            if sectionVisibility.isVisible(.library) {
-                NavigationLink {
-                    FavoritesView(playlist: playlist, initialType: "live")
-                } label: {
-                    topBarSquare(systemName: "star.fill", tint: AppTheme.accent)
-                }
-                .buttonStyle(PressScaleButtonStyle())
-                .accessibilityLabel(L("favorites.title"))
-            }
 
             Button {
                 showRefreshConfirm = true
             } label: {
-                topBarSquare(systemName: "arrow.clockwise")
+                topBarSquare(systemName: "arrow.clockwise", tint: tint)
                     .rotationEffect(.degrees(isRefreshingHome ? 360 : 0))
                     .animation(
                         isRefreshingHome
@@ -1137,40 +1125,24 @@ struct HomeView: View {
             Button {
                 showSearchSheet = true
             } label: {
-                // Build 61 (Design-4, home panel 4): Search is the
-                // circular ACCENT button at the top bar's end; the
-                // other actions keep their square tiles.
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(AppTheme.onAccent)
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(AppTheme.brandGradient))
+                topBarSquare(systemName: "magnifyingglass", tint: tint)
             }
             .buttonStyle(PressScaleButtonStyle())
             .accessibilityLabel(L("dashboard.search"))
 
             Button {
-                // Build 92 (a17 F5): Downloads has ONE sheet
-                // host — the dashboard's (DashboardView). Home
-                // asks for it through the environment instead of
-                // presenting a second sheet of its own.
                 openDownloadsSheet()
             } label: {
-                topBarSquare(systemName: "arrow.down.to.line")
-                    // Build 96 (GAPS Home #16): in-flight count
-                    // badge from DownloadManager's published
-                    // progress (entries leave the dict when a
-                    // download finishes or fails — the count is
-                    // the manager's own, never derived here).
+                topBarSquare(systemName: "arrow.down.to.line", tint: tint)
                     .overlay(alignment: .topTrailing) {
                         if !downloadManager.progress.isEmpty {
                             Text(CatalogCountFormatter.string(downloadManager.progress.count))
                                 .font(AppTheme.fontBadge)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppTheme.onAccent)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
                                 .background(Capsule().fill(AppTheme.accent))
-                                .offset(x: 4, y: -4)
+                                .offset(x: -2, y: 4)
                         }
                     }
             }
@@ -1180,28 +1152,81 @@ struct HomeView: View {
             Button {
                 showNotificationsSheet = true
             } label: {
-                topBarSquare(systemName: "bell.fill")
+                topBarSquare(systemName: "bell", tint: tint)
             }
             .buttonStyle(PressScaleButtonStyle())
             .accessibilityLabel(L("notifications.title"))
         }
     }
 
-    /// Build 88 (owner-approved Home mockup): the top-bar
-    /// actions are ROUND GLASS buttons — a circular elevated
-    /// fill, a hairline glass stroke and a soft card shadow,
-    /// the mockup's header language. (The helper keeps its
-    /// round-10 name; the shape is the new part.) Same buttons,
-    /// same actions, same order — no control added or removed;
-    /// Search keeps its build-61 brand-gradient circle.
+    /// shahid-style: the category pills under the bar — Home /
+    /// Series / Movies / Live. Home is this screen; the others open
+    /// the existing pages (Series / Movies push onto Home's stack,
+    /// Live switches to the Live tab). Hidden sections drop their
+    /// pill. No Sports or Kids pill exists.
+    private var homeCategoryPills: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ShahidCategoryPill(title: L("dashboard.home"), isSelected: true) {}
+                if sectionVisibility.isVisible(.series) {
+                    ShahidCategoryPill(title: L("dashboard.series"), isSelected: false) { onOpenSeries() }
+                }
+                if sectionVisibility.isVisible(.movies) {
+                    ShahidCategoryPill(title: L("dashboard.movies"), isSelected: false) { onOpenMovies() }
+                }
+                ShahidCategoryPill(title: L("dashboard.live"), isSelected: false) { onOpenLive() }
+            }
+            .padding(.horizontal, 10)
+        }
+        .scrollClipDisabled()
+    }
+
+    /// shahid-style: the floating top bar. Over the hero it is a
+    /// black-to-clear fade with white glyphs; once the hero has
+    /// scrolled away (or when there is no hero) it is solid black
+    /// with a hairline bottom edge. The change rides
+    /// Motion.shahidSpring (instant under Reduce Motion).
+    private func shahidTopBar(solid: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            homeTopBar(onArt: !solid)
+                .padding(.leading, AppTheme.spacingScreenMargin)
+                .padding(.trailing, 6)
+            homeCategoryPills
+        }
+        .padding(.top, 2)
+        .padding(.bottom, 4)
+        .background(alignment: .top) {
+            ZStack {
+                LinearGradient(
+                    colors: [Color.black.opacity(0.7), Color.clear],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .opacity(solid ? 0 : 1)
+                AppTheme.background
+                    .opacity(solid ? 1 : 0)
+            }
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(AppTheme.hairline)
+                .frame(height: 0.5)
+                .opacity(solid ? 1 : 0)
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { _, newHeight in
+            if abs(homeTopBarHeight - newHeight) > 0.5 { homeTopBarHeight = newHeight }
+        }
+    }
+
     private func topBarSquare(systemName: String, tint: Color = .primary) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 16, weight: .semibold))
+            .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(tint)
-            .frame(width: 38, height: 38)
-            .background(Circle().fill(AppTheme.elevated))
-            .overlay(Circle().stroke(AppTheme.overlayFill(0.14), lineWidth: 1))
-            .shadow(color: AppTheme.cardShadowColor, radius: 6, y: 2)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 
     // MARK: - S4 expiry banner (build 61)
@@ -1387,13 +1412,31 @@ struct HomeView: View {
     /// is the same one the Live tab applies to its hero, so
     /// wide windows stop growing the card at the same size.
     @State private var homeContainerWidth: CGFloat = 0
+    /// shahid-style: the hero is ~65% of Home's height.
+    @State private var homeContainerHeight: CGFloat = 0
+    /// shahid-style: the floating top bar's own height (measured),
+    /// used to inset content when no full-bleed hero is shown.
+    @State private var homeTopBarHeight: CGFloat = 104
+    /// shahid-style: true once the hero has scrolled away.
+    @State private var topBarScrolledSolid = false
+    /// shahid-style: poster → detail zoom transitions.
+    @Namespace private var homeZoomNamespace
 
+    /// shahid-style: FULL-BLEED hero — the slide is the whole
+    /// container width and ~65% of its height (with sane floors
+    /// for the first layout pass and short windows).
     private var heroCardWidth: CGFloat {
-        min(homeContainerWidth * 0.78, 560)
+        homeContainerWidth
     }
 
     private var heroCardHeight: CGFloat {
-        heroCardWidth * 4 / 3
+        guard homeContainerHeight > 0 else { return max(heroCardWidth * 1.3, 1) }
+        return max(homeContainerHeight * 0.65, 360)
+    }
+
+    /// The full-bleed hero is on screen (the featured carousel).
+    private var showsFullBleedHero: Bool {
+        !featured.isEmpty
     }
 
     /// Build 92 (a01 F7): the loading placeholder for the hero
@@ -1406,9 +1449,9 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var homeReduceMotion
 
     private var heroSkeleton: some View {
-        RoundedRectangle(cornerRadius: AppTheme.heroCornerRadius, style: .continuous)
+        Rectangle()
             .fill(AppTheme.elevated)
-            .frame(width: heroCardWidth, height: heroCardHeight)
+            .frame(width: heroCardWidth, height: heroCardHeight * 0.85)
             .frame(maxWidth: .infinity)
             .opacity(heroSkeletonDimmed ? 0.45 : 0.85)
             .shimmerSweep(active: true)
@@ -1421,129 +1464,98 @@ struct HomeView: View {
     }
 
     private var featuredCarousel: some View {
-        VStack(spacing: 12) {
-            GeometryReader { geo in
-                // Build 92 (a01 F1): the Live tab's 560 pt
-                // max-width cap applies here too — on a wide
-                // window the card stops growing instead of
-                // stretching to 78% of a tablet/desktop width.
-                let cardWidth = min(geo.size.width * 0.78, 560)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: AppTheme.spacingCardGap) {
-                        ForEach(featured.indices, id: \.self) { index in
-                            // Build 95 (speed): bind the entry ONCE
-                            // per card. The old code subscripted
-                            // `featured[index]` eight times, and
-                            // every derived property on
-                            // FeaturedEntry (artURL, posterURL,
-                            // ratingText, metaLine, hasBackdropArt)
-                            // re-runs its trimming / ArtworkURL
-                            // parsing / rating normalization /
-                            // date+genre formatting per access —
-                            // so one card pass paid that derivation
-                            // cost repeatedly, on every carousel
-                            // re-render (each 6 s timer tick and
-                            // every swipe settle included).
-                            let entry = featured[index]
-                            HeroPosterCard(
-                                title: entry.title,
-                                backdropURL: entry.hasBackdropArt ? entry.artURL : nil,
-                                posterURL: entry.posterURL,
-                                ratingText: entry.ratingText,
-                                metaLine: entry.metaLine,
-                                iconName: entry.iconName,
-                                width: cardWidth,
-                                showsControls: index == featuredIndex,
-                                onPlay: { playFeatured(entry) },
-                                onDetails: { showFeaturedDetails(entry) }
-                            )
-                            .equatable()
-                            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                                // Build 89 (item 2): CONTINUOUS
-                                // travel treatment from the phase
-                                // value — builds 87/88 switched on
-                                // isIdentity, so the scale/darken
-                                // POPPED at the identity boundary
-                                // mid-swipe and fed the ghosting
-                                // the owner recorded. The card now
-                                // eases through the whole travel;
-                                // the info panel's own fade lives
-                                // in HeroPosterCard.
-                                let travel = min(1, abs(phase.value))
-                                return content
-                                    .scaleEffect(1 - 0.1 * travel)
-                                    .brightness(-0.3 * travel)
-                                    .opacity(1 - 0.25 * travel)
+        // shahid-style: ONE full-bleed slide per page — edge-to-edge
+        // art (~65% of Home's height) with the bottom fade, title,
+        // tags, the green Watch Now and the gray + My List actions.
+        // Paging, auto-advance (runCarouselTimer, 6 s, paused 12 s
+        // after a manual swipe), the hero order pin and the play /
+        // details routing are the existing ones, unchanged.
+        let favoriteMovieIDs = Set(favoriteVODs.map(\.stream.streamId))
+        let favoriteSeriesIDs = Set(favoriteSeries.map(\.series.seriesId))
+        return ZStack(alignment: .bottom) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 0) {
+                    ForEach(featured.indices, id: \.self) { index in
+                        let entry = featured[index]
+                        let inList: Bool = {
+                            switch entry {
+                            case .movie(let movie): return favoriteMovieIDs.contains(movie.streamId)
+                            case .series(let series): return favoriteSeriesIDs.contains(series.seriesId)
                             }
-                            .id(index)
-                        }
+                        }()
+                        ShahidHeroSlide(
+                            title: entry.title,
+                            tags: entry.metaLine,
+                            ratingText: entry.ratingText,
+                            posterURL: entry.posterURL,
+                            backdropURL: entry.hasBackdropArt ? entry.artURL : nil,
+                            iconName: entry.iconName,
+                            width: heroCardWidth,
+                            height: heroCardHeight,
+                            isInMyList: inList,
+                            onPlay: { playFeatured(entry) },
+                            onDetails: { showFeaturedDetails(entry) },
+                            onToggleMyList: { toggleFeaturedMyList(entry, currentlyInList: inList) }
+                        )
+                        .id(index)
                     }
-                    .scrollTargetLayout()
-                    .padding(.horizontal, (geo.size.width - cardWidth) / 2)
                 }
-                .scrollTargetBehavior(.viewAligned)
-                .scrollPosition(id: featuredPosition)
-                .onChange(of: featuredIndex) { _, _ in
-                    // Timer-driven advances set the suppression flag first; a
-                    // change without it is a user swipe — pause auto-advance
-                    // so the carousel never fights the reader.
-                    if suppressCarouselPause {
-                        suppressCarouselPause = false
-                    } else {
-                        carouselPauseUntil = Date().addingTimeInterval(12)
-                    }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: featuredPosition)
+            .onChange(of: featuredIndex) { _, _ in
+                // Build 91 (O4): only a USER swipe pauses the
+                // auto-advance; programmatic moves skip it.
+                if suppressCarouselPause {
+                    suppressCarouselPause = false
+                } else {
+                    carouselPauseUntil = Date().addingTimeInterval(12)
                 }
             }
             .frame(height: heroCardHeight)
 
-            // Page dots — CENTERED below the card (design 4),
-            // tappable (manual jump; the onChange above pauses
-            // auto-rotation after any manual move).
-            // Build 96 (GAPS Home #15): no dots for a 1–2 item
-            // hero — with almost nothing to page between, the
-            // row is noise.
-            if featured.count >= 3 {
-            HStack(spacing: 8) {
-                ForEach(featured.indices, id: \.self) { index in
-                    Button {
-                        withAnimation(Motion.animate(Motion.heroSwap) ?? .easeInOut(duration: 0.45)) {
-                            featuredIndex = index
+            if featured.count >= 2 {
+                HStack(spacing: 6) {
+                    ForEach(featured.indices, id: \.self) { index in
+                        Button {
+                            withAnimation(Motion.animate(Motion.heroSwap)) {
+                                featuredIndex = index
+                            }
+                        } label: {
+                            Capsule()
+                                .fill(index == featuredIndex
+                                      ? AnyShapeStyle(AppTheme.brandGradient)
+                                      : AnyShapeStyle(Color.white.opacity(0.25)))
+                                .frame(width: index == featuredIndex ? 18 : 6, height: 6)
+                                .frame(width: 22, height: 22)
+                                .contentShape(Rectangle())
                         }
-                    } label: {
-                        // Build 87 (per-surface motion): the
-                        // active dot stretches into a short
-                        // capsule, animated on the hero-swap
-                        // token; inactive dots stay 7 pt circles.
-                        Capsule()
-                            .fill(index == featuredIndex ? AppTheme.accent : Color.white.opacity(0.35))
-                            .frame(width: index == featuredIndex ? 18 : 7, height: 7)
-                            .frame(width: 22, height: 22)
-                            .contentShape(Rectangle())
+                        .buttonStyle(PressScaleButtonStyle())
+                        .animation(Motion.animate(Motion.heroSwap), value: featuredIndex)
                     }
-                    .buttonStyle(PressScaleButtonStyle())
-                    .animation(Motion.animate(Motion.heroSwap), value: featuredIndex)
                 }
-            }
-            .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity)
+                .offset(y: 16)
             }
         }
-        // Build 95 (FX-APP W3): section 1 gets the same
-        // one-shot section entrance as sections 2–5 (it was
-        // the only Home section without one, so the hero
-        // hard-appeared where every section below it fades
-        // in). Opacity + small rise only; the carousel's own
-        // scroll transitions are untouched.
+        .padding(.bottom, featured.count >= 2 ? 16 : 0)
         .sectionAppear()
-        // Build 91 (O4): the timer is keyed on the PLAYLIST,
-        // not on the featured count — the old task restarted
-        // its 6 s sleep every time a data refresh changed
-        // the pool size, which (with the refresh-driven
-        // index reset) is why the recorded dwell ran
-        // ~10 s / ~5 s / ~7 s instead of a fixed beat. One
-        // task per Home visit; refreshes can no longer
-        // restart it.
+        // One timer task per Home visit (see runCarouselTimer).
         .task(id: playlist.id) { await runCarouselTimer() }
         .task(id: featured.map(\.id)) { warmHeroArt() }
+    }
+
+    /// shahid-style: the hero's "+ My List" — the SAME favourites
+    /// write the rails' context menus use (DBFavorite), so the
+    /// title appears in the My List tab.
+    private func toggleFeaturedMyList(_ entry: FeaturedEntry, currentlyInList: Bool) {
+        switch entry {
+        case .movie(let movie):
+            toggleFavorite(streamId: movie.streamId, type: "vod", currentlyFavorite: currentlyInList)
+        case .series(let series):
+            toggleFavorite(streamId: series.seriesId, type: "series", currentlyFavorite: currentlyInList)
+        }
     }
 
     /// Build 90 (F6): warm the exact request each hero card
@@ -1579,7 +1591,7 @@ struct HomeView: View {
                 urls: posterURLs,
                 width: heroCardWidth,
                 height: heroCardHeight,
-                contentMode: .fit,
+                contentMode: .fill,
                 loadProfile: .high
             )
         }
@@ -1672,10 +1684,12 @@ struct HomeView: View {
     /// Build 87 (owner decision, design 15): the hairline that
     /// separates Home's sections in the Apple-clean system.
     private var homeHairline: some View {
-        Rectangle()
-            .fill(AppTheme.cardBorderColor)
-            .frame(height: 0.5)
-            .padding(.horizontal, AppTheme.spacingScreenMargin)
+        // shahid-style: rows are separated by space only — the
+        // hairline between shelves is retired (zero-height spacer
+        // so every rail's layout stays as it was).
+        Color.clear
+            .frame(height: 0)
+            .accessibilityHidden(true)
     }
 
 
@@ -1751,23 +1765,31 @@ struct HomeView: View {
         let favoriteMovieIDs = Set(favoriteVODs.map(\.stream.streamId))
         return VStack(alignment: .leading, spacing: AppTheme.spacingCardGap) {
             homeHairline
-            HomeSectionHeader(title: L("home.top_rated_movies"), count: topRatedMovies.count) {
+            // shahid-style: Top 10 — the first ten of the SAME
+            // normalized-rating ranking this rail always showed,
+            // each beside its big outlined rank numeral. "See all"
+            // still opens the full movie list.
+            HomeSectionHeader(title: L("shahid.top10_movies")) {
                 AllVODView(playlist: playlist)
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(topRatedMovies.indices, id: \.self) { index in
+                LazyHStack(alignment: .bottom, spacing: 18) {
+                    ForEach(Array(topRatedMovies.prefix(10).indices), id: \.self) { index in
                         let movie = topRatedMovies[index]
                         NavigationLink {
                             MovieDetailView(playlist: playlist, movie: movie, queue: topRatedMovies)
+                                .shahidZoomDestination(id: "top10-\(movie.streamId)", in: homeZoomNamespace, reduceMotion: homeReduceMotion)
                         } label: {
-                            VODStreamCard(
-                                playlistId: playlist.id,
-                                stream: movie,
-                                posterWidth: posterMetrics.shelfPosterWidth,
-                                posterHeight: posterMetrics.shelfPosterHeight,
-                                imageLoadProfile: .shelf
-                            )
+                            ShahidTop10Item(rank: index + 1, posterHeight: posterMetrics.shelfPosterHeight) {
+                                VODStreamCard(
+                                    playlistId: playlist.id,
+                                    stream: movie,
+                                    posterWidth: posterMetrics.shelfPosterWidth,
+                                    posterHeight: posterMetrics.shelfPosterHeight,
+                                    imageLoadProfile: .shelf
+                                )
+                                .shahidZoomSource(id: "top10-\(movie.streamId)", in: homeZoomNamespace, reduceMotion: homeReduceMotion)
+                            }
                         }
                         .buttonStyle(PressScaleButtonStyle())
                         .shelfEntrance(index: index)
@@ -1810,20 +1832,24 @@ struct HomeView: View {
             HomeSectionHeader(title: L("home.top_rated_series"), count: topRatedSeries.count) {
                 AllSeriesView(playlist: playlist)
             }
+            // shahid-style: the "Originals-style" tall row — larger
+            // posters (1.25×, still 2:3 so the art is never cropped).
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(topRatedSeries.indices, id: \.self) { index in
                         let series = topRatedSeries[index]
                         NavigationLink {
                             SeriesDetailView(playlist: playlist, series: series)
+                                .shahidZoomDestination(id: "series-\(series.seriesId)", in: homeZoomNamespace, reduceMotion: homeReduceMotion)
                         } label: {
                             SeriesCard(
                                 playlistId: playlist.id,
                                 stream: series,
-                                posterWidth: posterMetrics.shelfPosterWidth,
-                                posterHeight: posterMetrics.shelfPosterHeight,
+                                posterWidth: (posterMetrics.shelfPosterWidth * 1.25).rounded(),
+                                posterHeight: (posterMetrics.shelfPosterHeight * 1.25).rounded(),
                                 imageLoadProfile: .shelf
                             )
+                            .shahidZoomSource(id: "series-\(series.seriesId)", in: homeZoomNamespace, reduceMotion: homeReduceMotion)
                         }
                         .buttonStyle(PressScaleButtonStyle())
                         .shelfEntrance(index: index)
@@ -2277,6 +2303,68 @@ struct HomeView: View {
         }
     }
 
+    /// shahid-style: the Live Now rail's channels — the user's
+    /// visible favourite channels when there are any, otherwise the
+    /// first visible live category (stops at the first match; same
+    /// hidden / parental / backup filters as the live-led rails).
+    private var liveNowStreams: [DBLiveStream] {
+        let favorites = displayedFavoriteLive.map(\.stream)
+        if !favorites.isEmpty { return Array(favorites.prefix(20)) }
+        for category in contentStore.liveCategories where !liveHiddenIds.contains(category.id) {
+            if ParentalControlStore.shared.isBlocked(playlistId: playlist.id, type: "live", categoryId: category.id) { continue }
+            if playlist.filterAdultContent, AdultContentFilter.isAdultCategoryName(category.name) { continue }
+            let streams = ChannelBackupClassifier.browseDisplayList(
+                (contentStore.liveStreamsByCategoryId[category.id] ?? []).map(\.stream)
+            ) { $0.name }
+            if !streams.isEmpty { return Array(streams.prefix(20)) }
+        }
+        return []
+    }
+
+    private var liveNowRail: some View {
+        let streams = liveNowStreams
+        return VStack(alignment: .leading, spacing: AppTheme.spacingCardGap) {
+            homeHairline
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(L("shahid.live_now"))
+                    .font(AppTheme.fontSectionTitle)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Button { onOpenLive() } label: {
+                    HStack(spacing: 4) {
+                        Text(L("category.see_all"))
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                    }
+                    .font(AppFont.font(.subheadline, weight: .semibold))
+                    .foregroundStyle(AppTheme.accent)
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressScaleButtonStyle())
+            }
+            .padding(.horizontal, AppTheme.spacingScreenMargin)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(streams) { stream in
+                        LiveChannelTile(playlistId: playlist.id, stream: stream, isFavorite: favoriteLiveIdSet.contains(stream.streamId)) { selected, _ in
+                            presentLiveStream(selected, history: nil)
+                        }
+                        .overlay(alignment: .top) {
+                            ShahidLiveBadge()
+                                .padding(.top, 8)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                }
+                .padding(.horizontal, AppTheme.spacingScreenMargin)
+            }
+            .scrollClipDisabled()
+        }
+        .sectionAppear()
+    }
+
     private var liveFavoritesRail: some View {
         VStack(alignment: .leading, spacing: AppTheme.spacingCardGap) {
             homeHairline
@@ -2723,6 +2811,8 @@ private struct HomeContinueRail: View {
                     LazyHStack(spacing: 16) {
                         ForEach(items) { item in
                             HistoryCard(
+                                // shahid-style: wider 16:9 cards.
+                                cardWidth: 232,
                                 item: item,
                                 backdropURL: backdropURL(for: item),
                                 metaText: metaText(for: item),
@@ -2803,10 +2893,10 @@ private struct HomeContinueRail: View {
     /// HomeView.homeHairline's exact rule, carried here
     /// because the original is a HomeView member.
     private var hairline: some View {
-        Rectangle()
-            .fill(AppTheme.cardBorderColor)
-            .frame(height: 0.5)
-            .padding(.horizontal, 16)
+        // shahid-style: no hairline between rows (see homeHairline).
+        Color.clear
+            .frame(height: 0)
+            .accessibilityHidden(true)
     }
 
     private func vodRecord(for item: DBWatchHistory) -> DBVODStream? {
@@ -3083,7 +3173,8 @@ private struct HomeCountBadge: View {
     var body: some View {
         Text(CatalogCountFormatter.string(count))
             .font(AppTheme.fontBadge)
-            .foregroundStyle(.white)
+            // shahid-style: black text on green.
+            .foregroundStyle(AppTheme.onAccent)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(Capsule().fill(AppTheme.accent))
@@ -3102,7 +3193,8 @@ private struct HomeSectionHeader<Destination: View>: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
-                .font(AppTheme.fontSectionTitle)
+                // shahid-style: row titles one step quieter.
+                .font(.title3.weight(.bold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
