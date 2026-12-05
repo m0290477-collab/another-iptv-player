@@ -21,6 +21,29 @@ import UIKit
 /// dark paint again. The accent and brand gradient are identical in
 /// both schemes.
 enum AppTheme {
+    // MARK: Shahid-inspired palette (shahid-style branch, 2026-12-05)
+    //
+    // The ONE home for the streaming restyle's raw values. Every
+    // token below that the restyle changed reads from here, so the
+    // palette is edited in exactly one place:
+    //   base #000000 · surface #141414 · surface-2 #1C1C1C
+    //   accent gradient #00D68F → #00B4D8 · black text on green
+    //   secondary (gray) button #2A2A2A · hairline white 12%
+    // Light-scheme values are unchanged (the app still follows the
+    // device / the Appearance setting); the dark values are the
+    // prototype's.
+    nonisolated enum Palette {
+        static let base = UIColor(red: 0, green: 0, blue: 0, alpha: 1)                      // #000000
+        static let surface = UIColor(red: 0.078, green: 0.078, blue: 0.078, alpha: 1)        // #141414
+        static let surface2 = UIColor(red: 0.110, green: 0.110, blue: 0.110, alpha: 1)       // #1C1C1C
+        static let inset = UIColor(red: 0.039, green: 0.039, blue: 0.039, alpha: 1)          // #0A0A0A
+        static let grayButton = UIColor(red: 0.165, green: 0.165, blue: 0.165, alpha: 1)     // #2A2A2A
+        static let accentA = UIColor(red: 0.000, green: 0.839, blue: 0.561, alpha: 1)        // #00D68F
+        static let accentB = UIColor(red: 0.000, green: 0.706, blue: 0.847, alpha: 1)        // #00B4D8
+        static let inkSecondary = UIColor(red: 0.659, green: 0.659, blue: 0.659, alpha: 1)   // #A8A8A8
+        static let hairline = UIColor.white.withAlphaComponent(0.12)
+    }
+
     /// Build 76: one dynamic color from its dark and light values.
     /// The dark value is resolved under the dark scheme, the light
     /// value under the light scheme — resolved by the system at
@@ -34,12 +57,12 @@ enum AppTheme {
     /// App-wide background: near-black charcoal #0B0B0E in dark,
     /// light gray #F2F2F7 in light.
     static let background = dynamicColor(
-        dark: UIColor(red: 0.043, green: 0.043, blue: 0.055, alpha: 1),
+        dark: Palette.base,
         light: UIColor(red: 0.949, green: 0.949, blue: 0.969, alpha: 1)
     )
     /// Raised surface: #141419 in dark, white in light.
     static let surface = dynamicColor(
-        dark: UIColor(red: 0.078, green: 0.078, blue: 0.098, alpha: 1),
+        dark: Palette.surface,
         light: UIColor(red: 1, green: 1, blue: 1, alpha: 1)
     )
     /// Card surface (#1A1A21) — sheets-on-sheets, chips, placeholders
@@ -47,7 +70,7 @@ enum AppTheme {
     /// elevated chip/card still reads against a white surface while
     /// staying lighter than the light-gray page background.
     static let elevated = dynamicColor(
-        dark: UIColor(red: 0.102, green: 0.102, blue: 0.129, alpha: 1),
+        dark: Palette.surface2,
         light: UIColor(red: 0.965, green: 0.965, blue: 0.980, alpha: 1)
     )
     /// The app accent — user-selectable since round 7 (Settings → App →
@@ -65,14 +88,28 @@ enum AppTheme {
     /// The Design-4 accent stops: #FF4A1F → #FF7A18. Fixed brand
     /// colors (the flame mark, the splash/gate brand lockup) — NOT the
     /// user accent; interactive chrome reads `accent` above.
-    static let accentStart = Color(red: 1.000, green: 0.290, blue: 0.122) // #FF4A1F
-    static let accentEnd = Color(red: 1.000, green: 0.478, blue: 0.094)   // #FF7A18
+    /// shahid-style: the stops are now the green → teal accent
+    /// #00D68F → #00B4D8 (see `Palette`).
+    static let accentStart = Color(uiColor: Palette.accentA) // #00D68F
+    static let accentEnd = Color(uiColor: Palette.accentB)   // #00B4D8
     /// The Design-4 brand gradient (hero fills, flame mark, wordmark
     /// X). Fixed to the design stops above so the brand treatment is
     /// identical for every user.
     static let brandGradient = LinearGradient(
         colors: [accentStart, accentEnd],
-        startPoint: .topLeading, endPoint: .bottomTrailing
+        startPoint: .leading, endPoint: .trailing
+    )
+    /// shahid-style: the gray secondary button fill (#2A2A2A in dark;
+    /// the light value is a mid-light gray so it still reads on white).
+    static let secondaryButtonFill = dynamicColor(
+        dark: Palette.grayButton,
+        light: UIColor(red: 0.898, green: 0.898, blue: 0.918, alpha: 1)
+    )
+    /// shahid-style: the hairline used by the tab bar's top edge and
+    /// the solid top bar's bottom edge (white 12% in dark).
+    static let hairline = dynamicColor(
+        dark: Palette.hairline,
+        light: UIColor.black.withAlphaComponent(0.12)
     )
     /// Card fill with the subtle top-light gradient of the design:
     /// #1A1A21 easing down into the raised surface #141419.
@@ -135,7 +172,7 @@ enum AppTheme {
     static let statusError: Color = Color(uiColor: .systemRed)
 
     /// Generous corner radius used by cards and tiles in the design.
-    static let cornerRadius: CGFloat = 14
+    static let cornerRadius: CGFloat = 10
     /// Hero / featured-art radius (round 8): the large 16:9 surfaces
     /// (Home featured slide, Live hero card). Named token for the value
     /// those surfaces already used, so the radius scale has one home.
@@ -146,12 +183,12 @@ enum AppTheme {
     /// 24-pt outer-clip literals are off-scale and align to this token,
     /// not the other way round (changing the token would re-render
     /// every conforming hero).
-    static let heroCornerRadius: CGFloat = 20
+    static let heroCornerRadius: CGFloat = 12
     /// Small-element radius (round 8): thumbnails, count chips, badges
     /// and compact buttons — the value those elements already used (8),
     /// tokenized; off-scale literals (4/6/10/12/16 on small elements)
     /// were mapped to the nearest token in the round-8 sweep.
-    static let smallCornerRadius: CGFloat = 8
+    static let smallCornerRadius: CGFloat = 6
 
     // MARK: Round 14/15 tokens (B9 / C9 / C12)
 
@@ -239,9 +276,9 @@ enum AppTheme {
     /// (8 / 14 / 20: `smallCornerRadius` / `cornerRadius` /
     /// `heroCornerRadius`); these names complete the scale for
     /// call sites that read by role, plus the capsule step.
-    static let radiusSmall: CGFloat = 8
-    static let radiusMedium: CGFloat = 14
-    static let radiusLarge: CGFloat = 20
+    static let radiusSmall: CGFloat = 6
+    static let radiusMedium: CGFloat = 10
+    static let radiusLarge: CGFloat = 12
     /// Capsule corner radius (pills, chips, the tab selection pill):
     /// any value >= half the height renders a full capsule; 999 is
     /// the conventional token value.
@@ -290,7 +327,7 @@ enum AppTheme {
     /// Inset surface one step BELOW `surface` (search fields sunk into
     /// a card, poster placeholders). Dark: #101014; light: #ECECF0.
     static let surfaceInset = dynamicColor(
-        dark: UIColor(red: 0.063, green: 0.063, blue: 0.078, alpha: 1),
+        dark: Palette.inset,
         light: UIColor(red: 0.925, green: 0.925, blue: 0.941, alpha: 1)
     )
     /// Top-light hairline on a card's upper edge — the highlight half
@@ -403,9 +440,12 @@ enum AppTheme {
 /// the selected tab / hero actions. Do not apply it anywhere else;
 /// the critic greps for stray uses of this token.
 enum SignatureGlow {
-    static var color: Color { AppTheme.accent.opacity(0.45) }
-    static let radius: CGFloat = 14
-    static let y: CGFloat = 6
+    /// shahid-style: flat green buttons — the glow is retired
+    /// (clear, zero radius) so every existing call site renders flat
+    /// without being edited.
+    static var color: Color { .clear }
+    static let radius: CGFloat = 0
+    static let y: CGFloat = 0
 }
 
 extension View {
@@ -508,10 +548,11 @@ enum SectionTheme {
 /// picker: the LIVE badge keeps `AppTheme.live` red and the rating
 /// star keeps its gold.
 enum AccentPreset: String, CaseIterable {
-    case flame, blue, violet, pink, red, orange, green, teal
+    case emerald, flame, blue, violet, pink, red, orange, green, teal
 
     private var components: (r: Double, g: Double, b: Double) {
         switch self {
+        case .emerald: return (0.000, 0.839, 0.561) // #00D68F — shahid-style default
         case .flame: return (1.000, 0.290, 0.122)  // #FF4A1F — Design-4 red-orange (build 61 default)
         case .blue: return (0.039, 0.518, 1.000)   // #0A84FF
         case .violet: return (0.486, 0.361, 1.000) // #7C5CFF
@@ -562,7 +603,8 @@ final class AccentThemeStore: ObservableObject {
         // Build 61 (Design-4): the default for users who never picked
         // an accent is now the flame red-orange; a stored choice is
         // always honored unchanged.
-        preset = AccentPreset(rawValue: raw ?? "") ?? .flame
+        // shahid-style: the factory default is the green #00D68F.
+        preset = AccentPreset(rawValue: raw ?? "") ?? .emerald
     }
 
     var color: Color { preset.color }
@@ -584,7 +626,8 @@ struct PressScaleButtonStyle: ButtonStyle {
         // spring, routed through the one Motion helper (instant under
         // Reduce Motion / motion .off).
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1.0)
+            // shahid-style: the press settle is 0.97 (was 0.94).
+            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .animation(Motion.animate(Motion.pressSpring), value: configuration.isPressed)
     }
 }
@@ -617,11 +660,12 @@ struct BrandPrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.bold))
             .foregroundStyle(AppTheme.onAccent)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 20)
             .padding(.vertical, 12)
-            .frame(minHeight: 44)
+            .frame(minHeight: 46)
+            // shahid-style: flat green fill, 8 pt radius, black label.
             .background(
-                RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(AppTheme.brandGradient)
             )
             .shadow(
@@ -651,17 +695,15 @@ struct GlassSecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(.primary)
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
-            .frame(minHeight: 44)
+            .frame(minHeight: 46)
+            // shahid-style: the gray "+ My List" button — solid
+            // #2A2A2A, 8 pt radius, no border.
             .background(
-                RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
-                    .fill(AppTheme.cardGradient)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
-                    .strokeBorder(AppTheme.cardBorderColor, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(AppTheme.secondaryButtonFill)
             )
             .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1.0) : 0.45)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .animation(Motion.animate(Motion.pressSpring), value: configuration.isPressed)
     }
 }
@@ -730,41 +772,22 @@ extension View {
 /// Applied once at app launch from the app delegate; SwiftUI screens keep
 /// using semantic colors under the device's color scheme (build 76).
 enum AppChrome {
-    /// Design-4 (build 61): the selected tab sits in a FILLED ACCENT
-    /// PILL (home mockup, panel 4). UIKit's one hook for that is the
-    /// tab bar's selection-indicator image: a rounded accent capsule,
-    /// drawn at runtime in the CURRENT accent (regenerated on every
-    /// `apply()`, which the accent store calls on each picker change),
-    /// with resizable cap insets so it stretches to the item frame.
-    private static func selectionPillImage(color: UIColor) -> UIImage {
-        let size = CGSize(width: 76, height: 38)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        let image = renderer.image { _ in
-            color.setFill()
-            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size),
-                         cornerRadius: size.height / 2).fill()
-        }
-        return image.resizableImage(withCapInsets: UIEdgeInsets(top: 18, left: 18, bottom: 18, right: 18),
-                                    resizingMode: .stretch)
-    }
-
     static func apply() {
-        // Build 76 (follow-the-device): the chrome colors are
-        // DYNAMIC — the dark values are the exact Design-4 values
-        // the app has always shipped; the light values pair with
-        // the light theme (white bar, mid-gray unselected items,
-        // near-black titles). One appearance object now renders
-        // correctly in both schemes.
+        // shahid-style: SOLID black tab bar with a hairline top border,
+        // no blur and no selection pill. The selected item is the
+        // accent green (its glyph carries the active dot — see
+        // `ShahidTabIcon`); unselected items are #A8A8A8. Light values
+        // stay scheme-paired (white bar, mid-gray items).
         let background = UIColor(dynamicProvider: { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.043, green: 0.043, blue: 0.055, alpha: 1)
+                ? AppTheme.Palette.base
                 : UIColor(red: 1, green: 1, blue: 1, alpha: 1)
         })
         // Round 7: the chrome accent follows the user's picker choice.
         let accent = AccentThemeStore.shared.uiColor
         let muted = UIColor(dynamicProvider: { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.557, green: 0.557, blue: 0.576, alpha: 1)
+                ? AppTheme.Palette.inkSecondary
                 : UIColor(red: 0.430, green: 0.430, blue: 0.450, alpha: 1)
         })
         let titleColor = UIColor(dynamicProvider: { traits in
@@ -772,36 +795,38 @@ enum AppChrome {
                 ? UIColor.white
                 : UIColor.black
         })
+        let hairline = UIColor(dynamicProvider: { traits in
+            traits.userInterfaceStyle == .dark
+                ? AppTheme.Palette.hairline
+                : UIColor.black.withAlphaComponent(0.12)
+        })
 
         let tabBar = UITabBarAppearance()
         tabBar.configureWithOpaqueBackground()
         tabBar.backgroundColor = background
-        // ST1 (B7): subtle glass/blur on the tab bar — a system
-        // blur under the bar tint. Chrome only, applied once here;
-        // no per-cell blur anywhere. Build 76: the ADAPTIVE
-        // material (was the dark-only variant) so the blur matches
-        // the scheme the dynamic background resolves to.
-        tabBar.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+        tabBar.backgroundEffect = nil
+        tabBar.shadowColor = hairline
         for itemAppearance in [tabBar.stackedLayoutAppearance,
                                tabBar.inlineLayoutAppearance,
                                tabBar.compactInlineLayoutAppearance] {
             itemAppearance.normal.iconColor = muted
             itemAppearance.normal.titleTextAttributes = [.foregroundColor: muted]
-            // Design-4: the selected item's glyph + title sit ON the
-            // accent pill, so they render white (the mockup's white
-            // house glyph on the red-orange pill).
-            itemAppearance.selected.iconColor = .white
-            itemAppearance.selected.titleTextAttributes = [.foregroundColor: UIColor.white]
+            itemAppearance.selected.iconColor = accent
+            itemAppearance.selected.titleTextAttributes = [.foregroundColor: accent]
         }
         UITabBar.appearance().standardAppearance = tabBar
         UITabBar.appearance().scrollEdgeAppearance = tabBar
-        UITabBar.appearance().selectionIndicatorImage = selectionPillImage(color: accent)
+        // No selection pill (an empty image clears the build-61 pill).
+        UITabBar.appearance().selectionIndicatorImage = UIImage()
+        UITabBar.appearance().tintColor = accent
+        UITabBar.appearance().unselectedItemTintColor = muted
 
         let navBar = UINavigationBarAppearance()
-        navBar.configureWithDefaultBackground()
-        // Build 76: titles take the dynamic title color (white in
-        // dark — unchanged; black in light) over the adaptive
-        // default nav background, instead of fixed white.
+        // shahid-style: opaque black navigation bar with the same
+        // hairline as the tab bar (light: the system default).
+        navBar.configureWithOpaqueBackground()
+        navBar.backgroundColor = background
+        navBar.shadowColor = hairline
         navBar.titleTextAttributes = [.foregroundColor: titleColor]
         navBar.largeTitleTextAttributes = [.foregroundColor: titleColor]
         UINavigationBar.appearance().standardAppearance = navBar

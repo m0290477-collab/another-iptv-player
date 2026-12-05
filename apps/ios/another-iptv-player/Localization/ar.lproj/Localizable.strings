@@ -690,6 +690,7 @@
 
 // MARK: - Build 61 (b6)
 "gate.subtitle" = "IPTV • تسجيل الدخول إلى قائمة التشغيل";
+"settings.accent.emerald" = "زمردي";
 "settings.accent.flame" = "لهب";
 "home.expiry.expiring" = "ينتهي اشتراكك خلال %d أيام (%@)";
 "home.expiry.expired" = "انتهى اشتراكك في %@";

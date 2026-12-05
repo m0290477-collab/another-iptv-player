@@ -1007,7 +1007,7 @@ struct DangerZoneSection: View {
         // The in-memory stores that mirror defaults must not
         // repaint the erased values back. Build 92 (B4): the
         // factory default is `.flame`, not `.blue`.
-        AccentThemeStore.shared.preset = .flame
+        AccentThemeStore.shared.preset = .emerald
         LocalizationManager.shared.selectedLanguage = "system"
         isWorking = false
         if wiped {

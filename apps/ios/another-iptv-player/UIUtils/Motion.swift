@@ -56,7 +56,16 @@ enum Motion {
 
     /// Card/hero press spring (B12: hero buttons scale 0.92, cards 0.94).
     static var pressSpring: Animation {
-        .spring(response: 0.32, dampingFraction: 0.72)
+        // shahid-style: a calmer, less bouncy press (damping 0.85).
+        .spring(response: 0.30, dampingFraction: 0.85)
+    }
+
+    /// shahid-style: THE transition spring of the restyle — response
+    /// 0.45, damping 0.85 (hero swaps, top-bar solidify, pill
+    /// selection, card entrances). Call sites route it through
+    /// `animate(_:)` so Reduce Motion / motion-off collapse it.
+    static var shahidSpring: Animation {
+        .spring(response: 0.45, dampingFraction: 0.85)
     }
 
     // Build 81 (item 8): the app-wide motion pass — the owner:
@@ -90,14 +99,15 @@ enum Motion {
     /// spring — cards settle with a small overshoot. Used by
     /// `CardEntranceModifier` (scale 0.96→1 + fade + 8 pt rise).
     static var cardPop: Animation {
-        .spring(response: 0.42, dampingFraction: 0.82)
+        .spring(response: 0.45, dampingFraction: 0.85)
     }
 
     /// Hero swap: the picked design-4 hero crossfades + settles
     /// its card when the featured item changes (auto-advance or
     /// swipe landing) — a slow, calm ease, never a slide show.
     static var heroSwap: Animation {
-        .easeInOut(duration: 0.45)
+        // shahid-style: the hero swap rides the restyle spring.
+        .spring(response: 0.45, dampingFraction: 0.85)
     }
 
     /// Live-state swap (score/state changes on the live wall and

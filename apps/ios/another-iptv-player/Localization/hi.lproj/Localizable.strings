@@ -690,6 +690,7 @@
 
 // MARK: - Build 61 (b6)
 "gate.subtitle" = "IPTV • प्लेलिस्ट लॉगिन";
+"settings.accent.emerald" = "पन्ना";
 "settings.accent.flame" = "लौ";
 "home.expiry.expiring" = "आपकी सदस्यता %d दिनों में समाप्त हो रही है (%@)";
 "home.expiry.expired" = "आपकी सदस्यता %@ को समाप्त हो गई";
