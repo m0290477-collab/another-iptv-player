@@ -45,10 +45,9 @@ struct M3UDashboardView: View {
                 Text(title)
             }
         } icon: {
-            Image(systemName: symbol)
-                .font(.body.weight(.semibold))
-                .shadow(color: isSelected ? AppTheme.tabGlow : .clear,
-                        radius: isSelected ? 7 : 0, y: isSelected ? 3 : 0)
+            // shahid-style: green active tab with the dot (drawn
+            // into the glyph image — see ShahidTabIcon).
+            Image(uiImage: ShahidTabIcon.image(systemName: symbol, selected: isSelected))
         }
     }
     // Build 92 (a16 F2): same runtime sizing as DashboardView —
@@ -85,10 +84,10 @@ struct M3UDashboardView: View {
                         // Build 65 (Settings style 2): same
                         // Visual Cards hub as the Xtream dashboard.
                         SettingsHubView(playlist: playlist, onDismiss: onDismiss, onSwitchPlaylist: onSwitchPlaylist)
-                            .navigationTitle(L("dashboard.settings"))
+                            .navigationTitle(L("dashboard.account"))
                             .navigationBarTitleDisplayMode(.large)
                     }
-                } label: { tabLabel(L("dashboard.settings"), symbol: "gearshape.fill", tab: 1) }
+                } label: { tabLabel(L("dashboard.account"), symbol: "person.crop.circle", tab: 1) }
             }
             // Round 16 (P3): no .sidebarAdaptable and no container
             // animation/offset — same fix as DashboardView: the

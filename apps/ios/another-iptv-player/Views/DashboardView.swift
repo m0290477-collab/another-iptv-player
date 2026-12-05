@@ -94,7 +94,13 @@ struct DashboardView: View {
             // selection pop — the animation stays INSIDE this
             // label's icon and never touches the TabView or its
             // containers (Round 16 P3 discipline above).
-            TabGlyphIcon(glyph: glyph, isSelected: isSelected)
+            // shahid-style: the glyph image carries the active-tab
+            // dot (see ShahidTabIcon); the bar tints it green.
+            Image(uiImage: ShahidTabIcon.image(
+                asset: glyph.hasPrefix("sf:") ? nil : glyph,
+                systemName: glyph.hasPrefix("sf:") ? String(glyph.dropFirst(3)) : nil,
+                selected: isSelected
+            ))
         }
     }
 
@@ -118,17 +124,33 @@ struct DashboardView: View {
     /// every tab (see `keyboardShortcutButtons`).
     @State private var showShortcutSearch = false
     @State private var shortcutSearchText = ""
+    /// shahid-style: the Search TAB's own query text.
+    @State private var tabSearchText = ""
+    /// shahid-style: Movies and Series moved from the tab bar to
+    /// Home's category pills; they push onto Home's stack.
+    @State private var homePath = NavigationPath()
 
     var body: some View {
         ZStack {
             TabView(selection: tabBinding) {
                 Tab(value: DashboardTab.home) {
-                    NavigationStack {
+                    NavigationStack(path: $homePath) {
                         HomeView(
                             playlist: playlist,
                             onOpenLive: { tabBinding.wrappedValue = .live },
-                            onOpenMovies: { tabBinding.wrappedValue = .movies },
-                            onOpenSeries: { tabBinding.wrappedValue = .series },
+                            // shahid-style: the Movies / Series pills
+                            // push the existing VODView / SeriesView
+                            // onto Home's stack (same views, same
+                            // data, same navigation modifier the
+                            // retired tabs used).
+                            onOpenMovies: {
+                                guard sectionVisibility.isVisible(.movies) else { return }
+                                homePath.append(HomeSectionRoute.movies)
+                            },
+                            onOpenSeries: {
+                                guard sectionVisibility.isVisible(.series) else { return }
+                                homePath.append(HomeSectionRoute.series)
+                            },
                             // Finisher (C4 follow-up): Dashboard's existing
                             // playlist-switch mechanism, passed through so
                             // Home's quick-switcher actually switches.
@@ -145,6 +167,16 @@ struct DashboardView: View {
                         // Round 11: the large "Home" title goes too —
                         // Home's own top bar is the top of the screen.
                         .dashboardNavigation(playlist: playlist, tabTitle: L("dashboard.home"), hidesNavigationBar: true)
+                        .navigationDestination(for: HomeSectionRoute.self) { route in
+                            switch route {
+                            case .movies:
+                                VODView(playlist: playlist)
+                                    .dashboardNavigation(playlist: playlist, tabTitle: L("dashboard.movies"), type: "vod")
+                            case .series:
+                                SeriesView(playlist: playlist)
+                                    .dashboardNavigation(playlist: playlist, tabTitle: L("dashboard.series"), type: "series")
+                            }
+                        }
                     }
                 } label: { tabLabel(L("dashboard.home"), glyph: "TabGlyphHome", tab: DashboardTab.home) }
 
@@ -165,24 +197,24 @@ struct DashboardView: View {
                     }
                 } label: { tabLabel(L("dashboard.live"), glyph: "TabGlyphLive", tab: DashboardTab.live) }
 
-                // F6 (B13): Movies/Series tabs exist only while
-                // their section is visible in the ONE store.
-                if sectionVisibility.isVisible(.movies) {
-                    Tab(value: DashboardTab.movies) {
-                        NavigationStack {
-                            VODView(playlist: playlist)
-                                .dashboardNavigation(playlist: playlist, tabTitle: L("dashboard.movies"), type: "vod")
-                        }
-                    } label: { tabLabel(L("dashboard.movies"), glyph: "TabGlyphMovies", tab: DashboardTab.movies) }
-                }
+                // shahid-style: the bar is Home / Live / Search /
+                // My List / Account. Search is the same SearchView
+                // the Home sheet presents; My List is the existing
+                // FavoritesView (favorites + Watch Later), shown
+                // while the Library section is visible.
+                Tab(value: DashboardTab.search) {
+                    NavigationStack {
+                        SearchView(playlist: playlist, searchText: $tabSearchText, initialFilter: .all, isTabRoot: true)
+                            .toolbar(.hidden, for: .navigationBar)
+                    }
+                } label: { tabLabel(L("dashboard.search"), glyph: "sf:magnifyingglass", tab: DashboardTab.search) }
 
-                if sectionVisibility.isVisible(.series) {
-                    Tab(value: DashboardTab.series) {
+                if sectionVisibility.isVisible(.library) {
+                    Tab(value: DashboardTab.myList) {
                         NavigationStack {
-                            SeriesView(playlist: playlist)
-                                .dashboardNavigation(playlist: playlist, tabTitle: L("dashboard.series"), type: "series")
+                            FavoritesView(playlist: playlist, isTabRoot: true)
                         }
-                    } label: { tabLabel(L("dashboard.series"), glyph: "TabGlyphSeries", tab: DashboardTab.series) }
+                    } label: { tabLabel(L("dashboard.my_list"), glyph: "sf:plus.rectangle.on.rectangle", tab: DashboardTab.myList) }
                 }
 
                 Tab(value: DashboardTab.settings) {
@@ -191,9 +223,9 @@ struct DashboardView: View {
                         // opens on the Visual Cards hub; the full
                         // form lives one tap inside it.
                         SettingsHubView(playlist: playlist, onDismiss: onDismiss, onSwitchPlaylist: onSwitchPlaylist)
-                            .dashboardNavigation(playlist: playlist, tabTitle: L("dashboard.settings"))
+                            .dashboardNavigation(playlist: playlist, tabTitle: L("dashboard.account"))
                     }
-                } label: { tabLabel(L("dashboard.settings"), glyph: "TabGlyphSettings", tab: DashboardTab.settings) }
+                } label: { tabLabel(L("dashboard.account"), glyph: "sf:person.crop.circle", tab: DashboardTab.settings) }
 
                 // Round 7: NO Search tab. Round 5's six tabs made iOS
                 // collapse everything past the fifth into an automatic
@@ -275,8 +307,13 @@ struct DashboardView: View {
         // hidden from Settings, land on Home instead of a vanished
         // tab.
         .onChange(of: sectionVisibility.hiddenSections) { _, hidden in
-            if (selectedTab == .movies && hidden.contains(.movies))
-                || (selectedTab == .series && hidden.contains(.series)) {
+            // shahid-style: Movies / Series live on Home's stack now —
+            // a hidden one pops Home back to its root; a hidden
+            // Library takes the My List tab with it.
+            if hidden.contains(.movies) || hidden.contains(.series) {
+                if !homePath.isEmpty { homePath = NavigationPath() }
+            }
+            if selectedTab == .myList && hidden.contains(.library) {
                 selectedTab = .home
             }
         }
@@ -381,10 +418,10 @@ struct DashboardView: View {
         Group {
             shortcutButton("1", label: L("dashboard.home")) { selectTab(.home) }
             shortcutButton("2", label: L("dashboard.live")) { selectTab(.live) }
-            shortcutButton("3", label: L("dashboard.movies")) { selectTab(.movies) }
-            shortcutButton("4", label: L("dashboard.series")) { selectTab(.series) }
-            shortcutButton("5", label: L("dashboard.settings")) { selectTab(.settings) }
-            shortcutButton(",", label: L("dashboard.settings")) { selectTab(.settings) }
+            shortcutButton("3", label: L("dashboard.search")) { selectTab(.search) }
+            shortcutButton("4", label: L("dashboard.my_list")) { selectTab(.myList) }
+            shortcutButton("5", label: L("dashboard.account")) { selectTab(.settings) }
+            shortcutButton(",", label: L("dashboard.account")) { selectTab(.settings) }
             shortcutButton("f", label: L("dashboard.search")) {
                 guard playerOverlay.presentation == nil else { return }
                 showShortcutSearch = true
@@ -409,8 +446,9 @@ struct DashboardView: View {
         // A hidden section has no tab to land on — its shortcut
         // stays inert rather than selecting a void (the tab
         // returns with its section, shortcut included).
-        if tab == .movies && !sectionVisibility.isVisible(.movies) { return }
-        if tab == .series && !sectionVisibility.isVisible(.series) { return }
+        if tab == .myList && !sectionVisibility.isVisible(.library) { return }
+        // Movies / Series are not tabs any more (shahid-style).
+        if tab == .movies || tab == .series || tab == .sports { return }
         tabBinding.wrappedValue = tab
     }
 
@@ -498,53 +536,6 @@ struct DashboardView: View {
 
 }
 
-// MARK: - Tab glyph icon (build 95, FX-APP W8)
-
-/// One tab label's glyph: the ST4 template glyph at 24 pt with
-/// the ST2 accent under-glow while its tab is selected, plus a
-/// SUBTLE one-shot pop the moment the tab BECOMES selected —
-/// scale 1.0 → 1.12 → 1.0, both legs on `Motion.pressSpring`.
-/// Label-local by construction: this view owns the pop state,
-/// the animation is applied to this icon only, and nothing here
-/// touches the TabView, its containers or the selection binding
-/// (Round 16 P3: the system animates its own bar). The pop is
-/// gated through the shared EffectsGate + `Motion.animate`, so
-/// under Reduce Motion / Q21 reduce-effects / motion-off it
-/// collapses to nothing and the glyph renders at rest scale.
-/// Transform only — no timers, no blur. The under-glow does NOT
-/// breathe: a perpetual shadow animation inside every label
-/// would run for the whole session against the system's own
-/// bar morph, so the pop is the only motion here.
-private struct TabGlyphIcon: View {
-    let glyph: String
-    let isSelected: Bool
-    @State private var popScale: CGFloat = 1
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Image(glyph)
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(width: 24, height: 24)
-            .shadow(color: isSelected ? AppTheme.tabGlow : .clear,
-                    radius: isSelected ? 7 : 0, y: isSelected ? 3 : 0)
-            .scaleEffect(popScale)
-            .onChange(of: isSelected) { _, nowSelected in
-                // Only the BECOMING-selected edge pops; deselection
-                // and the initial (restored) selection stay still.
-                guard nowSelected, popScale == 1 else { return }
-                guard EffectsGate.allowsHeavyEffects(reduceMotion: reduceMotion),
-                      let spring = Motion.animate(Motion.pressSpring) else { return }
-                withAnimation(spring) {
-                    popScale = 1.12
-                } completion: {
-                    withAnimation(spring) { popScale = 1 }
-                }
-            }
-    }
-}
-
 // MARK: - Dashboard Tab
 private enum DashboardTab: Int, CaseIterable {
     case home = 0
@@ -558,6 +549,11 @@ private enum DashboardTab: Int, CaseIterable {
     // tab is ever created for it, and the other five raw values
     // keep their exact meanings — nothing is renumbered.
     case sports = 5
+    // shahid-style tabs. Movies (2) and Series (3) are retired as
+    // tabs — like the raw-5 case, they stay decodable and restore
+    // maps them to Home; nothing is renumbered.
+    case search = 6
+    case myList = 7
 
     static let storageKey = "dashboard_selected_tab"
 
@@ -589,9 +585,21 @@ private enum DashboardTab: Int, CaseIterable {
         // The retired tab no longer exists — a stored selection
         // for it lands on Home.
         if tab == .sports { return .home }
+        // shahid-style: Movies / Series are no longer tabs.
+        if tab == .movies || tab == .series { return .home }
+        // A My List selection whose Library section has since been
+        // hidden has no tab to land on.
+        if tab == .myList && !SectionVisibilityStore.shared.isVisible(.library) { return .home }
         return tab.isPersisted ? tab : .live
     }
 
+}
+
+/// shahid-style: Home's pushed category pages (the Movies / Series
+/// pills).
+private enum HomeSectionRoute: Hashable {
+    case movies
+    case series
 }
 
 // MARK: - Dashboard Navigation Modifier

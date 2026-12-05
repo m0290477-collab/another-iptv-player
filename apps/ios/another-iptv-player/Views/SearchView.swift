@@ -47,9 +47,14 @@ struct SearchView: View {
     // passes its own filter explicitly, and a future caller that
     // forgets lands on the unified search instead of silently
     // searching movies only.
-    init(playlist: Playlist, searchText: Binding<String>, initialFilter: SearchFilter = .all) {
+    /// shahid-style: true when this view is the Search TAB's root
+    /// (not the Home / ⌘F sheet) — no Close button, no autofocus.
+    var isTabRoot: Bool = false
+
+    init(playlist: Playlist, searchText: Binding<String>, initialFilter: SearchFilter = .all, isTabRoot: Bool = false) {
         self.playlist = playlist
         self.initialFilter = initialFilter
+        self.isTabRoot = isTabRoot
         self._searchText = searchText
         self._selectedFilter = State(initialValue: initialFilter)
     }
@@ -96,33 +101,21 @@ struct SearchView: View {
                 // big page title; the field + pills sit directly
                 // under it and results update as the user types.
                 HStack(spacing: 5) {
-                    HStack(spacing: 5) {
-                        // Build 95 (merge): static brand-gradient
-                        // flame, matching Home's wordmark — the
-                        // ONE breathing mark is GATE's
-                        // FlameMarkView; FX-APP's AnimatedLogoMark
-                        // was retired at merge.
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(AppTheme.brandGradient)
-                        Text("Super")
-                        Text("X")
-                            .foregroundColor(AppTheme.accent)
-                    }
-                    .font(.system(size: 20, weight: .black))
-                    .latinBrandTracking(-0.5)
-                    .foregroundStyle(.primary)
+                    // shahid-style: the bold gradient X wordmark.
+                    XWordmark(size: 26)
                     Spacer()
                     // Build 92 (a09): the Close button the sibling
                     // sheets carry — this sheet previously had no
                     // way out but a swipe.
-                    Button(L("common.close")) { dismiss() }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.accent)
-                        .buttonStyle(PressOpacityButtonStyle())
+                    if !isTabRoot {
+                        Button(L("common.close")) { dismiss() }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.accent)
+                            .buttonStyle(PressOpacityButtonStyle())
+                    }
                 }
 
-                CatalogSearchField(text: $searchText, placeholder: L("search.placeholder"), autofocus: true)
+                CatalogSearchField(text: $searchText, placeholder: L("search.placeholder"), autofocus: !isTabRoot)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: AppTheme.spacing8) {

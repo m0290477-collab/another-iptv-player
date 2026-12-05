@@ -42,8 +42,13 @@ struct FavoritesView: View {
     @ObservedObject private var contentStore = PlaylistContentStore.shared
     @ObservedObject private var watchlistStore = WatchlistStore.shared
 
-    init(playlist: Playlist, initialType: String = "vod") {
+    /// shahid-style: true when this page is the My List TAB's root —
+    /// the tab bar stays visible and the title reads "My List".
+    var isTabRoot: Bool = false
+
+    init(playlist: Playlist, initialType: String = "vod", isTabRoot: Bool = false) {
         self.playlist = playlist
+        self.isTabRoot = isTabRoot
         self._selectedType = State(initialValue: initialType)
         _favoriteLive = Query(FavoriteLiveRequest(playlistId: playlist.id), in: \.appDatabase)
         _favoriteVODs = Query(FavoriteVODRequest(playlistId: playlist.id), in: \.appDatabase)
@@ -95,13 +100,13 @@ struct FavoritesView: View {
             // surfaces before the shelves can claim empty.
             favoritesCatalogState
         }
-        .navigationTitle(L("favorites.title"))
+        .navigationTitle(isTabRoot ? L("dashboard.my_list") : L("favorites.title"))
         .navigationBarTitleDisplayMode(.large)
         // Build 92 (a17 F4): the ONE tab-bar rule — a pushed
         // screen hides the tab bar. M3UFavoritesView has always
         // done this; FavoritesView was the exception that kept
         // the bar floating over its content.
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(isTabRoot ? .visible : .hidden, for: .tabBar)
         // Build 96 (Settings #9): bulk management — Remove All
         // favorites for this playlist (the per-item path below,
         // looped), behind a confirmation that states the total
