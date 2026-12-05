@@ -296,7 +296,7 @@ struct PlaylistGateView: View {
             ZStack {
                 AppTheme.background
                 RadialGradient(
-                    colors: [AppTheme.accentStart.opacity(0.16), AppTheme.accentEnd.opacity(0.05), Color.clear],
+                    colors: [AppTheme.accentStart.opacity(0.10), AppTheme.accentEnd.opacity(0.03), Color.clear],
                     center: .top,
                     startRadius: 0,
                     endRadius: max(proxy.size.width, 320) * 0.95
@@ -325,11 +325,11 @@ struct PlaylistGateView: View {
             // and the wordmark on ONE line, the subtitle under
             // it in the accent. ("Super X Pro Max" stays a
             // DISPLAY string only, as everywhere.)
+            // shahid-style: the bold gradient X wordmark leads the
+            // lockup (the flame glyph is retired).
+            XWordmark(size: 64)
+                .padding(.bottom, 2)
             HStack(spacing: 8) {
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(AppTheme.brandGradient)
-                    .shadow(color: AppTheme.accentStart.opacity(0.50), radius: 14, y: 4)
                 HStack(spacing: 3) {
                     Text("Super")
                         .foregroundStyle(.white)
@@ -367,10 +367,7 @@ struct PlaylistGateView: View {
     /// subtitle, left-aligned over the state card.
     private var importLockup: some View {
         HStack(spacing: 12) {
-            Image(systemName: "flame.fill")
-                .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(AppTheme.brandGradient)
-                .shadow(color: AppTheme.accentStart.opacity(0.45), radius: 14, y: 4)
+            XWordmark(size: 40)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 3) {
                     Text("Super")
@@ -976,8 +973,7 @@ struct PlaylistGateView: View {
                     .foregroundColor(AppTheme.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
-                    .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .shadow(color: SignatureGlow.color, radius: SignatureGlow.radius, y: SignatureGlow.y)
+                    .background(AppTheme.brandGradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .buttonStyle(PressScaleButtonStyle())
 
@@ -1042,13 +1038,14 @@ struct PlaylistGateView: View {
                 .id(formKind)
                 .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
-            .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            // shahid-style: a flat #141414 card, 12 pt radius,
+            // hairline edge, no drop shadow.
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(AppTheme.cardBorderColor, lineWidth: 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .shadow(color: AppTheme.cardShadowColor, radius: 18, y: 10)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             // Design 1: the Connect/Add button is a full-width
             // accent pill BELOW the card — the forms' existing
@@ -1167,9 +1164,9 @@ struct PlaylistGateView: View {
             segmentButton(kind: .xtream, title: L("playlist_type.xtream.title"))
         }
         .padding(3)
-        .background(Capsule().fill(AppTheme.overlayFill(0.08)))
+        .background(Capsule().fill(AppTheme.elevated))
         .overlay(Capsule().strokeBorder(AppTheme.cardBorderColor, lineWidth: 1))
-        .animation(Motion.animate(.spring(response: 0.35, dampingFraction: 0.85)), value: formKind)
+        .animation(Motion.animate(Motion.shahidSpring), value: formKind)
     }
 
     private func segmentButton(kind: FormKind, title: String) -> some View {
@@ -1181,19 +1178,22 @@ struct PlaylistGateView: View {
             focusedField = nil
             formKind = kind
         } label: {
+            // shahid-style: the selected segment is the green pill
+            // with a black label; the pill glides between segments
+            // (matchedGeometryEffect, collapsed by Reduce Motion).
             Text(title)
                 .font(.subheadline.weight(.bold))
-                .foregroundColor(selected ? .white : .secondary)
+                .foregroundColor(selected ? AppTheme.onAccent : .secondary)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .padding(.vertical, 10)
                 .background {
                     if selected {
                         Capsule()
-                            .fill(AppTheme.overlayFill(0.22))
-                            .shadow(color: AppTheme.cardShadowColor, radius: 6, y: 2)
+                            .fill(AppTheme.brandGradient)
                             .matchedGeometryEffect(id: "gateSegmentPill", in: segmentNamespace)
                     }
                 }
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
@@ -1559,11 +1559,11 @@ struct PlaylistGateView: View {
                 .foregroundColor(AppTheme.onAccent)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                .background(AppTheme.accent)
-                .cornerRadius(AppTheme.cornerRadius)
+                // shahid-style: the green Connect button — flat
+                // gradient, black label, 8 pt radius.
+                .background(AppTheme.brandGradient)
                 .overlay { GateShineBand() }
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
-                .shadow(color: enabled ? SignatureGlow.color : Color.clear, radius: SignatureGlow.radius, y: SignatureGlow.y)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(PressScaleButtonStyle())
         .disabled(!enabled)

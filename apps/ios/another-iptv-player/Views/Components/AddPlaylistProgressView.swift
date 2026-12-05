@@ -230,9 +230,15 @@ struct AddPlaylistProgressView: View {
                 .frame(maxWidth: .infinity)
         }
         .padding(24)
+        // shahid-style: the #1C1C1C card with a hairline edge and a
+        // neutral shadow (the accent glow is retired).
         .background(AppTheme.elevated.opacity(0.97))
         .cornerRadius(AppTheme.cornerRadius)
-        .shadow(color: completionSettled ? AppTheme.accent.opacity(0.28) : .black.opacity(0.3), radius: 20)
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
+                .strokeBorder(AppTheme.cardBorderColor, lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.45), radius: 20)
         .scaleEffect(completionSettled ? 1 : (allDone ? 0.985 : 1))
         .onAppear {
             // The active card's very subtle pulse — gated like

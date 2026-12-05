@@ -72,6 +72,45 @@ struct AddPlaylistSheetView: View {
 
     private var hasLocalFile: Bool { localContent != nil }
 
+    @Namespace private var typeSwitchNamespace
+
+    private var shahidTypeSwitch: some View {
+        HStack(spacing: 0) {
+            typeSegment(.xtream, title: L("playlist_type.xtream.title"))
+            typeSegment(.m3u, title: L("playlist_type.m3u.title"))
+        }
+        .padding(3)
+        .background(Capsule().fill(AppTheme.elevated))
+        .overlay(Capsule().strokeBorder(AppTheme.cardBorderColor, lineWidth: 1))
+        .animation(Motion.animate(Motion.shahidSpring), value: formKind)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L("playlist_type.section"))
+    }
+
+    private func typeSegment(_ kind: FormKind, title: String) -> some View {
+        let selected = formKind == kind
+        return Button {
+            Haptics.selection()
+            formKind = kind
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.bold))
+                .foregroundColor(selected ? AppTheme.onAccent : .secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background {
+                    if selected {
+                        Capsule()
+                            .fill(AppTheme.brandGradient)
+                            .matchedGeometryEffect(id: "sheetTypePill", in: typeSwitchNamespace)
+                    }
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
     var body: some View {
         NavigationStack {
             // Round 14 (B11): rebuilt on the ELITE SettingsComponents
@@ -79,18 +118,29 @@ struct AddPlaylistSheetView: View {
             // Save/validation logic below is unchanged.
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Picker(L("playlist_type.section"), selection: $formKind) {
-                        Text(L("playlist_type.xtream.title")).tag(FormKind.xtream)
-                        Text(L("playlist_type.m3u.title")).tag(FormKind.m3u)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    // shahid-style: the Xtream / M3U switch is the
+                    // green-pill segmented control (same `formKind`
+                    // binding the system Picker drove).
+                    shahidTypeSwitch
 
                     if formKind == .xtream {
                         xtreamSections
                     } else {
                         m3uSections
                     }
+
+                    // shahid-style: the green Connect button — the
+                    // SAME save action and enablement as the
+                    // toolbar's "Add & Activate".
+                    Button {
+                        saveTask = Task { await save() }
+                    } label: {
+                        Text(L("playlists.add_and_activate"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(BrandPrimaryButtonStyle())
+                    .disabled(!canSave || isLoading)
+                    .padding(.top, 4)
                 }
                 .padding(AppTheme.spacingScreenMargin)
             }
