@@ -2902,7 +2902,8 @@ struct SeriesDetailView: View {
     /// the same rule the movie detail page now uses, replacing
     /// the fixed 380 pt that hard-fit one phone size.
     private static func detailHeroHeight(for size: CGSize) -> CGFloat {
-        min(max(size.height * 0.45, 320), 540)
+        // shahid-style: a taller full-bleed detail hero (~58%).
+        min(max(size.height * 0.58, 340), 640)
     }
 
     /// Build 82 (item 3): the season currently on screen (the

@@ -559,7 +559,8 @@ struct MovieDetailView: View {
     /// Manager, rotation) instead of the old fixed 380 pt that
     /// hard-fit one phone size.
     private static func detailHeroHeight(for size: CGSize) -> CGFloat {
-        min(max(size.height * 0.45, 320), 540)
+        // shahid-style: a taller full-bleed detail hero (~58%).
+        min(max(size.height * 0.58, 340), 640)
     }
 
     var body: some View {

@@ -222,15 +222,8 @@ struct DetailHero: View {
                 endPoint: .bottom
             )
 
-            RadialGradient(
-                colors: [
-                    AppTheme.accent.opacity(0.15),
-                    AppTheme.accent.opacity(0)
-                ],
-                center: .bottomLeading,
-                startRadius: 0,
-                endRadius: 360
-            )
+            // shahid-style: the accent glow under the detail hero is
+            // retired — the art fades straight into the black base.
         }
         .frame(height: heroHeight)
         .allowsHitTesting(false)
@@ -258,7 +251,7 @@ struct DetailHero: View {
             // its own script (trailing) even on an LTR page — the
             // direction is scoped to this text only.
             Text(config.title)
-                .font(.largeTitle.weight(.bold))
+                .font(.largeTitle.weight(.heavy))
                 .foregroundStyle(.white)
                 .lineLimit(2)
                 .multilineTextAlignment(DetailFormatting.isRightToLeft(config.title) ? .trailing : .leading)
@@ -463,13 +456,14 @@ struct DetailActionBar: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .foregroundStyle(.white)
+                // shahid-style: black label on the green CTA.
+                .foregroundStyle(AppTheme.onAccent)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 16)
 
                 if let progress {
                     ProgressView(value: min(max(progress, 0), 1))
-                        .tint(.white)
+                        .tint(AppTheme.onAccent)
                         .padding(.horizontal, AppTheme.spacingScreenMargin)
                         .padding(.bottom, 8)
                 }
@@ -479,19 +473,10 @@ struct DetailActionBar: View {
             // solid premium fill, finished with a hairline
             // top-light rim; the accent shadow softens so the
             // glow stays disciplined.
-            .background(
-                LinearGradient(
-                    colors: [AppTheme.accent, AppTheme.accent.opacity(0.85)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
-            )
-            .shadow(color: AppTheme.accent.opacity(0.28), radius: 14, y: 6)
+            // shahid-style: flat green gradient, 8 pt radius, no
+            // border, no glow.
+            .background(AppTheme.brandGradient)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(PressScaleButtonStyle())
     }
