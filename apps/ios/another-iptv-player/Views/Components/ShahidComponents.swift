@@ -13,17 +13,56 @@ import UIKit
 
 // MARK: X wordmark
 
-/// The bold "X" brand mark in the accent gradient (#00D68F → #00B4D8).
+/// crimson-bold: the heavy condensed uppercase "SUPER X" wordmark —
+/// "SUPER" in the primary text color, the "X" in the active red
+/// #FF4D5E.
 struct XWordmark: View {
     var size: CGFloat = 30
 
     var body: some View {
-        Text("X")
-            .font(.system(size: size, weight: .black))
-            .latinBrandTracking(-0.04 * size)
-            .foregroundStyle(AppTheme.brandGradient)
+        HStack(spacing: size * 0.18) {
+            Text(verbatim: "SUPER").foregroundStyle(.primary)
+            Text(verbatim: "X").foregroundStyle(AppTheme.activeTab)
+        }
+            .font(.system(size: size, weight: .black).width(.condensed))
+            .latinBrandTracking(0.02 * size)
+            .lineLimit(1)
             .fixedSize()
+            .environment(\.layoutDirection, .leftToRight)
             .accessibilityLabel("Super X")
+    }
+}
+
+// MARK: Crimson Bold heading
+
+extension View {
+    /// crimson-bold: the HEAVY condensed heading treatment (section
+    /// titles, hero titles) with slight tracking. Uppercasing is done
+    /// on the string by the caller (`crimsonUpper`).
+    /// Tracking is applied only when `text` has no connected-script
+    /// (Arabic/Hebrew…) characters — tracking breaks Arabic joins
+    /// (the C9 law).
+    func crimsonHeading(size: CGFloat, weight: Font.Weight = .black, text: String? = nil) -> some View {
+        let tracked = text.map { $0.crimsonIsTrackable } ?? true
+        return self
+            .font(.system(size: size, weight: weight).width(.condensed))
+            .latinBrandTracking(tracked ? 0.04 * size : 0)
+    }
+}
+
+extension String {
+    /// crimson-bold: uppercase in the app's chosen locale.
+    var crimsonUpper: String { uppercased(with: AppTheme.appLocale) }
+
+    /// crimson-bold: true when the string has no right-to-left /
+    /// connected-script characters, so letter tracking is safe.
+    var crimsonIsTrackable: Bool {
+        !unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF: return true
+            default: return false
+            }
+        }
     }
 }
 
@@ -32,7 +71,7 @@ struct XWordmark: View {
 /// Builds the tab-bar glyph images. UIKit tab items only accept an
 /// image + title, so the active-tab dot is drawn INTO the selected
 /// glyph image (template-rendered, so the bar's selected tint — the
-/// accent green — colors glyph and dot together). Selected and
+/// accent red — colors glyph and dot together). Selected and
 /// unselected images share one canvas size, so selecting a tab never
 /// shifts its layout.
 enum ShahidTabIcon {
@@ -101,13 +140,13 @@ struct ShahidCategoryPill: View {
             Haptics.selection()
             action()
         }) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.9))
-                .padding(.horizontal, 14)
-                .frame(minHeight: 36)
+            Text(title.crimsonUpper)
+                .crimsonHeading(size: 14, weight: .heavy, text: title)
+                .foregroundStyle(isSelected ? Color.white : AppTheme.textSecondary)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 34)
                 .background(
-                    Capsule().fill(isSelected ? Color.white.opacity(0.16) : Color.clear)
+                    Capsule().fill(isSelected ? AppTheme.accentRed : AppTheme.elevated)
                 )
                 .contentShape(Capsule())
                 .frame(minHeight: 44)
@@ -169,7 +208,7 @@ struct ShahidOutlinedNumeral: View {
 
     private var fontSize: CGFloat { height * 1.15 }
     private let stroke: CGFloat = 2
-    private let strokeColor = Color(white: 0.54)
+    private let strokeColor = AppTheme.accentRed
 
     var body: some View {
         ZStack {
@@ -199,13 +238,13 @@ struct ShahidOutlinedNumeral: View {
 // MARK: Section title
 
 /// Row title in the streaming style: white, body-semibold, with an
-/// optional green "See all" link supplied by the caller.
+/// optional red "See all" link supplied by the caller.
 struct ShahidRowTitle: View {
     let title: String
 
     var body: some View {
-        Text(title)
-            .font(.title3.weight(.bold))
+        Text(title.crimsonUpper)
+            .crimsonHeading(size: 22, text: title)
             .foregroundStyle(.primary)
             .lineLimit(1)
             .padding(.horizontal, AppTheme.spacingScreenMargin)
@@ -217,7 +256,7 @@ struct ShahidRowTitle: View {
 
 /// One slide of Home's full-bleed hero: edge-to-edge art with a
 /// bottom fade into the black base, the centered title, a tags line,
-/// the green "Watch Now" button and the gray "+ My List" button.
+/// the red "Watch Now" button and the gray "+ My List" button.
 /// The art chain is poster first (aspect-fill — a 2:3 poster on a
 /// ~0.7 hero crops only a sliver at the sides), backdrop second, the
 /// CachedImage placeholder last. All values come from the caller.
@@ -284,8 +323,8 @@ struct ShahidHeroSlide: View {
             .allowsHitTesting(false)
 
             VStack(spacing: 10) {
-                Text(title)
-                    .font(.system(size: 34, weight: .heavy))
+                Text(title.crimsonUpper)
+                    .crimsonHeading(size: 40, text: title)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
@@ -308,7 +347,7 @@ struct ShahidHeroSlide: View {
                         }
                     }
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(Color(white: 0.84))
+                    .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(1)
                 }
 

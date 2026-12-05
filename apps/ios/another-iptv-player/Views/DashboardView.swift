@@ -95,7 +95,7 @@ struct DashboardView: View {
             // label's icon and never touches the TabView or its
             // containers (Round 16 P3 discipline above).
             // shahid-style: the glyph image carries the active-tab
-            // dot (see ShahidTabIcon); the bar tints it green.
+            // dot (see ShahidTabIcon); the bar tints it red.
             Image(uiImage: ShahidTabIcon.image(
                 asset: glyph.hasPrefix("sf:") ? nil : glyph,
                 systemName: glyph.hasPrefix("sf:") ? String(glyph.dropFirst(3)) : nil,

@@ -250,8 +250,10 @@ struct DetailHero: View {
             // Build 96 (Detail #3): an RTL-script title aligns to
             // its own script (trailing) even on an LTR page — the
             // direction is scoped to this text only.
-            Text(config.title)
-                .font(.largeTitle.weight(.heavy))
+            // crimson-bold: heavy condensed uppercase (no tracking —
+            // the title may be Arabic).
+            Text(config.title.crimsonUpper)
+                .font(.largeTitle.weight(.black).width(.condensed))
                 .foregroundStyle(.white)
                 .lineLimit(2)
                 .multilineTextAlignment(DetailFormatting.isRightToLeft(config.title) ? .trailing : .leading)
@@ -456,7 +458,7 @@ struct DetailActionBar: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                // shahid-style: black label on the green CTA.
+                // crimson-bold: white label on the red CTA.
                 .foregroundStyle(AppTheme.onAccent)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 16)
@@ -473,9 +475,9 @@ struct DetailActionBar: View {
             // solid premium fill, finished with a hairline
             // top-light rim; the accent shadow softens so the
             // glow stays disciplined.
-            // shahid-style: flat green gradient, 8 pt radius, no
+            // crimson-bold: red → deep-red fill, 8 pt radius, no
             // border, no glow.
-            .background(AppTheme.brandGradient)
+            .background(AppTheme.crimsonDeepGradient)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(PressScaleButtonStyle())

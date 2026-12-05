@@ -1171,14 +1171,15 @@ struct HomeView: View {
     private var homeCategoryPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ShahidCategoryPill(title: L("dashboard.home"), isSelected: true) {}
-                if sectionVisibility.isVisible(.series) {
-                    ShahidCategoryPill(title: L("dashboard.series"), isSelected: false) { onOpenSeries() }
-                }
+                // crimson-bold: All · Live · Movies · Series.
+                ShahidCategoryPill(title: L("search.all"), isSelected: true) {}
+                ShahidCategoryPill(title: L("dashboard.live"), isSelected: false) { onOpenLive() }
                 if sectionVisibility.isVisible(.movies) {
                     ShahidCategoryPill(title: L("dashboard.movies"), isSelected: false) { onOpenMovies() }
                 }
-                ShahidCategoryPill(title: L("dashboard.live"), isSelected: false) { onOpenLive() }
+                if sectionVisibility.isVisible(.series) {
+                    ShahidCategoryPill(title: L("dashboard.series"), isSelected: false) { onOpenSeries() }
+                }
             }
             .padding(.horizontal, 10)
         }
@@ -1470,7 +1471,7 @@ struct HomeView: View {
     private var featuredCarousel: some View {
         // shahid-style: ONE full-bleed slide per page — edge-to-edge
         // art (~65% of Home's height) with the bottom fade, title,
-        // tags, the green Watch Now and the gray + My List actions.
+        // tags, the red Watch Now and the gray + My List actions.
         // Paging, auto-advance (runCarouselTimer, 6 s, paused 12 s
         // after a manual swipe), the hero order pin and the play /
         // details routing are the existing ones, unchanged.
@@ -2330,8 +2331,8 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: AppTheme.spacingCardGap) {
             homeHairline
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(L("shahid.live_now"))
-                    .font(AppTheme.fontSectionTitle)
+                Text(L("shahid.live_now").crimsonUpper)
+                    .crimsonHeading(size: 22, text: L("shahid.live_now"))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
@@ -3177,7 +3178,7 @@ private struct HomeCountBadge: View {
     var body: some View {
         Text(CatalogCountFormatter.string(count))
             .font(AppTheme.fontBadge)
-            // shahid-style: black text on green.
+            // shahid-style: white text on red.
             .foregroundStyle(AppTheme.onAccent)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
@@ -3196,9 +3197,9 @@ private struct HomeSectionHeader<Destination: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(title)
-                // shahid-style: row titles one step quieter.
-                .font(.title3.weight(.bold))
+            Text(title.crimsonUpper)
+                // crimson-bold: heavy condensed uppercase row titles.
+                .crimsonHeading(size: 22, text: title)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)

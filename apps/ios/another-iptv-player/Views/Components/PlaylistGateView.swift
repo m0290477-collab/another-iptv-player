@@ -139,7 +139,7 @@ struct PlaylistGateView: View {
     /// read started (see the counter loop in
     /// importLoadingView), so every stage it marks .done had
     /// fully written its rows before the read began. Steps
-    /// render Done only on this confirmed plane: a green
+    /// render Done only on this confirmed plane: a red
     /// check can never sit over a count read that predates
     /// the stage's own data (the "Done — 0" flash).
     @State private var confirmedStages: [PlaylistValidationService.Stage: PlaylistValidationService.StageState] = [:]
@@ -1178,8 +1178,8 @@ struct PlaylistGateView: View {
             focusedField = nil
             formKind = kind
         } label: {
-            // shahid-style: the selected segment is the green pill
-            // with a black label; the pill glides between segments
+            // shahid-style: the selected segment is the red pill
+            // with a white label; the pill glides between segments
             // (matchedGeometryEffect, collapsed by Reduce Motion).
             Text(title)
                 .font(.subheadline.weight(.bold))
@@ -1559,8 +1559,8 @@ struct PlaylistGateView: View {
                 .foregroundColor(AppTheme.onAccent)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                // shahid-style: the green Connect button — flat
-                // gradient, black label, 8 pt radius.
+                // shahid-style: the red Connect button — flat
+                // gradient, white label, 8 pt radius.
                 .background(AppTheme.brandGradient)
                 .overlay { GateShineBand() }
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))

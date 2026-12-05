@@ -5167,7 +5167,7 @@ private struct EpisodeDetailRow: View {
             if isWatched {
                 Label(L("detail.watched"), systemImage: "checkmark.circle.fill")
                     .font(AppTheme.fontMetadata)
-                    .foregroundStyle(.green)
+                    .foregroundStyle(AppTheme.accentRed)
                     .labelStyle(.titleAndIcon)
             } else if let history = watchHistory, history.durationMs > 0 {
                 let progress = Double(history.lastTimeMs) / Double(history.durationMs)

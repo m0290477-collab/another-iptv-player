@@ -23,7 +23,7 @@ import SwiftUI
 ///
 /// Build 95 (gate-w3): presentation polish of this card to the
 /// gate timeline's standard (build 87/88). The rows now sit on
-/// a real timeline rail — a completed stage SETTLES (green
+/// a real timeline rail — a completed stage SETTLES (red
 /// check node, dimmed label, "Done"), the current stage is
 /// ALIVE (accent-tinted card, "Current" chip, the branded
 /// loader, a subtle pulse), upcoming stages stay QUIET (hollow
@@ -352,7 +352,7 @@ struct AddPlaylistProgressView: View {
         .accessibilityValue(accessibilityValue(for: rowState))
     }
 
-    /// The rail node for one stage state: a settled green
+    /// The rail node for one stage state: a settled red
     /// check when done, the branded loader while active, a
     /// warning mark on failure, a hollow circle while queued.
     /// Keyed by state so a change lands with a small

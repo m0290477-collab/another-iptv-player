@@ -2161,7 +2161,7 @@ private struct PlayerViewImpl: View {
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
                             // shahid-style: the Next Episode countdown
-                            // is the green pill with a draining bar
+                            // is the red pill with a draining bar
                             // (the existing 8 s countdown drives it).
                             .background(AppTheme.brandGradient, in: Capsule())
                             .overlay(alignment: .bottom) {
@@ -2286,7 +2286,7 @@ private struct PlayerViewImpl: View {
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        // shahid-style: green Next Episode pill.
+                        // shahid-style: red Next Episode pill.
                         .background(AppTheme.brandGradient, in: Capsule())
                         .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
                         .contentShape(Capsule())

@@ -119,7 +119,7 @@ struct AddPlaylistSheetView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     // shahid-style: the Xtream / M3U switch is the
-                    // green-pill segmented control (same `formKind`
+                    // red-pill segmented control (same `formKind`
                     // binding the system Picker drove).
                     shahidTypeSwitch
 
@@ -129,7 +129,7 @@ struct AddPlaylistSheetView: View {
                         m3uSections
                     }
 
-                    // shahid-style: the green Connect button — the
+                    // shahid-style: the red Connect button — the
                     // SAME save action and enablement as the
                     // toolbar's "Add & Activate".
                     Button {

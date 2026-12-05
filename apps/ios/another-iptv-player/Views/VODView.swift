@@ -2375,7 +2375,7 @@ struct VODStreamCard: View {
                         // reads over any artwork, at no shadow cost.
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(.white, .green)
+                            .foregroundStyle(.white, AppTheme.accentRed)
                             .padding(2)
                             .background(Circle().fill(Color.black.opacity(0.42)))
                             .accessibilityLabel(L("detail.watched"))

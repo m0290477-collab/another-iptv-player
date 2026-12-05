@@ -366,7 +366,7 @@ struct HistoryCard: View {
                 if item.type != "live" && item.durationMs > 0 {
                     let progress = Double(item.lastTimeMs) / Double(item.durationMs)
                     ZStack(alignment: .leading) {
-                        // shahid-style: white 20% track, green
+                        // shahid-style: white 20% track, red
                         // gradient fill.
                         Rectangle()
                             .fill(Color.white.opacity(0.2))

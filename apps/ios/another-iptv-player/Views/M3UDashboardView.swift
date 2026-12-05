@@ -45,7 +45,7 @@ struct M3UDashboardView: View {
                 Text(title)
             }
         } icon: {
-            // shahid-style: green active tab with the dot (drawn
+            // shahid-style: red active tab with the dot (drawn
             // into the glyph image — see ShahidTabIcon).
             Image(uiImage: ShahidTabIcon.image(systemName: symbol, selected: isSelected))
         }
