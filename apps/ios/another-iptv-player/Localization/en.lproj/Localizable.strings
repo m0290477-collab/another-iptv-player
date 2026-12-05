@@ -1041,8 +1041,6 @@
 "notifications.permission.open_settings" = "Open iOS Settings";
 "notifications.permission.undecided" = "Notifications aren't allowed yet";
 "notifications.permission.undecided_desc" = "Super X can't send match reminders or subscription alerts until notifications are allowed.";
-"onboarding.page4.body" = "Follow live scores and schedules in Matches — free, no playlist needed. Download movies, episodes and recordings to watch offline.";
-"onboarding.page4.title" = "Live sports & downloads";
 "settings.icloud.covers" = "Syncs your settings, favorites and watch history to your other devices on the same iCloud account.";
 "settings.icloud.last_synced_format" = "Last synced %@";
 "settings.icloud.never_synced" = "Not yet synced on this device";
@@ -1132,3 +1130,11 @@
 "player.aspect_center" = "1:1";
 "player.aspect_ratio_format" = "Aspect ratio: %@";
 "browse.decade_format" = "%@s (%@)";
+
+/* shahid-style restyle */
+"dashboard.my_list" = "My List";
+"dashboard.account" = "Account";
+"shahid.watch_now" = "Watch Now";
+"shahid.my_list_button" = "My List";
+"shahid.top10_movies" = "Top 10 Movies";
+"shahid.live_now" = "Live Now";

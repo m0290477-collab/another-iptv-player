@@ -1023,8 +1023,6 @@
 "notifications.permission.open_settings" = "打开 iOS 设置";
 "notifications.permission.undecided" = "尚未允许通知";
 "notifications.permission.undecided_desc" = "在允许通知之前,Super X 无法发送比赛提醒或订阅提醒.";
-"onboarding.page4.body" = "在“比赛”中查看实时比分和赛程 — 免费，无需播放列表。下载电影、剧集和录像，离线观看。";
-"onboarding.page4.title" = "直播体育与下载";
 "settings.icloud.covers" = "将您的设置、收藏和观看历史同步到使用同一 iCloud 账户的其他设备.";
 "settings.icloud.last_synced_format" = "上次同步:%@";
 "settings.icloud.never_synced" = "尚未在此设备上同步";
@@ -1114,3 +1112,11 @@
 "player.aspect_center" = "1:1";
 "player.aspect_ratio_format" = "宽高比：%@";
 "browse.decade_format" = "%@年代 (%@)";
+
+/* shahid-style restyle */
+"dashboard.my_list" = "我的片单";
+"dashboard.account" = "账户";
+"shahid.watch_now" = "立即观看";
+"shahid.my_list_button" = "我的片单";
+"shahid.top10_movies" = "十大电影";
+"shahid.live_now" = "正在直播";

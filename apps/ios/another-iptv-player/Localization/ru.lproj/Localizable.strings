@@ -1023,8 +1023,6 @@
 "notifications.permission.open_settings" = "Открыть Настройки iOS";
 "notifications.permission.undecided" = "Уведомления пока не разрешены";
 "notifications.permission.undecided_desc" = "Super X не может отправлять напоминания о матчах и уведомления о подписке, пока уведомления не разрешены.";
-"onboarding.page4.body" = "Следите за счётом и расписанием в разделе «Матчи» — бесплатно, без плейлиста. Скачивайте фильмы, серии и записи для просмотра офлайн.";
-"onboarding.page4.title" = "Спорт в прямом эфире и загрузки";
 "settings.icloud.covers" = "Синхронизирует ваши настройки, избранное и историю просмотров с другими вашими устройствами с той же учётной записью iCloud.";
 "settings.icloud.last_synced_format" = "Последняя синхронизация: %@";
 "settings.icloud.never_synced" = "На этом устройстве ещё не синхронизировалось";
@@ -1114,3 +1112,11 @@
 "player.aspect_center" = "1:1";
 "player.aspect_ratio_format" = "Соотношение сторон: %@";
 "browse.decade_format" = "%@-е (%@)";
+
+/* shahid-style restyle */
+"dashboard.my_list" = "Мой список";
+"dashboard.account" = "Аккаунт";
+"shahid.watch_now" = "Смотреть";
+"shahid.my_list_button" = "Мой список";
+"shahid.top10_movies" = "Топ-10 фильмов";
+"shahid.live_now" = "Сейчас в эфире";

@@ -52,9 +52,9 @@ enum MockFixture {
     private static func insertLive(db: Database) throws {
         let categories: [(String, String)] = [
             ("live-news", "News"),
-            ("live-sports", "Sports"),
+            ("live-documentary", "Documentary"),
             ("live-entertainment", "Entertainment"),
-            ("live-kids", "Kids"),
+            ("live-music", "Music"),
         ]
         for (idx, (id, name)) in categories.enumerated() {
             let c = DBCategory(id: id, name: name, parentId: nil, type: "live", sortIndex: idx, playlistId: demoPlaylistId)
@@ -65,16 +65,16 @@ enum MockFixture {
             (101, "World News 24",         "live-news"),
             (102, "Business Today",        "live-news"),
             (103, "Morning Update",        "live-news"),
-            (201, "Sports Central",        "live-sports"),
-            (202, "Football Live",         "live-sports"),
-            (203, "Tennis Pro",            "live-sports"),
-            (204, "Motorsport HD",         "live-sports"),
+            (201, "Nature Planet",         "live-documentary"),
+            (202, "History Now",           "live-documentary"),
+            (203, "Science Hour",          "live-documentary"),
+            (204, "Travel Lens HD",        "live-documentary"),
             (301, "Cinema Channel",        "live-entertainment"),
             (302, "Music Hits",            "live-entertainment"),
             (303, "Comedy Plus",           "live-entertainment"),
             (304, "Discovery Stories",     "live-entertainment"),
-            (401, "Cartoon World",         "live-kids"),
-            (402, "Learning Time",         "live-kids"),
+            (401, "Classic Tunes",         "live-music"),
+            (402, "Jazz Lounge",           "live-music"),
         ]
         for (idx, (sid, name, cat)) in channels.enumerated() {
             let s = DBLiveStream(

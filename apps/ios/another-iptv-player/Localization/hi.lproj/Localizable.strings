@@ -1023,8 +1023,6 @@
 "notifications.permission.open_settings" = "iOS सेटिंग खोलें";
 "notifications.permission.undecided" = "सूचनाओं की अनुमति अभी नहीं है";
 "notifications.permission.undecided_desc" = "जब तक सूचनाओं की अनुमति नहीं मिलती, Super X मैच रिमाइंडर या सदस्यता अलर्ट नहीं भेज सकता.";
-"onboarding.page4.body" = "मैच में लाइव स्कोर और कार्यक्रम देखें — मुफ़्त, प्लेलिस्ट की ज़रूरत नहीं। ऑफ़लाइन देखने के लिए फ़िल्में, एपिसोड और रिकॉर्डिंग डाउनलोड करें।";
-"onboarding.page4.title" = "लाइव खेल और डाउनलोड";
 "settings.icloud.covers" = "आपकी सेटिंग, पसंदीदा और देखने का इतिहास उसी iCloud खाते वाले आपके अन्य डिवाइसों से सिंक होता है.";
 "settings.icloud.last_synced_format" = "अंतिम बार सिंक हुआ: %@";
 "settings.icloud.never_synced" = "इस डिवाइस पर अभी तक सिंक नहीं हुआ";
@@ -1114,3 +1112,11 @@
 "player.aspect_center" = "1:1";
 "player.aspect_ratio_format" = "आस्पेक्ट अनुपात: %@";
 "browse.decade_format" = "%@ का दशक (%@)";
+
+/* shahid-style restyle */
+"dashboard.my_list" = "मेरी सूची";
+"dashboard.account" = "खाता";
+"shahid.watch_now" = "अभी देखें";
+"shahid.my_list_button" = "मेरी सूची";
+"shahid.top10_movies" = "टॉप 10 फ़िल्में";
+"shahid.live_now" = "अभी लाइव";

@@ -1041,8 +1041,6 @@
 "notifications.permission.open_settings" = "iOS Ayarlarını Aç";
 "notifications.permission.undecided" = "Bildirimlere henüz izin verilmedi";
 "notifications.permission.undecided_desc" = "Bildirimlere izin verilene kadar Super X maç hatırlatıcıları veya abonelik uyarıları gönderemez.";
-"onboarding.page4.body" = "Maçlar'da canlı skorları ve programları takip edin — ücretsiz, oynatma listesi gerekmez. Çevrimdışı izlemek için filmleri, bölümleri ve kayıtları indirin.";
-"onboarding.page4.title" = "Canlı spor ve indirmeler";
 "settings.icloud.covers" = "Ayarlarınızı, favorilerinizi ve izleme geçmişinizi aynı iCloud hesabındaki diğer cihazlarınızla senkronize eder.";
 "settings.icloud.last_synced_format" = "Son senkronizasyon: %@";
 "settings.icloud.never_synced" = "Bu cihazda henüz senkronize edilmedi";
@@ -1132,3 +1130,11 @@
 "player.aspect_center" = "1:1";
 "player.aspect_ratio_format" = "En boy oranı: %@";
 "browse.decade_format" = "%@'ler (%@)";
+
+/* shahid-style restyle */
+"dashboard.my_list" = "Listem";
+"dashboard.account" = "Hesap";
+"shahid.watch_now" = "Şimdi İzle";
+"shahid.my_list_button" = "Listem";
+"shahid.top10_movies" = "İlk 10 Film";
+"shahid.live_now" = "Şimdi Canlı";

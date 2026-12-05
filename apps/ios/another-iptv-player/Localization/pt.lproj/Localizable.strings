@@ -1023,8 +1023,6 @@
 "notifications.permission.open_settings" = "Abrir Ajustes do iOS";
 "notifications.permission.undecided" = "As notificações ainda não foram permitidas";
 "notifications.permission.undecided_desc" = "O Super X não pode enviar lembretes de jogos nem alertas de assinatura até que as notificações sejam permitidas.";
-"onboarding.page4.body" = "Acompanhe placares e horários ao vivo em Jogos — grátis, sem playlist. Baixe filmes, episódios e gravações para assistir offline.";
-"onboarding.page4.title" = "Esportes ao vivo e downloads";
 "settings.icloud.covers" = "Sincroniza seus ajustes, favoritos e histórico com seus outros dispositivos na mesma conta do iCloud.";
 "settings.icloud.last_synced_format" = "Última sincronização: %@";
 "settings.icloud.never_synced" = "Ainda não sincronizado neste dispositivo";
@@ -1114,3 +1112,11 @@
 "player.aspect_center" = "1:1";
 "player.aspect_ratio_format" = "Proporção da tela: %@";
 "browse.decade_format" = "Década de %@ (%@)";
+
+/* shahid-style restyle */
+"dashboard.my_list" = "Minha lista";
+"dashboard.account" = "Conta";
+"shahid.watch_now" = "Assistir agora";
+"shahid.my_list_button" = "Minha lista";
+"shahid.top10_movies" = "Top 10 filmes";
+"shahid.live_now" = "Ao vivo agora";

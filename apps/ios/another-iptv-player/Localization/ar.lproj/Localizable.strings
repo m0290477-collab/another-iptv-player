@@ -1023,8 +1023,6 @@
 "notifications.permission.open_settings" = "فتح إعدادات iOS";
 "notifications.permission.undecided" = "الإشعارات غير مسموح بها بعد";
 "notifications.permission.undecided_desc" = "لا يستطيع Super X إرسال تذكيرات المباريات أو تنبيهات الاشتراك حتى يتم السماح بالإشعارات.";
-"onboarding.page4.body" = "تابع النتائج والجداول المباشرة في المباريات — مجانًا وبدون قائمة تشغيل. نزّل الأفلام والحلقات والتسجيلات لمشاهدتها دون اتصال.";
-"onboarding.page4.title" = "رياضة مباشرة وتنزيلات";
 "settings.icloud.covers" = "تتم مزامنة إعداداتك ومفضلتك وسجل مشاهدتك إلى أجهزتك الأخرى على نفس حساب iCloud.";
 "settings.icloud.last_synced_format" = "آخر مزامنة %@";
 "settings.icloud.never_synced" = "لم تتم المزامنة على هذا الجهاز بعد";
@@ -1114,3 +1112,11 @@
 "player.aspect_center" = "1:1";
 "player.aspect_ratio_format" = "نسبة العرض إلى الارتفاع: %@";
 "browse.decade_format" = "عقد %@ (%@)";
+
+/* shahid-style restyle */
+"dashboard.my_list" = "قائمتي";
+"dashboard.account" = "الحساب";
+"shahid.watch_now" = "شاهد الآن";
+"shahid.my_list_button" = "قائمتي";
+"shahid.top10_movies" = "أفضل 10 أفلام";
+"shahid.live_now" = "مباشر الآن";
