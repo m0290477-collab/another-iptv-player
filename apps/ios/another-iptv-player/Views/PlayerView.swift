@@ -2157,10 +2157,24 @@ private struct PlayerViewImpl: View {
                                 Text(L("player.autonext.countdown", seconds))
                             }
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(AppTheme.onAccent)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
-                            .background(.white, in: Capsule())
+                            // shahid-style: the Next Episode countdown
+                            // is the green pill with a draining bar
+                            // (the existing 8 s countdown drives it).
+                            .background(AppTheme.brandGradient, in: Capsule())
+                            .overlay(alignment: .bottom) {
+                                GeometryReader { bar in
+                                    Capsule()
+                                        .fill(Color.black.opacity(0.35))
+                                        .frame(width: bar.size.width * CGFloat(max(0, min(8, 8 - seconds))) / 8, height: 3)
+                                        .animation(Motion.animate(.linear(duration: 1)), value: seconds)
+                                }
+                                .frame(height: 3)
+                                .padding(.horizontal, 14)
+                                .padding(.bottom, 3)
+                            }
                         }
                     }
                     .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
@@ -2264,16 +2278,16 @@ private struct PlayerViewImpl: View {
                         HStack(spacing: 8) {
                             Image(systemName: "forward.end.fill")
                                 .font(.footnote.weight(.bold))
-                                .foregroundStyle(AppTheme.accent)
+                                .foregroundStyle(AppTheme.onAccent)
                                 .accessibilityHidden(true)
                             Text(L("player.next_episode.button"))
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppTheme.onAccent)
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+                        // shahid-style: green Next Episode pill.
+                        .background(AppTheme.brandGradient, in: Capsule())
                         .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
                         .contentShape(Capsule())
                     }

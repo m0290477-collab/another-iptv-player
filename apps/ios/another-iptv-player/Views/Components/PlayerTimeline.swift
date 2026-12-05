@@ -27,8 +27,9 @@ struct PlayerTimeline: View {
 
                 // 2. Progress fill — the user's accent token, tying
                 // the scrubber to the rest of the player chrome.
+                // shahid-style: the green scrubber.
                 Capsule()
-                    .fill(AppTheme.accent.opacity(0.96))
+                    .fill(AppTheme.brandGradient)
                     .frame(width: max(0, width * CGFloat(currentDisplayValue)), height: barHeight)
 
                 // 3. Thumb — sürüklerken büyür. White core with a
