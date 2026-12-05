@@ -708,7 +708,7 @@
 
 // MARK: - Build 61 (b6)
 "gate.subtitle" = "IPTV • Playlist Login";
-"settings.accent.emerald" = "Emerald";
+"settings.accent.crimson" = "Crimson";
 "settings.accent.flame" = "Flame";
 "home.expiry.expiring" = "Your subscription expires in %d days (%@)";
 "home.expiry.expired" = "Your subscription expired on %@";
@@ -1137,4 +1137,4 @@
 "shahid.watch_now" = "Watch Now";
 "shahid.my_list_button" = "My List";
 "shahid.top10_movies" = "Top 10 Movies";
-"shahid.live_now" = "Live Now";
+"shahid.live_now" = "Live Channels";

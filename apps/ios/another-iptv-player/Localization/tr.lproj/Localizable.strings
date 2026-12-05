@@ -708,7 +708,7 @@
 
 // MARK: - Build 61 (b6)
 "gate.subtitle" = "IPTV • Oynatma Listesi Girişi";
-"settings.accent.emerald" = "Zümrüt";
+"settings.accent.crimson" = "Kızıl";
 "settings.accent.flame" = "Alev";
 "home.expiry.expiring" = "Aboneliğiniz %d gün içinde sona eriyor (%@)";
 "home.expiry.expired" = "Aboneliğiniz %@ tarihinde sona erdi";

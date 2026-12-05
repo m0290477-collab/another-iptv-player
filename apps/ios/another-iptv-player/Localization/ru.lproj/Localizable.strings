@@ -690,7 +690,7 @@
 
 // MARK: - Build 61 (b6)
 "gate.subtitle" = "IPTV • Вход по плейлисту";
-"settings.accent.emerald" = "Изумруд";
+"settings.accent.crimson" = "Багровый";
 "settings.accent.flame" = "Пламя";
 "home.expiry.expiring" = "Ваша подписка истекает через %d дн. (%@)";
 "home.expiry.expired" = "Ваша подписка истекла %@";

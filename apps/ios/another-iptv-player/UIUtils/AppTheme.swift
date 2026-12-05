@@ -21,27 +21,28 @@ import UIKit
 /// dark paint again. The accent and brand gradient are identical in
 /// both schemes.
 enum AppTheme {
-    // MARK: Shahid-inspired palette (shahid-style branch, 2026-12-05)
+    // MARK: Crimson Bold palette (crimson-bold branch, 2026-12-05)
     //
-    // The ONE home for the streaming restyle's raw values. Every
-    // token below that the restyle changed reads from here, so the
-    // palette is edited in exactly one place:
-    //   base #000000 · surface #141414 · surface-2 #1C1C1C
-    //   accent gradient #00D68F → #00B4D8 · black text on green
-    //   secondary (gray) button #2A2A2A · hairline white 12%
+    // The ONE home for the restyle's raw values (owner-picked design
+    // option 4, "Crimson Bold"). Every token below that the restyle
+    // changed reads from here, so the palette is edited in one place:
+    //   base #121212 · surface #1C1C1E · surface-2 #242426
+    //   accent red #D7263D (buttons, selected pill, progress)
+    //   active tab #FF4D5E · deep red #8E1426 (gradients)
+    //   white text on red · secondary text #A1A1A6
     // Light-scheme values are unchanged (the app still follows the
-    // device / the Appearance setting); the dark values are the
-    // prototype's.
+    // device / the Appearance setting).
     nonisolated enum Palette {
-        static let base = UIColor(red: 0, green: 0, blue: 0, alpha: 1)                      // #000000
-        static let surface = UIColor(red: 0.078, green: 0.078, blue: 0.078, alpha: 1)        // #141414
-        static let surface2 = UIColor(red: 0.110, green: 0.110, blue: 0.110, alpha: 1)       // #1C1C1C
-        static let inset = UIColor(red: 0.039, green: 0.039, blue: 0.039, alpha: 1)          // #0A0A0A
-        static let grayButton = UIColor(red: 0.165, green: 0.165, blue: 0.165, alpha: 1)     // #2A2A2A
-        static let accentA = UIColor(red: 0.000, green: 0.839, blue: 0.561, alpha: 1)        // #00D68F
-        static let accentB = UIColor(red: 0.000, green: 0.706, blue: 0.847, alpha: 1)        // #00B4D8
-        static let inkSecondary = UIColor(red: 0.659, green: 0.659, blue: 0.659, alpha: 1)   // #A8A8A8
-        static let hairline = UIColor.white.withAlphaComponent(0.12)
+        static let base = UIColor(red: 0.071, green: 0.071, blue: 0.071, alpha: 1)           // #121212
+        static let surface = UIColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 1)        // #1C1C1E
+        static let surface2 = UIColor(red: 0.141, green: 0.141, blue: 0.149, alpha: 1)       // #242426
+        static let inset = UIColor(red: 0.047, green: 0.047, blue: 0.047, alpha: 1)          // #0C0C0C
+        static let grayButton = UIColor(red: 0.188, green: 0.188, blue: 0.196, alpha: 1)     // #303032
+        static let accentA = UIColor(red: 0.843, green: 0.149, blue: 0.239, alpha: 1)        // #D7263D
+        static let accentB = UIColor(red: 0.557, green: 0.078, blue: 0.149, alpha: 1)        // #8E1426
+        static let activeTab = UIColor(red: 1.000, green: 0.302, blue: 0.369, alpha: 1)      // #FF4D5E
+        static let inkSecondary = UIColor(red: 0.631, green: 0.631, blue: 0.651, alpha: 1)   // #A1A1A6
+        static let hairline = UIColor.white.withAlphaComponent(0.10)
     }
 
     /// Build 76: one dynamic color from its dark and light values.
@@ -88,16 +89,34 @@ enum AppTheme {
     /// The Design-4 accent stops: #FF4A1F → #FF7A18. Fixed brand
     /// colors (the flame mark, the splash/gate brand lockup) — NOT the
     /// user accent; interactive chrome reads `accent` above.
-    /// shahid-style: the stops are now the green → teal accent
-    /// #00D68F → #00B4D8 (see `Palette`).
-    static let accentStart = Color(uiColor: Palette.accentA) // #00D68F
-    static let accentEnd = Color(uiColor: Palette.accentB)   // #00B4D8
+    /// crimson-bold: the stops are the red #D7263D → deep red
+    /// #8E1426 (see `Palette`).
+    static let accentStart = Color(uiColor: Palette.accentA) // #D7263D
+    static let accentEnd = Color(uiColor: Palette.accentB)   // #8E1426
+    /// crimson-bold: the bright active-tab red #FF4D5E.
+    static let activeTab = Color(uiColor: Palette.activeTab)
+    /// crimson-bold: secondary text #A1A1A6 (dark) / system gray (light).
+    static let textSecondary = dynamicColor(
+        dark: Palette.inkSecondary,
+        light: UIColor(red: 0.430, green: 0.430, blue: 0.450, alpha: 1)
+    )
+    /// crimson-bold: the solid red used by primary buttons, the
+    /// selected pill and progress fills.
+    static let accentRed = Color(uiColor: Palette.accentA)
     /// The Design-4 brand gradient (hero fills, flame mark, wordmark
     /// X). Fixed to the design stops above so the brand treatment is
     /// identical for every user.
+    /// crimson-bold: bright red → red for wordmarks and progress
+    /// fills (the deep red lives in `crimsonDeepGradient`).
     static let brandGradient = LinearGradient(
-        colors: [accentStart, accentEnd],
+        colors: [activeTab, accentStart],
         startPoint: .leading, endPoint: .trailing
+    )
+    /// crimson-bold: red → deep red #8E1426, top to bottom — the
+    /// primary-button fill and hero wash.
+    static let crimsonDeepGradient = LinearGradient(
+        colors: [accentStart, accentEnd],
+        startPoint: .top, endPoint: .bottom
     )
     /// shahid-style: the gray secondary button fill (#2A2A2A in dark;
     /// the light value is a mid-light gray so it still reads on white).
@@ -118,8 +137,8 @@ enum AppTheme {
         startPoint: .top, endPoint: .bottom
     )
     /// Text on a solid accent fill: Design-4 primary buttons carry
-    /// BLACK bold text (the mockup's Load Playlist / PLAY).
-    static let onAccent: Color = .black
+    /// crimson-bold: WHITE bold text on the red fills.
+    static let onAccent: Color = .white
     /// Gate text-field fill: dark translucent over the charcoal
     /// background; the field outline is `accent` at reduced opacity
     /// (applied at the call site so focus/validation can vary it).
@@ -172,7 +191,7 @@ enum AppTheme {
     static let statusError: Color = Color(uiColor: .systemRed)
 
     /// Generous corner radius used by cards and tiles in the design.
-    static let cornerRadius: CGFloat = 10
+    static let cornerRadius: CGFloat = 8
     /// Hero / featured-art radius (round 8): the large 16:9 surfaces
     /// (Home featured slide, Live hero card). Named token for the value
     /// those surfaces already used, so the radius scale has one home.
@@ -183,18 +202,18 @@ enum AppTheme {
     /// 24-pt outer-clip literals are off-scale and align to this token,
     /// not the other way round (changing the token would re-render
     /// every conforming hero).
-    static let heroCornerRadius: CGFloat = 12
+    static let heroCornerRadius: CGFloat = 8
     /// Small-element radius (round 8): thumbnails, count chips, badges
     /// and compact buttons — the value those elements already used (8),
     /// tokenized; off-scale literals (4/6/10/12/16 on small elements)
     /// were mapped to the nearest token in the round-8 sweep.
-    static let smallCornerRadius: CGFloat = 6
+    static let smallCornerRadius: CGFloat = 4
 
     // MARK: Round 14/15 tokens (B9 / C9 / C12)
 
     /// Font tokens (B9) — main surfaces use these instead of ad-hoc
     /// `.system(size: 10)` literals.
-    static let fontSectionTitle: Font = .title2.weight(.bold)
+    static let fontSectionTitle: Font = .title2.weight(.black).width(.condensed)
     static let fontCardTitle: Font = .subheadline.weight(.semibold)
     static let fontMetadata: Font = .caption
     static let fontBadge: Font = .caption2.weight(.bold)
@@ -276,9 +295,9 @@ enum AppTheme {
     /// (8 / 14 / 20: `smallCornerRadius` / `cornerRadius` /
     /// `heroCornerRadius`); these names complete the scale for
     /// call sites that read by role, plus the capsule step.
-    static let radiusSmall: CGFloat = 6
-    static let radiusMedium: CGFloat = 10
-    static let radiusLarge: CGFloat = 12
+    static let radiusSmall: CGFloat = 4
+    static let radiusMedium: CGFloat = 8
+    static let radiusLarge: CGFloat = 8
     /// Capsule corner radius (pills, chips, the tab selection pill):
     /// any value >= half the height renders a full capsule; 999 is
     /// the conventional token value.
@@ -348,7 +367,7 @@ enum AppTheme {
     /// from the fixed brand stops, never the user accent, so a user's
     /// blue/green accent never turns a hero teal/orange by accident.
     static let heroWarmWash = LinearGradient(
-        colors: [accentStart.opacity(0.22), Color.clear],
+        colors: [accentEnd.opacity(0.40), Color.clear],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
     /// LIVE glow tint (H1 exception): the reserved red at glow strength.
@@ -409,15 +428,15 @@ enum AppTheme {
     // > Footnote semibold (poster titles) > Caption (metadata)
     // > Caption2 bold (badges, ALL-CAPS only via section header).
     // One weight per role; never mix bold+black outside heroes.
-    static let fontHeroTitle: Font = .largeTitle.weight(.black)
-    static let fontScreenTitle: Font = .title2.weight(.bold)
+    static let fontHeroTitle: Font = .largeTitle.weight(.black).width(.condensed)
+    static let fontScreenTitle: Font = .title2.weight(.black).width(.condensed)
     static let fontBody: Font = .body
     static let fontBodyEmphasis: Font = .body.weight(.semibold)
     static let fontCaptionStrong: Font = .caption.weight(.semibold)
     /// Section-header treatment is owned by CinematicSectionHeader
     /// (accent, subheadline bold, dotted caps). This token mirrors
     /// its font so non-header section labels can match it exactly.
-    static let fontSectionHeader: Font = .subheadline.weight(.bold)
+    static let fontSectionHeader: Font = .subheadline.weight(.heavy).width(.condensed)
 
     /// The app's chosen language as a Locale (C9 one-locale law):
     /// formatters bind to THIS, never to the device locale. Reads the
@@ -548,11 +567,11 @@ enum SectionTheme {
 /// picker: the LIVE badge keeps `AppTheme.live` red and the rating
 /// star keeps its gold.
 enum AccentPreset: String, CaseIterable {
-    case emerald, flame, blue, violet, pink, red, orange, green, teal
+    case crimson, flame, blue, violet, pink, red, orange, green, teal
 
     private var components: (r: Double, g: Double, b: Double) {
         switch self {
-        case .emerald: return (0.000, 0.839, 0.561) // #00D68F — shahid-style default
+        case .crimson: return (0.843, 0.149, 0.239) // #D7263D — crimson-bold default
         case .flame: return (1.000, 0.290, 0.122)  // #FF4A1F — Design-4 red-orange (build 61 default)
         case .blue: return (0.039, 0.518, 1.000)   // #0A84FF
         case .violet: return (0.486, 0.361, 1.000) // #7C5CFF
@@ -603,8 +622,10 @@ final class AccentThemeStore: ObservableObject {
         // Build 61 (Design-4): the default for users who never picked
         // an accent is now the flame red-orange; a stored choice is
         // always honored unchanged.
-        // shahid-style: the factory default is the green #00D68F.
-        preset = AccentPreset(rawValue: raw ?? "") ?? .emerald
+        // crimson-bold: the factory default is the red #D7263D. A
+        // stored "emerald" (the retired shahid-style green default)
+        // no longer parses, so it falls back to crimson as well.
+        preset = AccentPreset(rawValue: raw ?? "") ?? .crimson
     }
 
     var color: Color { preset.color }
@@ -658,15 +679,17 @@ struct BrandPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.bold))
+            .font(.subheadline.weight(.heavy).width(.condensed))
             .foregroundStyle(AppTheme.onAccent)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .frame(minHeight: 46)
-            // shahid-style: flat green fill, 8 pt radius, black label.
+            // crimson-bold: red → deep-red fill, 8 pt radius, white
+            // label, uppercase condensed.
+            .textCase(.uppercase)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(AppTheme.brandGradient)
+                    .fill(AppTheme.crimsonDeepGradient)
             )
             .shadow(
                 color: isEnabled ? SignatureGlow.color : .clear,
@@ -784,7 +807,11 @@ enum AppChrome {
                 : UIColor(red: 1, green: 1, blue: 1, alpha: 1)
         })
         // Round 7: the chrome accent follows the user's picker choice.
-        let accent = AccentThemeStore.shared.uiColor
+        // crimson-bold: with the default crimson preset the active
+        // tab / nav tint is the brighter #FF4D5E.
+        let accent = AccentThemeStore.shared.preset == .crimson
+            ? AppTheme.Palette.activeTab
+            : AccentThemeStore.shared.uiColor
         let muted = UIColor(dynamicProvider: { traits in
             traits.userInterfaceStyle == .dark
                 ? AppTheme.Palette.inkSecondary
@@ -827,11 +854,25 @@ enum AppChrome {
         navBar.configureWithOpaqueBackground()
         navBar.backgroundColor = background
         navBar.shadowColor = hairline
-        navBar.titleTextAttributes = [.foregroundColor: titleColor]
-        navBar.largeTitleTextAttributes = [.foregroundColor: titleColor]
+        navBar.titleTextAttributes = [
+            .foregroundColor: titleColor,
+            .font: crimsonFont(textStyle: .headline, weight: .heavy)
+        ]
+        navBar.largeTitleTextAttributes = [
+            .foregroundColor: titleColor,
+            .font: crimsonFont(textStyle: .largeTitle, weight: .black)
+        ]
         UINavigationBar.appearance().standardAppearance = navBar
         UINavigationBar.appearance().scrollEdgeAppearance = navBar
         UINavigationBar.appearance().compactAppearance = navBar
         UINavigationBar.appearance().tintColor = accent
+    }
+
+    /// crimson-bold: condensed heavy system font for the UIKit nav
+    /// bar titles (Dynamic-Type scaled).
+    static func crimsonFont(textStyle: UIFont.TextStyle, weight: UIFont.Weight) -> UIFont {
+        let size = UIFont.preferredFont(forTextStyle: textStyle).pointSize
+        let font = UIFont.systemFont(ofSize: size, weight: weight, width: .condensed)
+        return UIFontMetrics(forTextStyle: textStyle).scaledFont(for: font)
     }
 }

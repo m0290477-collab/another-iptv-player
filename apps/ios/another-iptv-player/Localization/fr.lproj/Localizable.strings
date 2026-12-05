@@ -690,7 +690,7 @@
 
 // MARK: - Build 61 (b6)
 "gate.subtitle" = "IPTV • Connexion à la playlist";
-"settings.accent.emerald" = "Émeraude";
+"settings.accent.crimson" = "Cramoisi";
 "settings.accent.flame" = "Flamme";
 "home.expiry.expiring" = "Votre abonnement expire dans %d jours (%@)";
 "home.expiry.expired" = "Votre abonnement a expiré le %@";

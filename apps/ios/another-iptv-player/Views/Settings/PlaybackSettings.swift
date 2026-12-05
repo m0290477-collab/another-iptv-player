@@ -57,7 +57,7 @@ struct PlayerSettingsSection: View {
             // exact key (`player.bufferSize`).
             SettingsPickerRow(
                 systemImage: "waveform.path",
-                tint: .teal,
+                tint: AppTheme.accentRed,
                 title: L("settings.buffer.title"),
                 selection: $bufferSize
             ) {
@@ -205,7 +205,7 @@ struct PlaybackSettingsSection: View {
             // background refresh and channel pre-warming.
             Toggle(isOn: $dataSaverOnCellular) {
                 HStack(spacing: 12) {
-                    SettingsIconTile(systemImage: "antenna.radiowaves.left.and.right", tint: .green)
+                    SettingsIconTile(systemImage: "antenna.radiowaves.left.and.right", tint: AppTheme.accentRed)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("datasaver.title"))
                         Text(L("datasaver.desc"))
@@ -222,7 +222,7 @@ struct PlaybackSettingsSection: View {
             // the user's own setting, not as the app misbehaving.
             if dataSaverOnCellular && dataSaverService.isCellular {
                 HStack(spacing: 12) {
-                    SettingsIconTile(systemImage: "antenna.radiowaves.left.and.right", tint: .green)
+                    SettingsIconTile(systemImage: "antenna.radiowaves.left.and.right", tint: AppTheme.accentRed)
                     Text(L("datasaver.active_now"))
                         .font(.caption)
                         .foregroundStyle(.secondary)

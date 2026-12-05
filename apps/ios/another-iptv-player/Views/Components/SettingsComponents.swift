@@ -698,7 +698,7 @@ enum AppPreferenceKeys {
     /// next launch.
     static func resetToDefaults() {
         for key in all { UserDefaults.standard.removeObject(forKey: key) }
-        AccentThemeStore.shared.preset = .emerald
+        AccentThemeStore.shared.preset = .crimson
         // Build 95 (errors team): the in-memory mirrors of the
         // removed keys must follow the defaults down — the same
         // repaint rule the accent line above (and the erase-all

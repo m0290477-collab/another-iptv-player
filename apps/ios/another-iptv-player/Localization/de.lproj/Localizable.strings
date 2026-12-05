@@ -690,7 +690,7 @@
 
 // MARK: - Build 61 (b6)
 "gate.subtitle" = "IPTV • Playlist-Anmeldung";
-"settings.accent.emerald" = "Smaragd";
+"settings.accent.crimson" = "Karmesin";
 "settings.accent.flame" = "Flamme";
 "home.expiry.expiring" = "Dein Abo läuft in %d Tagen ab (%@)";
 "home.expiry.expired" = "Dein Abo ist am %@ abgelaufen";

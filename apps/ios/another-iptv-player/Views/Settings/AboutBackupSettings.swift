@@ -238,7 +238,7 @@ struct BackupSettingsSection: View {
                 showImporter = true
             } label: {
                 HStack(spacing: 12) {
-                    SettingsIconTile(systemImage: "square.and.arrow.down", tint: .green)
+                    SettingsIconTile(systemImage: "square.and.arrow.down", tint: AppTheme.accentRed)
                     Text(L("settings.backup.import"))
                         .foregroundColor(.primary)
                 }
@@ -678,7 +678,7 @@ struct SupportSettingsSection: View {
                 runSpeedTest()
             } label: {
                 HStack(spacing: 12) {
-                    SettingsIconTile(systemImage: "speedometer", tint: .teal)
+                    SettingsIconTile(systemImage: "speedometer", tint: AppTheme.accentRed)
                     Text(L("speedtest.run"))
                         .foregroundColor(.primary)
                     Spacer()
@@ -1007,7 +1007,7 @@ struct DangerZoneSection: View {
         // The in-memory stores that mirror defaults must not
         // repaint the erased values back. Build 92 (B4): the
         // factory default is `.flame`, not `.blue`.
-        AccentThemeStore.shared.preset = .emerald
+        AccentThemeStore.shared.preset = .crimson
         LocalizationManager.shared.selectedLanguage = "system"
         isWorking = false
         if wiped {

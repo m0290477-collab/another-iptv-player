@@ -690,7 +690,7 @@
 
 // MARK: - Build 61 (b6)
 "gate.subtitle" = "IPTV • 播放列表登录";
-"settings.accent.emerald" = "翡翠绿";
+"settings.accent.crimson" = "绯红";
 "settings.accent.flame" = "火焰";
 "home.expiry.expiring" = "您的订阅将在 %d 天后到期（%@）";
 "home.expiry.expired" = "您的订阅已于 %@ 到期";
