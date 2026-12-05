@@ -17,6 +17,7 @@
 		D76253C22F85052600E30229 /* Nuke in Frameworks */ = {isa = PBXBuildFile; productRef = E8A1F0022F85000100AAA003 /* Nuke */; };
 		D76253C32F85052600E30229 /* NukeUI in Frameworks */ = {isa = PBXBuildFile; productRef = E8A1F0022F85000100AAA004 /* NukeUI */; };
 		D76253C42F85052600E30229 /* KSPlayer in Frameworks */ = {isa = PBXBuildFile; productRef = E8A1F0022F85000100AAA005 /* KSPlayer */; };
+		B561CA5700000000000000A3 /* GoogleCastDynamic in Frameworks */ = {isa = PBXBuildFile; productRef = B561CA5700000000000000A2 /* GoogleCastDynamic */; };
 		D76253C52F85052600E30229 /* Libavformat in Frameworks */ = {isa = PBXBuildFile; productRef = E8A1F0022F85000100AAA006 /* Libavformat */; };
 		D76253C62F85052600E30229 /* Libavutil in Frameworks */ = {isa = PBXBuildFile; productRef = E8A1F0022F85000100AAA007 /* Libavutil */; };
 		D76253C72F85052600E30229 /* Libavcodec in Frameworks */ = {isa = PBXBuildFile; productRef = E8A1F0022F85000100AAA008 /* Libavcodec */; };
@@ -39,6 +40,9 @@
 			remoteInfo = "another-iptv-player";
 		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		177334D0A25775E3B29E3C9E /* another-iptv-playerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "another-iptv-playerUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -64,6 +68,9 @@
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		AAAA000000000000000000AA /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
@@ -78,6 +85,7 @@
 			files = (
 				D76253C32F85052600E30229 /* NukeUI in Frameworks */,
 				D76253C42F85052600E30229 /* KSPlayer in Frameworks */,
+				B561CA5700000000000000A3 /* GoogleCastDynamic in Frameworks */,
 				D76253C52F85052600E30229 /* Libavformat in Frameworks */,
 				D76253C62F85052600E30229 /* Libavutil in Frameworks */,
 				D76253C72F85052600E30229 /* Libavcodec in Frameworks */,
@@ -210,6 +218,7 @@
 				E8A1F0022F85000100AAA002 /* GRDBQuery */,
 				E8A1F0022F85000100AAA003 /* Nuke */,
 				E8A1F0022F85000100AAA004 /* NukeUI */,
+				B561CA5700000000000000A2 /* GoogleCastDynamic */,
 			);
 			productName = "another-iptv-player";
 			productReference = D713CDA92F82DC8A00C6BEFF /* another-iptv-player.app */;
@@ -258,6 +267,7 @@
 				D7262AD82F840A6C0093E87D /* XCRemoteSwiftPackageReference "Nuke" */,
 				D7262AD92F840A6C0093E87D /* XCRemoteSwiftPackageReference "KSPlayer" */,
 				D7262ADA2F840A6C0093E87D /* XCRemoteSwiftPackageReference "FFmpegKit" */,
+				B561CA5700000000000000A1 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D713CDAA2F82DC8A00C6BEFF /* Products */;
@@ -545,6 +555,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SuperX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = RJF8BC3HBY;
@@ -586,6 +597,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SuperX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = RJF8BC3HBY;
@@ -674,10 +686,10 @@
 		};
 		D7262AD92F840A6C0093E87D /* XCRemoteSwiftPackageReference "KSPlayer" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/kingslay/KSPlayer.git";
+			repositoryURL = "https://github.com/m0290477-collab/KSPlayer.git";
 			requirement = {
 				kind = revision;
-				revision = 3d38b7c3148135b319439d4ff60bb426e6414225;
+				revision = 51ef4e83c9c68ce9ae5b1b88051aef0439ace35f;
 			};
 		};
 		D7262ADA2F840A6C0093E87D /* XCRemoteSwiftPackageReference "FFmpegKit" */ = {
@@ -690,10 +702,10 @@
 		};
 		D7D9FD5C2F83BAC300ABA757 /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/groue/GRDB.swift.git";
+			repositoryURL = "https://github.com/m0290477-collab/GRDB.swift.git";
 			requirement = {
-				branch = master;
-				kind = branch;
+				kind = revision;
+				revision = bc99f22740fe6b966e0f67afde96cd9bbb63c8f0;
 			};
 		};
 		D7D9FD5F2F83BAED00ABA757 /* XCRemoteSwiftPackageReference "GRDBQuery" */ = {
@@ -702,6 +714,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 0.11.0;
+			};
+		};
+		B561CA5700000000000000A1 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googlecast/google-cast-ios-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 4.8.6;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -731,6 +751,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D7262AD92F840A6C0093E87D /* XCRemoteSwiftPackageReference "KSPlayer" */;
 			productName = KSPlayer;
+		};
+		B561CA5700000000000000A2 /* GoogleCastDynamic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B561CA5700000000000000A1 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */;
+			productName = GoogleCastDynamic;
 		};
 		E8A1F0022F85000100AAA006 /* Libavformat */ = {
 			isa = XCSwiftPackageProductDependency;

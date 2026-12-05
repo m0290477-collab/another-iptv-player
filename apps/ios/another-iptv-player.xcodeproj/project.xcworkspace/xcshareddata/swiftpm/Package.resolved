@@ -11,12 +11,20 @@
       }
     },
     {
+      "identity" : "google-cast-ios-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/googlecast/google-cast-ios-sdk",
+      "state" : {
+        "revision" : "104500df8ce2a827ca3b3392bf16877fae413a33",
+        "version" : "4.8.6"
+      }
+    },
+    {
       "identity" : "grdb.swift",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/groue/GRDB.swift.git",
+      "location" : "https://github.com/m0290477-collab/GRDB.swift.git",
       "state" : {
-        "branch" : "master",
-        "revision" : "36e30a6f1ef10e4194f6af0cff90888526f0c115"
+        "revision" : "bc99f22740fe6b966e0f67afde96cd9bbb63c8f0"
       }
     },
     {
@@ -29,11 +37,20 @@
       }
     },
     {
+      "identity" : "gtm-session-fetcher",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/google/gtm-session-fetcher.git",
+      "state" : {
+        "revision" : "a2ab612cb980066ee56d90d60d8462992c07f24b",
+        "version" : "3.5.0"
+      }
+    },
+    {
       "identity" : "ksplayer",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/kingslay/KSPlayer.git",
+      "location" : "https://github.com/m0290477-collab/KSPlayer.git",
       "state" : {
-        "revision" : "3d38b7c3148135b319439d4ff60bb426e6414225"
+        "revision" : "51ef4e83c9c68ce9ae5b1b88051aef0439ace35f"
       }
     },
     {
@@ -43,6 +60,15 @@
       "state" : {
         "revision" : "76e780ad7100c224e5127822ff81915dd04880c5",
         "version" : "13.0.1"
+      }
+    },
+    {
+      "identity" : "sqlcipher.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sqlcipher/SQLCipher.swift.git",
+      "state" : {
+        "revision" : "e7415c5e6b4fd9b78874bb956aad8a42b08e9966",
+        "version" : "4.20.0"
       }
     }
   ],

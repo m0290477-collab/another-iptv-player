@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import Foundation
+import KSPlayer
 import MediaPlayer
 import SwiftUI
 import UIKit
@@ -13,8 +14,8 @@ struct TrackMenuOption: Identifiable, Hashable {
   let langCode: String?
   /// mpv `track-list/N/external`: external file track added via `sub-add`.
   let isExternal: Bool
-  /// Başlık gerçek metadata değil, index'ten türetilmiş ("Parça 2" gibi). Tercih olarak
-  /// SAKLANMAMALI — bir sonraki videoda pozisyonu aynı olan alakasız parçayı seçtirir.
+  /// The title is not real metadata; it is derived from the index (like "Part 2"). It should NOT be SAVED
+  /// as a preference — it would select an unrelated segment at the same position in the next video.
   let isSyntheticTitle: Bool
 
   init(id: Int, title: String, detail: String? = nil, langCode: String? = nil, isExternal: Bool = false, isSyntheticTitle: Bool = false) {
@@ -59,16 +60,23 @@ enum VideoAspectMode: String, CaseIterable {
     }
   }
 
-  var title: String {
+  /// Build 96 (l10n): the mode titles go through the same
+  /// localization keys the Settings picker already used
+  /// (`player.aspect_fit` / `player.aspect_fill`, plus the new
+  /// `player.aspect_center`) — the hardcoded "Fit"/"Fill"/"1:1"
+  /// literals rendered English in every app language.
+  var titleKey: String {
     switch self {
-    case .fit: return "Fit"
-    case .fill: return "Fill"
-    case .center: return "1:1"
+    case .fit: return "player.aspect_fit"
+    case .fill: return "player.aspect_fill"
+    case .center: return "player.aspect_center"
     }
   }
 
+  var title: String { L(titleKey) }
+
   var accessibilityLabel: String {
-    "Aspect ratio: \(title)"
+    L("player.aspect_ratio_format", title)
   }
 }
 
@@ -150,13 +158,16 @@ final class VideoPlayerController: ObservableObject {
   }
 
   private let log = Logger(
-    subsystem: Bundle.main.bundleIdentifier ?? "another-iptv-player",
+    // Round 16 (R9): fallback names this app's own bundle id
+    // (was the upstream project's name; never executes in the
+    // shipped app, where the bundle identifier is always present).
+    subsystem: Bundle.main.bundleIdentifier ?? "com.irqus.superx",
     category: "VideoPlayer"
   )
 
   let engine: KSPlayerEngine
-  /// AirPlay cast orkestratörü. Cast oturumu aktifken motor tamamen durdurulur;
-  /// sunum ve transport bu nesne üzerinden akar.
+  /// AirPlay cast orchestrator. While a cast session is active the engine is fully stopped;
+  /// presentation and transport flow through this object.
   let castController: CastController?
   private let castOwnerToken = UUID()
 
@@ -183,8 +194,17 @@ final class VideoPlayerController: ObservableObject {
   @Published var hwdecCurrent: String = ""
   @Published var videoCodecName: String = ""
   @Published var seekLatencyMs: Int = -1
-  /// Ağ / yükleme hatası (`KSPlayerEngine.playbackFailureMessage` yansıması).
+  /// Network / loading error (a reflection of `KSPlayerEngine.playbackFailureMessage`).
   @Published var playbackFailureMessage: String?
+
+  /// Build 64 (A3-iii): true while a FRESH presentation's load is
+  /// spending the reconnect ladder. PlayerView shows a visible
+  /// "Reconnecting…" state for it instead of a silent spinner.
+  /// Only fresh presentations raise it — same-item reconnects of
+  /// an established session keep the build 61/63 invisible
+  /// behavior, and it is never raised during established playback
+  /// (the owner's silence-during-playback rule).
+  @Published private(set) var isRetryingConnection = false
 
   @Published var videoTracks: [TrackMenuOption] = []
   @Published var audioTracks: [TrackMenuOption] = []
@@ -194,23 +214,23 @@ final class VideoPlayerController: ObservableObject {
   @Published var currentSubtitleTrackId: Int = -1
 
   @Published var isPiPActive: Bool = false
-  /// Yalnız KSPlayer/AVPlayer yolunda true: gerçek AirPlay external playback mümkün.
+  /// True only on the KSPlayer/AVPlayer path: real AirPlay external playback is possible.
   @Published private(set) var isAirPlayVideoCapable: Bool = false
-  /// Debug overlay için: aktif ses codec'i (AirPlay adaylığı teşhisi).
+  /// For the debug overlay: the active audio codec (AirPlay candidacy diagnosis).
   @Published private(set) var audioCodecName: String = ""
-  /// FFmpeg yolunda: AirPlay butonu önce remux hazırlar, sonra sistem seçiciyi açar.
+  /// On the FFmpeg path: the AirPlay button first prepares the remux, then opens the system picker.
   @Published private(set) var needsAirPlayPreparation: Bool = false
   /// Cast oturumu sunumda: transport/scrubber cast'e akar, track menüsü pasif.
   @Published private(set) var isCastPresenting: Bool = false
-  /// Video şu anda AirPlay hedefinde oynuyor (native external ya da remux cast);
-  /// yerel yüzeyde "AirPlay'de oynatılıyor" placeholder'ı gösterilir.
+  /// The video is currently playing on the AirPlay target (native external or remux cast);
+  /// the "Playing on AirPlay" placeholder is shown on the local surface.
   @Published private(set) var isAirPlayPlaybackActive: Bool = false
   @Published var aspectMode: VideoAspectMode = .fit
-  /// Canlı yayın bayrağı: `setPlaybackPresentation` üzerinden güncellenir. PiP sample buffer
-  /// delegesi skip kontrollerini gizlemek için bu değeri okur (mpv duration canlıda 0 dönmeyebilir).
+  /// Live broadcast flag: updated via `setPlaybackPresentation`. The PiP sample buffer
+  /// delegate reads this value to hide the skip controls (mpv duration may return 0 for live).
   @Published var isLiveStream: Bool = false
 
-  /// Sistem ekran parlaklığı (0…1). Kontrol Merkezi vb. dış değişimler `brightnessDidChange` ile güncellenir.
+  /// System screen brightness (0…1). External changes such as Control Center are updated via `brightnessDidChange`.
   @Published private(set) var screenBrightness: CGFloat
 
   var hdrAvailable: Bool = false
@@ -220,10 +240,18 @@ final class VideoPlayerController: ObservableObject {
     let startSeconds: TimeInterval?
     let isLiveStream: Bool
     let userAgent: String?
+    /// Build 94 (compat, gap 1): the channel's referrer, carried
+    /// with the UA along the same path so reconnect/stall retries
+    /// keep it. Applied as the `Referer` header in
+    /// `tryFlushPendingLoad` via the custom-headers channel.
+    let referrer: String?
+    /// Build 61 (FA, F-2/G2): the active playlist's custom headers,
+    /// carried with the UA so reconnect/stall retries keep them.
+    let customHeaders: [String: String]
   }
 
   private var pendingLoadRequest: PendingLoadRequest?
-  /// Son `play(url:)` isteği — AirPlay hazırlığı ve cast devri buradan içerik kurar.
+  /// The last `play(url:)` request — AirPlay preparation and cast handover build content from here.
   private var currentLoadRequest: PendingLoadRequest?
   private var isTornDown = false
   private var audioSessionActivated = false
@@ -235,22 +263,235 @@ final class VideoPlayerController: ObservableObject {
   private var remoteCommandTargets: [(MPRemoteCommand, Any)] = []
   private var seriesEpisodeOnPrevious: (() -> Void)?
   private var seriesEpisodeOnNext: (() -> Void)?
-  /// Remote-command'lar yeniden kurulduğunda enable durumunu geri uygulamak için.
+  /// To re-apply the enabled state when the remote commands are rebuilt.
   private var episodeNavCanPrevious = false
   private var episodeNavCanNext = false
   private var episodeNavSwapSkip = true
   private var cancellables = Set<AnyCancellable>()
 
   private var nowPlayingArtwork: UIImage?
-  private var artworkFetchTask: URLSessionDataTask?
+  /// Round 15 (C11): the artwork fetch is an async task, not a
+  /// completion-handler data task.
+  private var artworkFetchTask: Task<Void, Never>?
   private var artworkFetchURL: URL?
   private var seekRequestStartedAt: Date?
   private var seekSourceTimeMs: Int64?
-  /// `play` sonrası ilk `isPlaybackEstablished` olayında kayıtlı parça tercihleri uygulanır.
+  /// When the first `isPlaybackEstablished` event arrives after `play`, the saved track preferences are applied.
   private var pendingPreferredTrackSelection = false
-  /// Recoverable open failures (timeout / host unreachable) trigger one silent reload
-  /// before the error is surfaced. Reset on every explicit `play(url:)`.
-  private var didAutoRetryCurrentLoad = false
+  // === Build 61 (B9, P2): auto-reconnect. ===
+  // Round 20 restored build 33's exactly-one silent retry for a
+  // recoverable failure; the build-61 SPEC's P2 explicitly
+  // supersedes that for this update: a recoverable failure — or a
+  // mid-stream stall (see the stall watchdog below) — is retried
+  // with backoff, up to 3 attempts, before the failure is allowed
+  // to reach the existing failure banner. NO new UI is involved:
+  // while a retry is pending or in flight, the failure message is
+  // simply not published yet. Reset on every explicit `play(url:)`
+  // and on every successful establishment.
+  // === Build 95 (W6): the 3-attempt / ~12 s ladder above is
+  // superseded — flaky IPTV panels routinely hiccup for 10–30 s,
+  // so giving up at ~12 s surfaced an error for streams that were
+  // about to come back. The ladder is now kind-aware (see
+  // `reconnectAttemptLimit` / `reconnectDelay` below): LIVE gets
+  // many more attempts over minutes (a live channel coming back
+  // matters; there is no position to lose), VOD gets a long
+  // ladder too and resumes at the last known position. The
+  // budget is NO longer reset on establishment / first frame —
+  // a stream that flaps (plays 2 s, drops, plays 2 s, drops)
+  // would otherwise earn a fresh budget on every flap and never
+  // reach the honest final failure. The budget resets only on an
+  // explicit `play(url:)` or after SUSTAINED healthy playback
+  // (`healthyPlaybackRequired` seconds established, unbuffered,
+  // unpaused, with real playhead progress — see
+  // `resetReconnectBudgetIfPlaybackIsHealthy`). ===
+  private var autoReconnectAttempts = 0
+  /// Build 95 (W6): bumped by every explicit `play(url:)` and by
+  /// `teardown()`. A scheduled reconnect captures the generation
+  /// (and URL) it was scheduled for and no-ops if either moved
+  /// on, so a pending retry can never resurrect a stream the
+  /// user already switched away from or stopped — even in the
+  /// race where the work item had already started when the
+  /// cancel landed.
+  private var loadGeneration = 0
+  /// Build 95 (W6): when the current establishment began and the
+  /// playhead position at that moment; the sustained-health
+  /// check compares against both. Nil while not established.
+  private var healthyPlaybackSince: Date?
+  private var healthyPlaybackBaselinePosition: TimeInterval = 0
+  /// Build 95 (W6): seconds of sustained healthy playback after
+  /// which the reconnect budget is earned back.
+  private static let healthyPlaybackRequired: TimeInterval = 30
+  /// Build 95 (W6): the freshest VOD resume position for the
+  /// current load, refreshed on every engine change while
+  /// playback is established. The failure path used to read
+  /// `engine.position` at scheduling time and fall back to the
+  /// ORIGINAL `startSeconds` — but a retry load that fails
+  /// before establishing has already reset `engine.position`
+  /// to 0, so attempt 2+ silently rewound to wherever the user
+  /// first started the load from. This stored position survives
+  /// those failed retry loads (they never go through `play()`).
+  private var lastKnownPlaybackPosition: TimeInterval?
+  /// Build 63 (item 16): true when the CURRENT load directly
+  /// replaced a just-stopped stream — either it superseded a
+  /// previous load on this controller (zap / next episode) or this
+  /// controller was created within seconds of another player's
+  /// teardown (close one title, open another). On a
+  /// connection-limited panel the previous slot frees a beat AFTER
+  /// the old stream stops, so the replacement open can be refused
+  /// (HTTP 403/451) or reset (open-stage failure) inside that
+  /// window. Both classes are TERMINAL for a cold open (round 14:
+  /// retrying a genuinely dead stream only delays the real
+  /// message), but a replacement load gets the same bounded
+  /// reconnect ladder as a transient failure.
+  private var currentLoadMayRetryRefusal = false
+  /// Build 64 (A3-iii): whether the CURRENT load is the first load
+  /// of a fresh presentation (marked by PlayerView via
+  /// `markNextLoadAsFreshPresentation`). On the preserved
+  /// controller, `currentLoadMayRetryRefusal` arms from a mere
+  /// prior request or a teardown < 20 s ago — in build 63 that
+  /// made a FIRST user-initiated load of a new item silently
+  /// absorb a refusal for ~12 s of ladder before the honest
+  /// banner. The ladder still runs for fresh loads (the
+  /// slot-release race is real there too), but the fresh flag
+  /// drives the visible `isRetryingConnection` state while it
+  /// does, so the wait is never silent.
+  private var currentLoadIsFreshPresentation = false
+  private var nextLoadIsFreshPresentation = false
+
+  /// Marks the next `play()` call as the first load of a fresh
+  /// presentation. One-shot: consumed by that load.
+  func markNextLoadAsFreshPresentation() {
+    nextLoadIsFreshPresentation = true
+  }
+
+  /// When any controller last tore down (stamped in `teardown()`).
+  private static var lastTeardownAt: Date?
+  private var pendingReconnectWorkItem: DispatchWorkItem?
+  /// Build 95 (W6): base backoff ladder (seconds), capped
+  /// exponential with jitter applied in `reconnectDelay`. The
+  /// last entry repeats for any further attempts, so LIVE's
+  /// longer ladder keeps a steady 30 s cadence instead of
+  /// backing off into minutes-long silence.
+  private static let reconnectBackoffs: [TimeInterval] = [1, 2, 4, 8, 15, 25, 30]
+  /// Build 95 (W6): attempt ceilings per content kind. LIVE:
+  /// delays sum to ~4 min of retrying (plus each attempt's own
+  /// load time) before the existing final-failure banner is
+  /// allowed through. VOD: ~2 min; the resume position makes a
+  /// long ladder safe, but a dead title should still surface.
+  /// NOTE for the stall-watchdog owner (W8): the watchdog's
+  /// guard references this symbol as the shared ceiling — it is
+  /// now the LIVE ceiling; per-kind limits live in
+  /// `reconnectAttemptLimit(isLive:)`.
+  private static let maxReconnectAttempts = 12
+  private static let maxVODReconnectAttempts = 8
+  /// Build 95 (W6): a provider REFUSAL (HTTP 4xx) is a hard
+  /// error — failing fast is correct. The one exception is the
+  /// build-63 replacement slot-release race, and even that gets
+  /// only this short sub-ladder, not the full transient ladder:
+  /// a genuinely dead/expired account must not burn minutes of
+  /// retries on every zap.
+  private static let maxRefusalReconnectAttempts = 3
+
+  /// Build 95 (W6): how many reconnect attempts the current
+  /// failure class may spend. `refusalOnly` = the failure is not
+  /// engine-recoverable and is being retried solely under the
+  /// replacement-load refusal exception.
+  private static func reconnectAttemptLimit(isLive: Bool, refusalOnly: Bool) -> Int {
+    if refusalOnly { return maxRefusalReconnectAttempts }
+    return isLive ? maxReconnectAttempts : maxVODReconnectAttempts
+  }
+
+  /// Build 95 (W6): capped exponential backoff with jitter
+  /// (±20 %, floored at 0.5 s). Jitter matters when a panel
+  /// drops many clients at once — without it every client
+  /// retries in lockstep and re-hammers the recovering server.
+  private static func reconnectDelay(forAttempt attempt: Int) -> TimeInterval {
+    let base = reconnectBackoffs[min(attempt, reconnectBackoffs.count - 1)]
+    return max(0.5, base * Double.random(in: 0.8...1.2))
+  }
+
+  /// Build 95 (W6): the position a reconnect of the current
+  /// load must resume from. LIVE always rejoins at the live
+  /// edge (nil) — the old code passed the playhead position as
+  /// `startSeconds` for live too, which could park the reload
+  /// in a DVR window or fail outright on panels without one.
+  /// VOD prefers the live engine position, then the stored
+  /// last-known position, then the load's original start.
+  private func reconnectResumePosition(for request: PendingLoadRequest) -> TimeInterval? {
+    if request.isLiveStream { return nil }
+    if engine.isPlaybackEstablished, engine.position > 0.5 {
+      return engine.position
+    }
+    if let stored = lastKnownPlaybackPosition, stored > 0.5 {
+      return stored
+    }
+    return request.startSeconds
+  }
+  /// Stall watchdog (Build 95, W8): a self-rescheduling sampler,
+  /// not a single 20 s fuse. While an established, unpaused stream
+  /// is eligible it ticks every `stallSampleInterval` seconds and
+  /// tracks the last moment the playhead meaningfully advanced.
+  /// A stall is declared only when the playhead is frozen AND the
+  /// cushion ahead of it is empty (or the engine itself reports
+  /// buffering): tier 1 at `stallNudgeDelay` seconds frozen is a
+  /// silent engine nudge (live: seek to the live edge when the
+  /// player has fallen behind it; otherwise a `play()` re-kick);
+  /// tier 2 at `stallReconnectDelay` seconds frozen spends one
+  /// reconnect attempt through W6's ladder (reload via
+  /// `reconnectResumePosition(for:)`, which rejoins live at the
+  /// live edge). No UI is involved at either tier — the existing
+  /// buffering indicator is the only visual, per the owner's
+  /// silence-during-playback rule.
+  private var stallWatchdogWorkItem: DispatchWorkItem?
+  private static let stallSampleInterval: TimeInterval = 2
+  private static let stallNudgeDelay: TimeInterval = 5
+  private static let stallReconnectDelay: TimeInterval = 10
+  /// Playhead movement (seconds) that counts as "advancing".
+  private static let stallAdvanceEpsilon: TimeInterval = 0.5
+  /// Buffered-ahead below this (seconds) counts as empty.
+  private static let stallBufferEmptyThreshold: TimeInterval = 1
+  /// Playhead position at the last observed advance.
+  private var stallReferencePosition: TimeInterval = 0
+  /// Wall-clock time of the last observed playhead advance.
+  private var stallLastAdvanceAt: Date?
+  /// True once tier 1 has fired for the current freeze episode;
+  /// reset when the playhead advances again.
+  private var stallNudgeSpentForEpisode = false
+  /// PiP state at the last sample; a toggle resets the freeze
+  /// clock so the transition itself can never look like a stall.
+  private var stallWasPiPActive = false
+  /// Build 61 (B9, Q10): the current load's final failure has
+  /// been recorded into `ChannelHealthStore` (once per load).
+  private var healthFailureRecordedForCurrentLoad = false
+  /// Build 61 (B9, E6): wall-clock stamp of the current `play`
+  /// request; the first-frame edge turns it into a TTFF sample.
+  private var loadRequestedAt: Date?
+  private var ttffRecordedForCurrentLoad = false
+  private var lastEngineFirstFrame = false
+  /// Build 61 (B9, P3 + E2): adaptive buffer state. The base
+  /// values are the ones `KSPlayerEngine.makeOptions` applied
+  /// from the user's item-7 buffer setting for THIS load — the
+  /// tuner only ever moves `preferredForwardBufferDuration`
+  /// between the fast-start floor and that base, never above it.
+  private var bufferBaseForward: TimeInterval?
+  private var bufferRampFloor: TimeInterval = 1
+  private var lastBufferHealthCheckAt: Date?
+  private var lastBufferAheadSeconds: Double = 0
+  /// Build 95 (W3): tuner hysteresis / recovery state. Reset in
+  /// the tuner's first-sight branch (per load), not in `play()`,
+  /// so the per-load reset stays inside the tuner region.
+  /// `bufferLowStreak` counts consecutive 1 s checks with the
+  /// cushion nearly empty — a gradual down-step needs 2, so a
+  /// single noisy dip changes nothing. `bufferHealthyStreak`
+  /// counts consecutive healthy checks — a non-recovery up-step
+  /// needs 2, so the ramp cannot ping-pong around one sample.
+  private var bufferLowStreak = 0
+  private var bufferHealthyStreak = 0
+  /// Latched by any stall / low-cushion event; while latched the
+  /// up-ramp jumps straight to the cushion the stream has
+  /// already proven it can deliver (fast rebuild to base), and
+  /// it clears only when the value is back at the base.
+  private var bufferRecovering = false
 
   /// Imported external subtitles (`ImportedSubtitleStore`): the content key comes from
   /// PlayerView; once playback is established the stored files are re-added to mpv.
@@ -272,13 +513,13 @@ final class VideoPlayerController: ObservableObject {
     teardown()
   }
 
-  /// Kenar tespiti için son görülen motor durumları (`changePublisher` toplu yayınlar).
+  /// The last seen engine states for edge detection (`changePublisher` publishes in batches).
   private var lastEngineIsReady = false
   private var lastEngineEstablished = false
 
   private func wireEngine() {
-    // DispatchQueue scheduler'ı her zaman async planlar; objectWillChange değişimden
-    // ÖNCE ateşlense de sink koşarken değerler güncellenmiş olur.
+    // The DispatchQueue scheduler always schedules async; even if objectWillChange fires BEFORE
+    // the change, the values are already updated by the time the sink runs.
     engine.changePublisher
       .receive(on: DispatchQueue.main)
       .sink { [weak self] in
@@ -290,8 +531,8 @@ final class VideoPlayerController: ObservableObject {
       .receive(on: DispatchQueue.main)
       .sink { [weak self] _ in
         guard let self else { return }
-        // Dosyanın zorunlu kıldığı `if current != new` koruması: @Published aynı
-        // değerde bile objectWillChange yakar, sürükleme boyunca PlayerView'ı boşa
+        // The file-mandated `if current != new` guard: @Published fires objectWillChange even for the same
+        // value, needlessly invalidating PlayerView throughout a drag.
         // invalidate ediyordu.
         let b = UIScreen.main.brightness
         if self.screenBrightness != b { self.screenBrightness = b }
@@ -307,10 +548,10 @@ final class VideoPlayerController: ObservableObject {
       }
       .store(in: &cancellables)
 
-    // Kulaklık çıkarma / Bluetooth kopması: platform geleneği (AVPlayer davranışı)
-    // oynatmayı duraklatmaktır — aksi halde ses aniden hoparlörden devam eder.
-    // Cast aktifken bu kural İŞLEMEZ: oynatma TV'de, AirPlay rota kararları
-    // CastController'ındır (iki gözlemcinin çelişmesi saha bulgusuydu).
+    // Headphone removal / Bluetooth disconnect: platform convention (AVPlayer behavior)
+    // is to pause playback — otherwise the audio suddenly continues from the speaker.
+    // This rule does NOT apply while cast is active: playback is on the TV, AirPlay route decisions belong
+    // to CastController (two observers contradicting each other was a field finding).
     NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
       .receive(on: DispatchQueue.main)
       .sink { [weak self] note in
@@ -338,8 +579,8 @@ final class VideoPlayerController: ObservableObject {
       stopDirectPlayback: { [weak self] in
       guard let self else { return }
       self.engine.stopPlayback()
-      // KSPlayerLayer.deinit removeTarget(nil) ile TÜM remote-command hedeflerini
-      // siler; kilit ekranı kontrolleri her layer yıkımından sonra yeniden kurulur.
+      // KSPlayerLayer.deinit deletes ALL remote-command targets with removeTarget(nil);
+      // deletes; the lock screen controls are rebuilt after every layer teardown.
       self.reinstallRemoteCommands()
       },
       resumeDirectPlayback: { [weak self] content, at in
@@ -348,7 +589,14 @@ final class VideoPlayerController: ObservableObject {
         url: content.url,
         startSeconds: content.isLive || at < 2 ? nil : at,
         isLiveStream: content.isLive,
-        userAgent: content.userAgent
+        userAgent: content.userAgent,
+        referrer: content.referrer,
+        // Build 96 (headers, F3): the cast engagement's content
+        // now carries the playlist's custom headers (F2) — hand
+        // them back to direct playback, or the resumed session
+        // (and its reconnect retries, which rebuild from this
+        // load request) ran header-less on gated panels.
+        customHeaders: content.customHeaders
       )
       },
       onTimeTick: { [weak self] seconds in
@@ -364,11 +612,59 @@ final class VideoPlayerController: ObservableObject {
     let established = engine.isPlaybackEstablished
     if established != lastEngineEstablished {
       lastEngineEstablished = established
+      // Round 20 (R20-4): build 33 does nothing extra on
+      // establishment here — the round-14 startup-cap disarm and
+      // the round-18 retry re-arm are removed with their machinery.
       if established, pendingPreferredTrackSelection {
         pendingPreferredTrackSelection = false
         // If an imported subtitle is selected, the global subtitle preference must not override it.
         let importedSelected = restoreImportedSubtitles()
         updateTracks(applyPreferences: true, skipSubtitleSelection: importedSelected)
+      }
+      if established {
+        // === Build 61 (B9): a successful start records the Q10
+        // success (which clears the channel's consecutive-failure
+        // streak). ===
+        // === Build 95 (W6): the reconnect budget is NOT reset
+        // here any more — establishment / first frame is exactly
+        // when a flapping stream looks healthiest. The health
+        // clock starts here instead; the budget is earned back
+        // only by `resetReconnectBudgetIfPlaybackIsHealthy`
+        // after sustained progress. The refusal exception is
+        // still cleared: it exists for the slot-release window
+        // of THIS open, which establishment proves is over. ===
+        healthyPlaybackSince = Date()
+        healthyPlaybackBaselinePosition = engine.position
+        currentLoadMayRetryRefusal = false
+        if isRetryingConnection { isRetryingConnection = false }
+        cancelPendingReconnect()
+        cancelStallWatchdog()
+        if let key = importedSubtitleContentKey {
+          ChannelHealthStore.shared.recordSuccess(for: key)
+        }
+      } else {
+        healthyPlaybackSince = nil
+      }
+    }
+    // === Build 95 (W6): keep the VOD resume position fresh and
+    // check whether the reconnect budget has been earned back.
+    // Runs on every engine change while established, so the
+    // stored position tracks the playhead even between the
+    // failure-path reads. ===
+    if established, !engine.isPaused {
+      if currentLoadRequest?.isLiveStream != true, engine.position > 0.5 {
+        lastKnownPlaybackPosition = engine.position
+      }
+      resetReconnectBudgetIfPlaybackIsHealthy()
+    }
+    // === Build 61 (B9, E6): time-to-first-frame sample ===
+    let firstFrame = engine.hasRenderedFirstFrame
+    if firstFrame != lastEngineFirstFrame {
+      lastEngineFirstFrame = firstFrame
+      if firstFrame, !ttffRecordedForCurrentLoad, let started = loadRequestedAt {
+        ttffRecordedForCurrentLoad = true
+        let ms = Int(Date().timeIntervalSince(started) * 1000)
+        TTFFLog.record(milliseconds: ms, isLive: currentLoadRequest?.isLiveStream ?? false)
       }
     }
     let ready = engine.isReady
@@ -377,37 +673,119 @@ final class VideoPlayerController: ObservableObject {
       if ready { tryFlushPendingLoad() }
     }
     let castPresenting = castController?.isPresenting ?? false
-    // Auto-retry once on a recoverable open failure (timeout / host unreachable)
-    // before surfacing it — flaky IPTV panels frequently succeed on a second attempt.
-    // A fresh KSPlayerLayer is built by tryFlushPendingLoad, which also reinstalls the
-    // remote commands the previous layer's deinit wiped.
+    // === Build 61 (B9, P2): auto-reconnect with backoff. ===
+    // A recoverable failure (timeout / host unreachable / HTTP
+    // 5xx) spends one reconnect attempt after a backoff delay —
+    // up to `maxReconnectAttempts` — before the failure is
+    // published to the existing banner. While a reconnect is
+    // pending, the failure stays unpublished (the return below),
+    // so the user sees the loading state, never a flashing error.
+    // A fresh KSPlayerLayer is built by tryFlushPendingLoad, which
+    // also reinstalls the remote commands the previous layer's
+    // deinit wiped.
+    // === Build 95 (W6): the attempt ceiling and delay now come
+    // from `reconnectAttemptLimit` / `reconnectDelay` (LIVE vs
+    // VOD vs refusal-only), and the resume position from
+    // `reconnectResumePosition` (stored last-known position —
+    // a retry that fails before establishing no longer rewinds
+    // the NEXT retry to the original start). The engine already
+    // classifies failures app-side (KSPlayerEngine.playbackFailure):
+    // `playbackFailureIsRecoverable` is true only for timeout /
+    // host-unreachable / HTTP 5xx, and HTTP 4xx arrives as
+    // `playbackFailureIsProviderRefusal` with recoverable=false —
+    // so hard errors fail fast below, exactly as before, except
+    // for the bounded replacement-load refusal exception. ===
     if !castPresenting,
        engine.playbackFailureMessage != nil,
-       engine.playbackFailureIsRecoverable,
-       !didAutoRetryCurrentLoad,
        let request = currentLoadRequest {
-      didAutoRetryCurrentLoad = true
-      log.info("Auto-retrying playback after recoverable failure")
-      // Resume from the current position, not the original startSeconds — otherwise a
-      // mid-stream retry silently rewinds to wherever the user started this load from.
-      let resumeAt: TimeInterval? = engine.isPlaybackEstablished && engine.position > 0.5
-        ? engine.position
-        : request.startSeconds
-      pendingLoadRequest = PendingLoadRequest(
-        url: request.url,
-        startSeconds: resumeAt,
-        isLiveStream: request.isLiveStream,
-        userAgent: request.userAgent
+      // Build 63 (item 16): a replacement load may also spend the
+      // ladder on a provider refusal / open failure (see
+      // currentLoadMayRetryRefusal) — the panel-slot-release race.
+      let refusalRetry = currentLoadMayRetryRefusal
+        && (engine.playbackFailureIsProviderRefusal || engine.playbackFailureIsOpenFailure)
+      // Build 95 (W6): refusal-only retries (not independently
+      // recoverable) get the short sub-ladder, not the full one.
+      let refusalOnly = refusalRetry && !engine.playbackFailureIsRecoverable
+      let attemptLimit = Self.reconnectAttemptLimit(
+        isLive: request.isLiveStream, refusalOnly: refusalOnly
       )
-      tryFlushPendingLoad()
-      return
+      if engine.playbackFailureIsRecoverable || refusalRetry,
+         autoReconnectAttempts < attemptLimit,
+         pendingReconnectWorkItem == nil {
+        let delay = Self.reconnectDelay(forAttempt: autoReconnectAttempts)
+        autoReconnectAttempts += 1
+        log.info("Auto-reconnect attempt \(self.autoReconnectAttempts)/\(attemptLimit) in \(delay)s after recoverable failure")
+        // Resume from the last known position, not the original
+        // startSeconds — otherwise a mid-stream retry silently
+        // rewinds to wherever the user started this load from.
+        let resumeAt = reconnectResumePosition(for: request)
+        if let resumeAt { lastKnownPlaybackPosition = resumeAt }
+        // Build 95 (W6): capture the load generation + URL so
+        // the fired item can prove it still belongs to the load
+        // the user is watching (see `loadGeneration`).
+        let scheduledGeneration = loadGeneration
+        let item = DispatchWorkItem { [weak self] in
+          guard let self, !self.isTornDown else { return }
+          self.pendingReconnectWorkItem = nil
+          guard self.loadGeneration == scheduledGeneration,
+                self.currentLoadRequest?.url == request.url,
+                self.castController?.isPresenting != true,
+                self.castController?.isEngaged != true
+          else { return }
+          self.pendingLoadRequest = PendingLoadRequest(
+            url: request.url,
+            startSeconds: resumeAt,
+            isLiveStream: request.isLiveStream,
+            userAgent: request.userAgent,
+            referrer: request.referrer,
+            customHeaders: request.customHeaders
+          )
+          self.tryFlushPendingLoad()
+        }
+        pendingReconnectWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+        // Build 64 (A3-iii): on a fresh presentation the ladder
+        // wait is VISIBLE, not a silent spinner.
+        if currentLoadIsFreshPresentation, !isRetryingConnection {
+          isRetryingConnection = true
+        }
+        return
+      }
+      if pendingReconnectWorkItem != nil {
+        // A reconnect is already scheduled: keep the failure
+        // unpublished until it has had its chance.
+        if currentLoadIsFreshPresentation, !isRetryingConnection {
+          isRetryingConnection = true
+        }
+        return
+      }
+      // The failure is final for this load (never recoverable, or
+      // the reconnect budget is exhausted): record it once for
+      // Q10 dead-channel marking, then let the message flow to
+      // the pristine banner below — unchanged.
+      if isRetryingConnection { isRetryingConnection = false }
+      recordHealthFailureIfNeeded()
+    }
+    // === Build 61 (B9, P2) / Build 95 (W8): stall watchdog
+    // arming. Eligibility no longer requires `isBuffering`:
+    // a frozen playhead with an empty cushion is a stall even
+    // when the engine never raises its buffering flag, and the
+    // sampler (not this publisher) decides. Paused (user or
+    // system), completed, cast-presenting and not-yet-established
+    // states are never eligible — see the guard list in
+    // `stallWatchdogTick()`. ===
+    if !castPresenting, engine.isPlaybackEstablished, !engine.isPaused, !engine.isCompleted {
+      armStallWatchdogIfNeeded()
+    } else {
+      cancelStallWatchdog()
     }
     let failure = castPresenting ? nil : engine.playbackFailureMessage
+    if failure == nil, isRetryingConnection { isRetryingConnection = false }
     if playbackFailureMessage != failure { playbackFailureMessage = failure }
     let ks = engine
     if isPiPActive != ks.isPiPActive { isPiPActive = ks.isPiPActive }
     if audioCodecName != ks.audioCodecName { audioCodecName = ks.audioCodecName }
-    // Remux adaylığı: FFmpeg yolu + uyumlu codec'ler.
+    // Remux candidacy: the FFmpeg path + compatible codecs.
     let remuxCandidate = ks.isFFmpegBackendActive
       && !ks.videoCodecName.isEmpty
       && RemuxHLSWriter.isCompatible(
@@ -424,6 +802,400 @@ final class VideoPlayerController: ObservableObject {
     if isAirPlayPlaybackActive != airPlayActive { isAirPlayPlaybackActive = airPlayActive }
     if isCastPresenting != castPresenting { isCastPresenting = castPresenting }
     syncFromEngine()
+    updateAdaptiveBuffer()
+  }
+
+  // MARK: - Build 61 (B9): reconnect, health, adaptive buffer
+
+  private func cancelPendingReconnect() {
+    pendingReconnectWorkItem?.cancel()
+    pendingReconnectWorkItem = nil
+  }
+
+  /// Build 95 (W6): earn the reconnect budget back only after
+  /// SUSTAINED healthy playback: established for at least
+  /// `healthyPlaybackRequired` seconds, not buffering, not
+  /// paused, and the playhead has genuinely advanced (≥ 10 s of
+  /// progress — a stream looping the same buffered seconds does
+  /// not count). Called on engine changes while established;
+  /// cheap early-outs keep it near-free on the tick path.
+  private func resetReconnectBudgetIfPlaybackIsHealthy() {
+    guard autoReconnectAttempts > 0,
+          let since = healthyPlaybackSince,
+          Date().timeIntervalSince(since) >= Self.healthyPlaybackRequired,
+          engine.isPlaybackEstablished,
+          !engine.isBuffering,
+          !engine.isPaused,
+          engine.position >= healthyPlaybackBaselinePosition + 10
+    else { return }
+    autoReconnectAttempts = 0
+    healthyPlaybackSince = Date()
+    healthyPlaybackBaselinePosition = engine.position
+  }
+
+  private func cancelStallWatchdog() {
+    stallWatchdogWorkItem?.cancel()
+    stallWatchdogWorkItem = nil
+    stallLastAdvanceAt = nil
+    stallNudgeSpentForEpisode = false
+  }
+
+  /// Build 95 (W8): start the stall sampler for the current load
+  /// if it is not already running. The sampler owns its own
+  /// rescheduling; `handleEngineChange` only starts/stops it as
+  /// eligibility flips, so engine-publish flicker (the old code
+  /// cancelled and re-armed a fresh 20 s fuse on every buffering
+  /// edge) can no longer postpone detection indefinitely.
+  private func armStallWatchdogIfNeeded() {
+    guard stallWatchdogWorkItem == nil,
+          currentLoadRequest != nil,
+          pendingReconnectWorkItem == nil,
+          engine.playbackFailureMessage == nil
+    else { return }
+    stallReferencePosition = engine.position
+    stallLastAdvanceAt = Date()
+    stallNudgeSpentForEpisode = false
+    stallWasPiPActive = engine.isPiPActive
+    scheduleStallSample()
+  }
+
+  private func scheduleStallSample() {
+    let item = DispatchWorkItem { [weak self] in
+      guard let self, !self.isTornDown else { return }
+      self.stallWatchdogWorkItem = nil
+      self.stallWatchdogTick()
+    }
+    stallWatchdogWorkItem = item
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.stallSampleInterval, execute: item)
+  }
+
+  /// One sampler tick. False-positive discipline — a tick NEVER
+  /// counts time toward a stall while any of these hold, and the
+  /// freeze clock is reset (not just paused) across them:
+  /// (1) user/system pause (`engine.isPaused` — route-change and
+  ///     interruption pauses land here too): episode ends, the
+  ///     arming block in `handleEngineChange` restarts sampling
+  ///     on resume;
+  /// (2) playback completed (`engine.isCompleted`): episode ends;
+  /// (3) cast presenting: episode ends (arming already excludes);
+  /// (4) a reconnect is already pending or a failure is already
+  ///     published: W6's ladder owns recovery — episode ends;
+  /// (5) app backgrounded/inactive WITHOUT PiP: video decode may
+  ///     be legitimately suspended — clock reset, keep sampling;
+  /// (6) PiP state toggled since the last sample: the transition
+  ///     can freeze the playhead briefly — clock reset;
+  /// (7) a seek was requested within the last 5 s
+  ///     (`seekRequestStartedAt`, the same window
+  ///     `updateSeekLatencyIfNeeded` uses): clock reset.
+  /// Stable PiP playback IS sampled: PiP is real playback and a
+  /// frozen PiP window is a real stall.
+  private func stallWatchdogTick() {
+    guard currentLoadRequest != nil,
+          engine.isPlaybackEstablished,
+          !engine.isPaused,
+          !engine.isCompleted,
+          castController?.isPresenting != true,
+          pendingReconnectWorkItem == nil,
+          engine.playbackFailureMessage == nil
+    else { return }
+    let now = Date()
+    if engine.isPiPActive != stallWasPiPActive {
+      stallWasPiPActive = engine.isPiPActive
+      resetStallFreezeClock(at: now)
+      scheduleStallSample()
+      return
+    }
+    if UIApplication.shared.applicationState != .active, !engine.isPiPActive {
+      resetStallFreezeClock(at: now)
+      scheduleStallSample()
+      return
+    }
+    if let seekStart = seekRequestStartedAt, now.timeIntervalSince(seekStart) < 5 {
+      resetStallFreezeClock(at: now)
+      scheduleStallSample()
+      return
+    }
+    let position = engine.position
+    if position - stallReferencePosition >= Self.stallAdvanceEpsilon {
+      stallReferencePosition = position
+      stallLastAdvanceAt = now
+      stallNudgeSpentForEpisode = false
+    }
+    guard let lastAdvance = stallLastAdvanceAt else {
+      resetStallFreezeClock(at: now)
+      scheduleStallSample()
+      return
+    }
+    let frozenFor = now.timeIntervalSince(lastAdvance)
+    // The stall definition: frozen playhead AND nothing left to
+    // play — the engine's own buffering flag, or a buffered-ahead
+    // cushion (timeline end minus playhead, the same span
+    // `cacheAheadSeconds` publishes) under the empty threshold.
+    let ahead = max(engine.bufferTimelineEnd - position, 0)
+    guard engine.isBuffering || ahead < Self.stallBufferEmptyThreshold else {
+      scheduleStallSample()
+      return
+    }
+    if frozenFor >= Self.stallReconnectDelay, stallNudgeSpentForEpisode {
+      spendStallReconnect()
+      return
+    }
+    if frozenFor >= Self.stallNudgeDelay, !stallNudgeSpentForEpisode {
+      stallNudgeSpentForEpisode = true
+      performStallNudge()
+    }
+    scheduleStallSample()
+  }
+
+  private func resetStallFreezeClock(at now: Date) {
+    stallReferencePosition = engine.position
+    stallLastAdvanceAt = now
+    stallNudgeSpentForEpisode = false
+  }
+
+  /// Tier 1 (silent): re-kick the engine with levers that already
+  /// exist. Live streams are usually stalled because they fell
+  /// too far behind the edge, so a seekable live player first
+  /// jumps to near the live edge (the buffered timeline end,
+  /// keeping a 2 s cushion); everything else gets a `play()`
+  /// re-call, which restarts a starved KSPlayer layer without a
+  /// reload. The seek goes through `markSeekRequestStart()` so
+  /// the sampler's own seek guard covers the jump. Buffer-floor
+  /// changes are W3's tuner domain and are deliberately NOT
+  /// touched here — `updateAdaptiveBuffer` already lowers
+  /// `preferredForwardBufferDuration` toward its floor while the
+  /// cushion is empty.
+  private func performStallNudge() {
+    guard let request = currentLoadRequest else { return }
+    log.info("Stall watchdog: tier-1 nudge after \(Self.stallNudgeDelay)s without progress")
+    if request.isLiveStream, engine.isSeekable {
+      let edge = engine.bufferTimelineEnd
+      if edge > engine.position + 10 {
+        markSeekRequestStart()
+        engine.seek(to: max(edge - 2, 0))
+        return
+      }
+    }
+    engine.play()
+  }
+
+  /// Tier 2 (silent): the nudge did not revive the stream within
+  /// `stallReconnectDelay - stallNudgeDelay` seconds, so spend
+  /// one attempt from the shared reconnect budget and reload
+  /// through the same pending-load path W6's ladder uses; the
+  /// resume position comes from W6's `reconnectResumePosition`
+  /// (live rejoins at the live edge, VOD resumes in place). When
+  /// the budget is already exhausted the stall is final for this
+  /// load: record it into `ChannelHealthStore` once per load
+  /// (the same flag the hard-failure path uses, so a load can
+  /// never be double-counted) and stop sampling.
+  private func spendStallReconnect() {
+    guard let request = currentLoadRequest else { return }
+    // Build 95 (coordinator): the stall path spends from the SAME
+    // per-content budget as the failure ladder (live 12 / VOD 8
+    // via `reconnectAttemptLimit`), not the live ceiling for both.
+    guard autoReconnectAttempts < Self.reconnectAttemptLimit(isLive: request.isLiveStream, refusalOnly: false) else {
+      log.info("Stall watchdog: reconnect budget exhausted — recording stall as health failure")
+      recordHealthFailureIfNeeded()
+      cancelStallWatchdog()
+      return
+    }
+    autoReconnectAttempts += 1
+    log.info("Stall watchdog: tier-2 reconnect attempt \(self.autoReconnectAttempts) after \(Self.stallReconnectDelay)s without progress")
+    cancelStallWatchdog()
+    pendingLoadRequest = PendingLoadRequest(
+      url: request.url,
+      startSeconds: reconnectResumePosition(for: request),
+      isLiveStream: request.isLiveStream,
+      userAgent: request.userAgent,
+      referrer: request.referrer,
+      customHeaders: request.customHeaders
+    )
+    tryFlushPendingLoad()
+  }
+
+  /// Q10: record the current load's final failure, once, for
+  /// live content only (dead-CHANNEL marking — VOD/series
+  /// failures are not channel health).
+  private func recordHealthFailureIfNeeded() {
+    guard !healthFailureRecordedForCurrentLoad,
+          currentLoadRequest?.isLiveStream == true,
+          let key = importedSubtitleContentKey
+    else { return }
+    healthFailureRecordedForCurrentLoad = true
+    ChannelHealthStore.shared.recordFailure(for: key)
+  }
+
+  /// P3 + E2: adaptive buffer over the retained `KSOptions`.
+  ///
+  /// KSPlayerLayer keeps the very `KSOptions` instance the load
+  /// was built with, and both engines read
+  /// `preferredForwardBufferDuration` LIVE: KSAVPlayer sinks it
+  /// onto `AVPlayerItem.preferredForwardBufferDuration`
+  /// (KSAVPlayer.swift), and KSMEPlayer's `playable()` gate
+  /// compares buffered time against it on every capacity check
+  /// (KSOptions.swift). Mutating it here is therefore a real,
+  /// mid-playback adjustment on both paths — no engine fork.
+  ///
+  /// E2 fast start: on first sight of a load's options, the
+  /// forward buffer drops to the fast-start floor (1 s, or the
+  /// base itself when the user's base is lower), so the playable
+  /// gate opens as early as the stream allows.
+  /// P3 ramp/adaptation: about once a second, the tuner reads
+  /// the buffer-ahead trend — the cushion ahead of the playhead
+  /// only grows when delivered throughput outpaces playback, so
+  /// its trend IS the throughput signal available at this level.
+  /// The value NEVER exceeds the base `KSPlayerEngine` applied
+  /// from the user's item-7 setting — the manual choice is the
+  /// ceiling, always.
+  ///
+  /// Build 95 (W3) retune — the build-61 ramp stepped ±1 s per
+  /// 1 s check and the up-step was gated on `ahead >= current
+  /// + 2`, so after a dip the cushion took at least (base −
+  /// floor) healthy seconds to rebuild — and never rebuilt at
+  /// all when throughput was only marginal, because `ahead`
+  /// hovered at the gate. The down-step was just as slow: from
+  /// a VOD "high" base of 6 s it took 5 s of empty cushion to
+  /// reach the floor, delaying every rebuffer recovery. Now:
+  /// • Emergency drop: an actual stall (engine buffering with
+  ///   ≤ 0.5 s ahead) drops straight to the effective floor in
+  ///   ONE step, bypassing the 1 s cadence — the playable gate
+  ///   reopens as soon as the stream can deliver the floor, so
+  ///   playback resumes BEFORE the 20 s controller stall
+  ///   watchdog (W8) spends a reconnect and well inside the
+  ///   engine's 12 s load-timeout watchdog, which only fires
+  ///   for streams that never establish and is untouched here.
+  ///   The tuner never raises the value while buffering, so it
+  ///   cannot fight either watchdog.
+  /// • Fast rebuild: any stall / low-cushion check latches
+  ///   `bufferRecovering`; while latched, a healthy check jumps
+  ///   straight to the cushion already proven (`ahead − 1`),
+  ///   capped at the base — a VOD stream whose ahead snaps back
+  ///   to 10 s+ is back at base in ONE check, not five.
+  /// • Gradual otherwise: a non-recovery up-step needs 2
+  ///   consecutive healthy checks and steps +1 s (live) /
+  ///   +2 s (VOD); a down-step needs 2 consecutive low checks
+  ///   and steps −1 s. The deadband (up needs `ahead >=
+  ///   current + 2`, down needs `ahead < 1`) plus the streaks
+  ///   stop single-sample noise from oscillating the value.
+  /// • Live vs VOD: live steps up more cautiously (+1) —
+  ///   live ahead arrives in whole segments, is noisier, and
+  ///   cushion past the base is pure latency; VOD steps +2 and
+  ///   its recovery jump is the main win, since the file ahead
+  ///   is fully fetchable.
+  /// • While paused the ahead trend is not a throughput signal
+  ///   (the engine pre-buffers toward maxBufferDuration), so
+  ///   the tuner samples but never steps.
+  private func updateAdaptiveBuffer() {
+    guard let options = engine.layer?.options else { return }
+    if bufferBaseForward == nil {
+      let base = options.preferredForwardBufferDuration
+      bufferBaseForward = base
+      bufferRampFloor = min(1, base)
+      if options.preferredForwardBufferDuration > bufferRampFloor {
+        options.preferredForwardBufferDuration = bufferRampFloor
+      }
+      lastBufferAheadSeconds = 0
+      lastBufferHealthCheckAt = Date()
+      bufferLowStreak = 0
+      bufferHealthyStreak = 0
+      bufferRecovering = false
+      return
+    }
+    guard let base = bufferBaseForward else { return }
+    let ahead = cacheAheadSeconds
+    let current = options.preferredForwardBufferDuration
+    let effectiveFloor = bufferEffectiveFloor(base: base)
+    // Emergency stall drop (see header): one step to the floor,
+    // no cadence wait. Idempotent — once at the floor the
+    // condition no longer holds.
+    if engine.isBuffering, ahead <= 0.5, current > effectiveFloor {
+      options.preferredForwardBufferDuration = effectiveFloor
+      bufferRecovering = true
+      bufferLowStreak = 0
+      bufferHealthyStreak = 0
+      lastBufferAheadSeconds = ahead
+      return
+    }
+    let now = Date()
+    if let last = lastBufferHealthCheckAt, now.timeIntervalSince(last) < 1 { return }
+    lastBufferHealthCheckAt = now
+    let draining = ahead < lastBufferAheadSeconds - 0.25
+    lastBufferAheadSeconds = ahead
+    if engine.isBuffering || ahead < 1 { bufferRecovering = true }
+    // Build 95 (W7): buffering, or a nearly empty cushion, means
+    // playback health has dropped — speculative stream prefetch
+    // stands down until a future candidate is registered
+    // (idempotent, ~1 Hz at most; see StreamPrefetcher).
+    if engine.isBuffering || ahead < 1 { StreamPrefetcher.shared.cancelAll() }
+    if engine.isPaused { return }
+    let healthy = ahead >= current + 2 && !draining && !engine.isBuffering
+    if ahead < 1 {
+      bufferLowStreak += 1
+      bufferHealthyStreak = 0
+    } else if healthy {
+      bufferHealthyStreak += 1
+      bufferLowStreak = 0
+    } else {
+      bufferLowStreak = 0
+      bufferHealthyStreak = 0
+    }
+    // Bitrate-floor catch-up: raise a below-floor value to the
+    // effective floor only once the cushion already proves it,
+    // so the higher gate can never stall playback by itself.
+    if current < effectiveFloor, ahead >= effectiveFloor, !engine.isBuffering {
+      options.preferredForwardBufferDuration = effectiveFloor
+      bufferHealthyStreak = 0
+      return
+    }
+    if healthy, current < base {
+      let isLive = currentLoadRequest?.isLiveStream ?? isLiveStream
+      var stepped = false
+      if bufferRecovering {
+        // `healthy` guarantees ahead >= current + 2, so the
+        // proven cushion (ahead − 1) is always above current.
+        options.preferredForwardBufferDuration = min(base, ahead - 1)
+        stepped = true
+      } else if bufferHealthyStreak >= 2 {
+        let step: TimeInterval = isLive ? 1 : 2
+        options.preferredForwardBufferDuration = min(base, current + step)
+        stepped = true
+      }
+      if stepped {
+        bufferHealthyStreak = 0
+        if options.preferredForwardBufferDuration >= base {
+          bufferRecovering = false
+        }
+      }
+      return
+    }
+    // Gradual down-step: 2 consecutive low checks, −1 s, never
+    // below the effective floor.
+    if ahead < 1, current > effectiveFloor, bufferLowStreak >= 2 {
+      options.preferredForwardBufferDuration = max(effectiveFloor, current - 1)
+      bufferLowStreak = 0
+    }
+  }
+
+  /// Build 95 (W3): the 1 s fast-start floor is not a safe
+  /// floor for every stream — at high bitrates a 1 s cushion
+  /// is megabytes that must arrive before the playable gate
+  /// opens, and any jitter empties it. When the engine reports
+  /// a high video bitrate (`videoBitrate` is in bps — the unit
+  /// PlayerView's formatBitrate divides by 1e6), the floor
+  /// rises: ≥ 15 Mbps → 3 s, ≥ 6 Mbps → 2 s. It is clamped to
+  /// the base, so the user's base stays the hard ceiling: a
+  /// "low" preference on a 4K stream disables the ramp rather
+  /// than overriding the user. While the bitrate is unknown
+  /// (0 at load start) the floor stays at the fast-start 1 s.
+  private func bufferEffectiveFloor(base: TimeInterval) -> TimeInterval {
+    var floor = bufferRampFloor
+    if videoBitrate >= 15_000_000 {
+      floor = max(floor, 3)
+    } else if videoBitrate >= 6_000_000 {
+      floor = max(floor, 2)
+    }
+    return min(floor, base)
   }
 
   private func handleAudioSessionInterruption(_ note: Notification) {
@@ -470,7 +1242,7 @@ final class VideoPlayerController: ObservableObject {
     }
   }
 
-  /// Mutlak (kaynak-zamanı) seek; uzaktan kumanda ve scrubber buradan geçer.
+  /// Absolute (source-time) seek; the remote control and the scrubber pass through here.
   func seekAbsolute(to seconds: TimeInterval) {
     markSeekRequestStart()
     if let cast = castController, cast.isPresenting {
@@ -480,8 +1252,8 @@ final class VideoPlayerController: ObservableObject {
     }
   }
 
-  /// Sunum kaynağı: cast oturumu aktifken cast, değilse motor. Tek anahtar noktası —
-  /// aşağıdaki tüm @Published eşlemeleri bu anlık görüntüden beslenir.
+  /// Presentation source: cast while a cast session is active, otherwise the engine. The single key point —
+  /// all @Published mappings below are fed from this snapshot.
   private struct PresentationSnapshot {
     var position: TimeInterval
     var duration: TimeInterval
@@ -524,8 +1296,8 @@ final class VideoPlayerController: ObservableObject {
     )
   }
 
-  /// Her @Published atama `objectWillChange` fire eder — Swift @Published eşitlik kontrolü yapmaz.
-  /// Tüm atamaları `if current != new` ile koru; aksi halde saniyede 8×22 = ~176 gereksiz SwiftUI invalidation olur.
+  /// Every @Published assignment fires `objectWillChange` — Swift's @Published does no equality check.
+  /// Guard all assignments with `if current != new`; otherwise there are 8×22 = ~176 needless SwiftUI invalidations per second.
   private func syncFromEngine() {
     let snapshot = presentationSnapshot()
     let pos = snapshot.position
@@ -604,7 +1376,7 @@ final class VideoPlayerController: ObservableObject {
     updateNowPlayingInfo()
   }
 
-  /// Oynatma sırasında ekranın otomatik kapanmasını engeller; duraklatınca veya ekrandan çıkınca normale döner.
+  /// Prevents the screen from auto-locking during playback; returns to normal when paused or when leaving the screen.
   private func applyIdleTimerPolicy() {
     let disableIdleTimer = isPlaying
     if Thread.isMainThread {
@@ -619,21 +1391,48 @@ final class VideoPlayerController: ObservableObject {
   private func tryFlushPendingLoad() {
     guard let request = pendingLoadRequest else { return }
     pendingLoadRequest = nil
-    log.info("Loading URL into engine: \(request.url.absoluteString, privacy: .public)")
+    // Build 95 (security): never log the full stream URL — for
+    // Xtream it embeds the provider username/password. Scheme +
+    // host keep the diagnostic value without the credentials.
+    log.info("Loading URL into engine: \(request.url.scheme ?? "-", privacy: .public)://\(request.url.host ?? "-", privacy: .public)")
+    // Build 94 (compat, gap 1): the channel's referrer rides the
+    // custom-headers channel into `KSPlayerEngine.makeOptions`,
+    // which applies it to BOTH the FFmpeg `headers` option and the
+    // AVURLAsset HTTP header fields — the same dual coverage the
+    // User-Agent gets. A `Referer` the playlist itself configured
+    // in its custom headers wins over the per-channel one.
+    var effectiveHeaders = request.customHeaders
+    if let referrer = request.referrer?.trimmingCharacters(in: .whitespacesAndNewlines),
+       !referrer.isEmpty,
+       !effectiveHeaders.keys.contains(where: { $0.lowercased() == "referer" }) {
+      effectiveHeaders["Referer"] = referrer
+    }
     engine.load(
       request.url,
       play: true,
       startSeconds: request.startSeconds,
       liveLowLatency: request.isLiveStream,
-      userAgent: request.userAgent
+      userAgent: request.userAgent,
+      customHeaders: effectiveHeaders
     )
-    // Yeni KSPlayerLayer kurulurken eskisinin deinit'i tüm remote-command
-    // hedeflerini sildi; kilit ekranı kontrollerini geri kur.
+    // While a new KSPlayerLayer is being set up, the old one's deinit
+    // deleted their targets; rebuild the lock screen controls.
     reinstallRemoteCommands()
     let saved = SubtitleAppearancePersistence.load()
     engine.applySubtitleAppearanceFromSettings(saved)
     engine.setSubDelay(seconds: saved.delaySeconds)
     engine.setAudioDelay(seconds: AudioDelayPersistence.load())
+    // === Build 61 (B9, Q3): a delay stored FOR THIS CONTENT wins
+    // over the global one. The content context is set by
+    // PlayerView before every `play`, so it is already known here.
+    if let key = importedSubtitleContentKey {
+      if let subDelay = PerContentTrackPreferences.subtitleDelay(for: key) {
+        engine.setSubDelay(seconds: subDelay)
+      }
+      if let audioDelay = PerContentTrackPreferences.audioDelay(for: key) {
+        engine.setAudioDelay(seconds: audioDelay)
+      }
+    }
   }
 
   func setupAudioSession() {
@@ -655,22 +1454,61 @@ final class VideoPlayerController: ObservableObject {
     url: URL,
     startSeconds: TimeInterval? = nil,
     isLiveStream: Bool = false,
-    userAgent: String? = nil
+    userAgent: String? = nil,
+    // Build 94 (compat, gap 1): per-channel referrer, alongside the UA.
+    // Defaulted so existing callers keep their previous behaviour.
+    referrer: String? = nil,
+    // Build 61 (FA, F-2/G2): playlist custom headers, alongside the UA.
+    customHeaders: [String: String] = [:]
   ) {
     guard !isTornDown else { return }
-    didAutoRetryCurrentLoad = false
+    // === Build 61 (B9): fresh per-load state for P2/Q10/E6/P3 ===
+    // === Build 95 (W6): a user-initiated load supersedes any
+    // pending reconnect twice over — the work item is cancelled
+    // AND the generation bump makes an already-fired item no-op
+    // (see `loadGeneration`). The health clock and the stored
+    // resume position belong to the old load; reset both. ===
+    loadGeneration += 1
+    autoReconnectAttempts = 0
+    healthyPlaybackSince = nil
+    healthyPlaybackBaselinePosition = 0
+    lastKnownPlaybackPosition = startSeconds
+    cancelPendingReconnect()
+    cancelStallWatchdog()
+    // Build 64 (A3-iii): consume the fresh-presentation mark.
+    currentLoadIsFreshPresentation = nextLoadIsFreshPresentation
+    nextLoadIsFreshPresentation = false
+    if isRetryingConnection { isRetryingConnection = false }
+    healthFailureRecordedForCurrentLoad = false
+    loadRequestedAt = Date()
+    ttffRecordedForCurrentLoad = false
+    bufferBaseForward = nil
+    lastBufferHealthCheckAt = nil
+    lastBufferAheadSeconds = 0
+    // Build 63 (item 16): arm the refusal-retry BEFORE the new
+    // request replaces the old one.
+    currentLoadMayRetryRefusal = currentLoadRequest != nil
+      || (Self.lastTeardownAt.map { Date().timeIntervalSince($0) < 20 } ?? false)
+    PlaybackPrewarmService.shared.cancelNeighbors()
+    // Build 95 (W7): a new load owns the bandwidth outright —
+    // kill any speculative stream prefetch and start its
+    // post-load cooldown (see StreamPrefetcher).
+    StreamPrefetcher.shared.cancelAll()
+    StreamPrefetcher.shared.notePlaybackLoadStarted()
     currentLoadRequest = PendingLoadRequest(
       url: url,
       startSeconds: startSeconds,
       isLiveStream: isLiveStream,
-      userAgent: userAgent
+      userAgent: userAgent,
+      referrer: referrer,
+      customHeaders: customHeaders
     )
-    // Cast oturumu aktifken (zap / auto-next) içerik cast hattından akar; motor
-    // AÇILMAZ — panele ikinci bağlantı açmak bağlantı-limitli panellerde devir
-    // hatalarının kök nedeniydi. Native-external oynatma sırasında FFmpeg'lik
-    // içeriğe zap da doğrudan remux devriyle sürer. Üçüncü yol: önceki oynatıcı
-    // ekranı cast ortasında kapandıysa (film kapat → canlı aç) CastController'ın
-    // kendisi yeni ekrana devredilir; `cast.isEngaged` bu yolu doğrudan seçer.
+    // While a cast session is active (zap / auto-next), content flows through the cast pipeline; the engine
+    // does NOT OPEN — opening a second connection to the panel was the root cause of handover errors on
+    // connection-limited panels. During native-external playback, a zap to FFmpeg content also
+    // proceeds directly via the remux handover. Third path: if the previous player screen closed mid-cast
+    // (close movie → open live), CastController itself is handed over
+    // to the new screen; `cast.isEngaged` selects this path directly.
     if let cast = castController {
       let nativeNext = !KSPlayerEngine.prefersFFmpegFirst(for: url)
       let overlapsNativeExternalPlayback =
@@ -687,14 +1525,20 @@ final class VideoPlayerController: ObservableObject {
       if cast.isEngaged || crossoverToRemux || continueNativeExternalPlayback {
         pendingPreferredTrackSelection = false
         setupAudioSession()
-        // Motor durdurulmuş; altyazı modeli önceki içeriğin seçimini taşıyor.
-        // Cast tikleri cue araması yapmaya devam ettiğinden yanlış içerik altyazısı
-        // basılmasın diye seçim temizlenir.
+        // The engine is stopped; the subtitle model carries the previous content's selection.
+        // Because cast ticks kept doing cue searches, the selection is cleared so the wrong content's subtitles are not printed.
+        // the selection is cleared so it is not printed.
         engine.selectSubtitleTrack(id: -1)
         let content = CastController.Content(
           url: url,
           isLive: isLiveStream,
           userAgent: userAgent,
+          referrer: referrer,
+          // Build 96 (headers, F2): forward this load's custom
+          // headers into the cast content — the cast paths
+          // (remux input, native asset) present them exactly as
+          // direct playback does.
+          customHeaders: customHeaders,
           startAt: isLiveStream ? 0 : (startSeconds ?? 0),
           knownDuration: 0,
           nativelyPlayable: nativeNext
@@ -747,9 +1591,13 @@ final class VideoPlayerController: ObservableObject {
   }
 
   func seek(to pos: Float) {
+    // Round 14 (B2): resume/seek math is undefined when the
+    // duration is unknown — guard BOTH paths (the cast path
+    // already did; the engine path relied on the engine's own
+    // guard, which a cast-shaped duration of 0 could bypass).
+    guard durationMs > 0 else { return }
     if castPresentingNow {
       let dur = Double(durationMs) / 1000.0
-      guard dur > 0 else { return }
       seekAbsolute(to: dur * Double(min(max(pos, 0), 1)))
       return
     }
@@ -775,7 +1623,7 @@ final class VideoPlayerController: ObservableObject {
     }
   }
 
-  /// `UIScreen` parlaklığı; ana iş parçacığında uygulanır.
+  /// `UIScreen` brightness; applied on the main thread.
   func setScreenBrightness(_ value: CGFloat) {
     let clamped = min(max(value, 0), 1)
     let apply = { [weak self] in
@@ -811,19 +1659,37 @@ final class VideoPlayerController: ObservableObject {
       if self.currentSubtitleTrackId != sid { self.currentSubtitleTrackId = sid }
       guard applyPreferences else { return }
       let prefs = PlaybackTrackPreferences.load()
-      if let pick = PlaybackTrackPreferences.pickVideo(from: video, prefs: prefs) {
+      // Round 20 (R20-4): build-33 preference application restored
+      // — the remembered video pick applies to live exactly as to
+      // VOD (the round-12 live ABR carve-out is removed), and the
+      // GLOBAL preferences are applied.
+      // === Build 61 (B9, Q2): the per-content memory
+      // (PerContentTrackPreferences) is consulted FIRST for this
+      // content's identity; the global preference remains the
+      // fallback when the content has no remembered choice. (The
+      // round-15 per-series layer was removed in round 20; this
+      // is its build-61 successor, keyed by the same content
+      // identity imported subtitles use, series included.) ===
+      let contentKey = self.importedSubtitleContentKey
+      let videoPick = contentKey.flatMap { PerContentTrackPreferences.pickVideo(from: video, for: $0) }
+        ?? PlaybackTrackPreferences.pickVideo(from: video, prefs: prefs)
+      if let pick = videoPick {
         self.engine.selectVideoTrack(id: pick)
         if self.currentVideoTrackId != pick { self.currentVideoTrackId = pick }
       }
-      if let pick = PlaybackTrackPreferences.pickAudio(from: audio, prefs: prefs) {
+      let audioPick = contentKey.flatMap { PerContentTrackPreferences.pickAudio(from: audio, for: $0) }
+        ?? PlaybackTrackPreferences.pickAudio(from: audio, prefs: prefs)
+      if let pick = audioPick {
         self.engine.selectAudioTrack(id: pick)
         if self.currentAudioTrackId != pick { self.currentAudioTrackId = pick }
       }
-      if !skipSubtitleSelection,
-         let pick = PlaybackTrackPreferences.pickSubtitle(from: subs, prefs: prefs)
-      {
-        self.engine.selectSubtitleTrack(id: pick)
-        if self.currentSubtitleTrackId != pick { self.currentSubtitleTrackId = pick }
+      if !skipSubtitleSelection {
+        let subtitlePick = contentKey.flatMap { PerContentTrackPreferences.pickSubtitle(from: subs, for: $0) }
+          ?? PlaybackTrackPreferences.pickSubtitle(from: subs, prefs: prefs)
+        if let pick = subtitlePick {
+          self.engine.selectSubtitleTrack(id: pick)
+          if self.currentSubtitleTrackId != pick { self.currentSubtitleTrackId = pick }
+        }
       }
     }
   }
@@ -833,6 +1699,10 @@ final class VideoPlayerController: ObservableObject {
     currentVideoTrackId = id
     if let opt = videoTracks.first(where: { $0.id == id }) {
       PlaybackTrackPreferences.saveVideo(from: opt)
+      // Build 61 (B9, Q2): also remember the pick for THIS content.
+      if let key = importedSubtitleContentKey {
+        PerContentTrackPreferences.saveVideo(from: opt, for: key)
+      }
     }
   }
 
@@ -841,6 +1711,10 @@ final class VideoPlayerController: ObservableObject {
     currentAudioTrackId = id
     if let opt = audioTracks.first(where: { $0.id == id }) {
       PlaybackTrackPreferences.saveAudio(from: opt)
+      // Build 61 (B9, Q2): also remember the pick for THIS content.
+      if let key = importedSubtitleContentKey {
+        PerContentTrackPreferences.saveAudio(from: opt, for: key)
+      }
     }
   }
 
@@ -849,6 +1723,10 @@ final class VideoPlayerController: ObservableObject {
     currentSubtitleTrackId = id
     if let opt = subtitleTracks.first(where: { $0.id == id }) {
       PlaybackTrackPreferences.saveSubtitle(from: opt)
+      // Build 61 (B9, Q2): also remember the pick for THIS content.
+      if let key = importedSubtitleContentKey {
+        PerContentTrackPreferences.saveSubtitle(from: opt, for: key)
+      }
       if let key = importedSubtitleContentKey {
         // Remember external track selection per content; picking embedded / off resets it.
         let importedName = opt.isExternal && importedFileNames.contains(opt.title) ? opt.title : nil
@@ -856,6 +1734,10 @@ final class VideoPlayerController: ObservableObject {
       }
     }
   }
+
+  // Round 20 (R20-4): the round-15 per-series track-preference
+  // layer (MARK block that stood here) is REMOVED — build 33
+  // applies only the global `PlaybackTrackPreferences`.
 
   // MARK: - Imported subtitles (issue #98)
 
@@ -915,13 +1797,22 @@ final class VideoPlayerController: ObservableObject {
     SubtitleAppearancePersistence.save(settings)
     engine.applySubtitleAppearanceFromSettings(settings)
     engine.setSubDelay(seconds: settings.delaySeconds)
+    // Build 61 (B9, Q3): the delay half of the appearance is
+    // also remembered for this content.
+    if let key = importedSubtitleContentKey {
+      PerContentTrackPreferences.saveSubtitleDelay(settings.delaySeconds, for: key)
+    }
   }
 
   func applySubtitleDelaySeconds(_ seconds: Double) {
     engine.setSubDelay(seconds: seconds)
+    // Build 61 (B9, Q3): remember the delay for this content.
+    if let key = importedSubtitleContentKey {
+      PerContentTrackPreferences.saveSubtitleDelay(seconds, for: key)
+    }
   }
 
-  /// UHF akışı: remux'u kur, hazır olunca completion(true) — UI sistem seçiciyi o anda açar.
+  /// UHF flow: set up the remux, when ready completion(true) — the UI opens the system picker at that moment.
   func prepareAirPlay(completion: @escaping (Bool) -> Void) {
     guard let cast = castController else {
       completion(false)
@@ -929,15 +1820,15 @@ final class VideoPlayerController: ObservableObject {
     }
     let ks = engine
     guard needsAirPlayPreparation else {
-      completion(true)  // native yol ya da cast zaten sunumda — seçici direkt açılabilir
+      completion(true)  // the native path or cast is already presenting — the picker can open directly
       return
     }
     guard let request = currentLoadRequest else {
       completion(false)
       return
     }
-    // Resume edilmiş içerikte ilk zaman tiki henüz gelmediyse motor 0 raporlar;
-    // istekteki başlangıç saniyesine düş (cast 0:00'dan başlamasın).
+    // If the first time tick has not yet arrived for resumed content, the engine reports 0;
+    // fall back to the requested start second (so cast doesn't start from 0:00).
     let at: TimeInterval
     if ks.isPlaybackEstablished, ks.position > 0.5 {
       at = ks.position
@@ -949,6 +1840,11 @@ final class VideoPlayerController: ObservableObject {
       url: request.url,
       isLive: request.isLiveStream,
       userAgent: request.userAgent,
+      referrer: request.referrer,
+      // Build 96 (headers, F2): as at the play() cast branch —
+      // the stored load request's custom headers ride into the
+      // cast content.
+      customHeaders: request.customHeaders,
       startAt: request.isLiveStream ? 0 : at,
       knownDuration: ks.duration,
       nativelyPlayable: false,
@@ -975,12 +1871,64 @@ final class VideoPlayerController: ObservableObject {
   func applyAudioDelaySeconds(_ seconds: Double) {
     AudioDelayPersistence.save(seconds)
     engine.setAudioDelay(seconds: seconds)
+    // Build 61 (B9, Q3): remember the delay for this content.
+    if let key = importedSubtitleContentKey {
+      PerContentTrackPreferences.saveAudioDelay(seconds, for: key)
+    }
+  }
+
+  // MARK: - Build 96 (X-3): effective delays for the delay menus
+  //
+  // `tryFlushPendingLoad` resolves the delays the ENGINE actually
+  // runs with: the global value first, then the per-content
+  // override for `importedSubtitleContentKey` when one is stored.
+  // The delay menus used to initialise straight from the global
+  // stores, so for content with a stored per-content delay they
+  // displayed a value the engine was not using — and the first
+  // slider move overwrote both stores from that wrong start.
+  // These accessors mirror the load-time resolution EXACTLY (same
+  // stores, same order, no extra clamping) so a menu can start
+  // from the effective value. Read-only: nothing here writes a
+  // store or touches the engine.
+
+  /// The audio delay currently in effect for the loaded content:
+  /// the per-content override when one is stored for it, the
+  /// global `AudioDelayPersistence` value otherwise.
+  var effectiveAudioDelaySeconds: Double {
+    if let key = importedSubtitleContentKey,
+       let perContent = PerContentTrackPreferences.audioDelay(for: key) {
+      return perContent
+    }
+    return AudioDelayPersistence.load()
+  }
+
+  /// The subtitle appearance currently in effect for the loaded
+  /// content: the global `SubtitleAppearancePersistence` settings,
+  /// with `delaySeconds` replaced by the per-content subtitle
+  /// delay when one is stored for this content (the delay is the
+  /// only appearance field the per-content store overrides — see
+  /// the resolution in `tryFlushPendingLoad`).
+  var effectiveSubtitleAppearanceSettings: SubtitleAppearanceSettings {
+    var settings = SubtitleAppearancePersistence.load()
+    if let key = importedSubtitleContentKey,
+       let perContent = PerContentTrackPreferences.subtitleDelay(for: key) {
+      settings.delaySeconds = perContent
+    }
+    return settings
   }
 
   func teardown() {
     if isTornDown { return }
     isTornDown = true
+    // Build 61 (B9, P2): no reconnect or stall work may fire
+    // into a torn-down controller.
+    // Build 95 (W6): generation bump as the second line of
+    // defence for an already-fired reconnect item.
+    loadGeneration += 1
+    cancelPendingReconnect()
+    cancelStallWatchdog()
     Self.unregister(self)
+    Self.lastTeardownAt = Date()
     seriesEpisodeOnPrevious = nil
     seriesEpisodeOnNext = nil
     MPRemoteCommandCenter.shared().previousTrackCommand.isEnabled = false
@@ -1009,9 +1957,9 @@ final class VideoPlayerController: ObservableObject {
     audioSessionActivated = false
     audioSessionLease = nil
     if wasActivated, let leaseToRelease {
-      // Non-mixable .playback oturumu açık bırakılırsa, oynatıcı kapandıktan sonra
-      // kestiğimiz uygulama (Music/Spotify) hiçbir zaman devam sinyali alamaz.
-      // mpv'nin audio unit'i async dispose olduğundan kısa bir gecikmeyle kapat.
+      // If a non-mixable .playback session is left open, the app we interrupted (Music/Spotify) never
+      // receives a resume signal after the player closes.
+      // Because mpv's audio unit is disposed async, close it with a short delay.
       // A newer controller may claim the process-wide session during this delay;
       // the lease guard then turns this teardown into a no-op.
       DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.5) {
@@ -1077,7 +2025,7 @@ final class VideoPlayerController: ObservableObject {
       displayArtist = p.title
     } else {
       displayTitle = p.title
-      displayArtist = p.subtitle ?? "Another IPTV Player"
+      displayArtist = p.subtitle ?? "Super X"
     }
 
     var info: [String: Any] = [
@@ -1095,7 +2043,7 @@ final class VideoPlayerController: ObservableObject {
       info[MPMediaItemPropertyPlaybackDuration] = 0
     }
     if let img = nowPlayingArtwork {
-      // Sistem istenen boyutta tekrar çağırır; tek `UIImage` yeterli.
+      // The system calls again at the requested size; a single `UIImage` is enough.
       let b = img.size
       let bounds = CGSize(width: max(b.width, 1), height: max(b.height, 1))
       info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: bounds) { _ in img }
@@ -1110,7 +2058,9 @@ final class VideoPlayerController: ObservableObject {
     if clearImage { nowPlayingArtwork = nil }
   }
 
-  /// Now Playing yalnızca bitmap kabul eder (`MPMediaItemArtwork`); URL’yi biz indiriyoruz.
+  /// Now Playing only accepts a bitmap (`MPMediaItemArtwork`); we download the URL ourselves.
+  /// Round 15 (C11): async/await fetch (was a completion-handler
+  /// data task); cancellation and the stale-URL guard are unchanged.
   private func scheduleNowPlayingArtworkFetch(for presentation: PlaybackPresentation) {
     guard let url = presentation.artworkURL else {
       cancelNowPlayingArtworkFetch(clearImage: true)
@@ -1123,29 +2073,23 @@ final class VideoPlayerController: ObservableObject {
     artworkFetchURL = url
 
     let capturedURL = url
-    let task = URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
-      guard let data, let image = UIImage(data: data) else {
-        DispatchQueue.main.async { [weak self] in
-          guard let self else { return }
-          if self.artworkFetchURL == capturedURL {
-            self.nowPlayingArtwork = nil
-            self.artworkFetchTask = nil
-            self.artworkFetchURL = nil
-            self.updateNowPlayingInfo(force: true)
-          }
-        }
-        return
+    artworkFetchTask = Task { [weak self] in
+      let image: UIImage?
+      do {
+        let (data, _) = try await URLSession.shared.data(from: capturedURL)
+        image = UIImage(data: data)
+      } catch {
+        image = nil
       }
-      DispatchQueue.main.async { [weak self] in
-        guard let self else { return }
-        guard self.artworkFetchURL == capturedURL else { return }
+      guard !Task.isCancelled else { return }
+      await MainActor.run { [weak self] in
+        guard let self, self.artworkFetchURL == capturedURL else { return }
         self.nowPlayingArtwork = image
         self.artworkFetchTask = nil
+        if image == nil { self.artworkFetchURL = nil }
         self.updateNowPlayingInfo(force: true)
       }
     }
-    artworkFetchTask = task
-    task.resume()
   }
 
   private func setupRemoteCommands() {
@@ -1217,9 +2161,9 @@ final class VideoPlayerController: ObservableObject {
     remoteCommandTargets.append((center.nextTrackCommand, t7))
   }
 
-  /// Kontrol Merkezi / kilit ekranından önceki–sonraki bölüm (yalnızca dizi oynatırken).
-  /// - swapSkipForNav: true → skip komutları kapatılır, prev/next gösterilir (dizi & canlı TV).
-  ///                   false → skip aktif kalır; filmler için her zaman false.
+  /// Previous–next episode from Control Center / lock screen (only while playing a series).
+  /// - swapSkipForNav: true → skip commands are turned off, prev/next are shown (series & live TV).
+  /// false → skip stays active; always false for movies.
   func configureSeriesEpisodeSkipping(
     canPrevious: Bool,
     canNext: Bool,
@@ -1247,9 +2191,9 @@ final class VideoPlayerController: ObservableObject {
     center.nextTrackCommand.isEnabled = episodeNavSwapSkip && episodeNavCanNext
   }
 
-  /// `KSPlayerLayer.deinit` koşulsuz `removeTarget(nil)` çağırır ve Now Playing'i
-  /// siler — her layer yıkımından (yeni load, cast devri) sonra kendi komutlarımız
-  /// ve Now Playing yeniden kurulmalı; aksi halde kilit ekranı ilk zap'tan sonra ölür.
+  /// `KSPlayerLayer.deinit` unconditionally calls `removeTarget(nil)` and deletes Now Playing
+  /// — after every layer teardown (new load, cast handover) our own commands
+  /// and Now Playing must be rebuilt; otherwise the lock screen dies after the first zap.
   private func reinstallRemoteCommands() {
     guard !remoteCommandTargets.isEmpty else { return }
     removeRemoteCommands()

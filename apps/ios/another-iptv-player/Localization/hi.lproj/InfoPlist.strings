@@ -1,1 +1,2 @@
 "NSLocalNetworkUsageDescription" = "AirPlay से चलाने के लिए, वीडियो स्थानीय नेटवर्क के ज़रिए Apple TV पर भेजा जाता है।";
+"NSFaceIDUsageDescription" = "ऐप लॉक चालू होने पर ऐप को अनलॉक करने के लिए Super X, Face ID का उपयोग करता है।";

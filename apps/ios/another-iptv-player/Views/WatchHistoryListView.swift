@@ -2,17 +2,23 @@ import SwiftUI
 import GRDBQuery
 import GRDB
 
-/// Tam izleme geçmişi grid ekranı.
+/// The full watch history grid screen.
 /// - Parameters:
-///   - `playlist`: kimin geçmişi
+///   - `playlist`: whose history it is
 ///   - `typeFilter`: `"live"` / `"vod"` / `"series"` / nil (M3U: tümü)
-///   - `onPlay`: öğeye tıklandığında çağrılır; her ekran kendi oynatma mantığını uygular.
+///   - `onPlay`: called when an item is tapped; every screen applies its own playback logic.
 struct WatchHistoryListView: View {
     let playlist: Playlist
     let typeFilter: String?
     let onPlay: (DBWatchHistory) -> Void
 
     @Query<RecentWatchHistoryRequest> private var items: [DBWatchHistory]
+    /// Build 95 (img-cw): the grid cards get the SAME backdrop
+    /// lookup the Continue Watching row performs (the catalog
+    /// record's real 16:9 `backdropPath`), so a history item
+    /// renders its wide art here too instead of fill-cropping
+    /// its portrait poster. See `HistoryCardArt`.
+    @ObservedObject private var contentStore = PlaylistContentStore.shared
     @State private var searchText = ""
     @State private var debouncedQuery = ""
     @State private var debounceTask: Task<Void, Never>?
@@ -45,35 +51,43 @@ struct WatchHistoryListView: View {
     }
 
     var body: some View {
-        // Tek geçiş: `filtered` computed'ını hem isEmpty hem ForEach için ayrı ayrı
-        // okumak her render'da 500 satırı iki kez normalize edip tarıyordu.
+        // Single pass: reading the `filtered` computed property separately for both isEmpty and ForEach
+        // was normalizing and scanning 500 rows twice on every render.
         let results = filtered
         Group {
             if items.isEmpty {
-                ContentUnavailableView(
-                    L("history.empty.title"),
-                    systemImage: "clock.arrow.circlepath",
-                    description: Text(L("history.empty.message"))
+                // Build 95 (W3): shared designed empty state
+                // (title + message, both existing keys).
+                EmptyStateView(
+                    iconName: "clock.arrow.circlepath",
+                    message: L("history.empty.title") + "\n" + L("history.empty.message")
                 )
             } else if results.isEmpty {
-                ContentUnavailableView(
-                    L("favorites.empty.no_result.title"),
-                    systemImage: "magnifyingglass",
-                    description: Text(L("category_picker.not_found.message"))
+                EmptyStateView(
+                    iconName: "magnifyingglass",
+                    message: L("favorites.empty.no_result.title") + "\n" + L("category_picker.not_found.message")
                 )
             } else {
                 ScrollView {
                     LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 160), spacing: 16)],
-                        spacing: 20
+                        columns: [GridItem(.adaptive(minimum: 160), spacing: AppTheme.spacingCardGap)],
+                        spacing: AppTheme.spacingShelfGap
                     ) {
                         ForEach(results) { item in
-                            HistoryCardGridItem(item: item) {
+                            HistoryCardGridItem(item: item, backdropURL: backdropURL(for: item)) {
                                 onPlay(item)
+                            }
+                            // B3: remove this single history entry.
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    Task { await removeItem(item) }
+                                } label: {
+                                    Label(L("continue_watching.remove"), systemImage: "xmark.circle")
+                                }
                             }
                         }
                     }
-                    .padding(16)
+                    .padding(AppTheme.spacingScreenMargin)
                 }
             }
         }
@@ -115,6 +129,7 @@ struct WatchHistoryListView: View {
         } message: {
             Text(clearAlertMessage)
         }
+        .cinematicBackground()
     }
 
     private var clearAlertMessage: String {
@@ -123,6 +138,36 @@ struct WatchHistoryListView: View {
         case "vod":    return L("history.clear.message.vod")
         case "series": return L("history.clear.message.series")
         default:       return L("history.clear.message.all")
+        }
+    }
+
+    /// Build 95 (img-cw): ContinueWatchingRow's exact backdrop
+    /// rule — the catalog record's `backdropPath` (VOD by
+    /// streamId, series by seriesId), resolved through
+    /// `ArtworkURL.backdropURL` (TMDB original; provider URLs
+    /// as supplied). Nil when the catalog has no record or the
+    /// record carries no backdrop — the card then uses its
+    /// full-bleed poster treatment. Nothing is derived.
+    private func backdropURL(for item: DBWatchHistory) -> URL? {
+        let backdrop: String?
+        switch item.type {
+        case "vod":
+            backdrop = contentStore.vodStreams
+                .first(where: { "\($0.stream.streamId)" == item.streamId })?.stream.backdropPath
+        case "series":
+            guard let seriesId = item.seriesId else { return nil }
+            backdrop = contentStore.seriesItems
+                .first(where: { "\($0.series.seriesId)" == seriesId })?.series.backdropPath
+        default:
+            return nil
+        }
+        return ArtworkURL.backdropURL(from: backdrop)
+    }
+
+    private func removeItem(_ item: DBWatchHistory) async {
+        let id = item.id
+        try? await appDatabase.write { db in
+            try DBWatchHistory.filter(Column("id") == id).deleteAll(db)
         }
     }
 
@@ -144,28 +189,43 @@ struct WatchHistoryListView: View {
                 }
             }
         } catch {
-            print("WatchHistory clear error: \(error)")
+            Log.error("WatchHistory", "clear error: \(error.localizedDescription)")
         }
     }
 }
 
-/// ContinueWatchingRow'daki `HistoryCard`'ın grid eş değeri — biraz daha büyük kart,
-/// sol altta progress; başlık + altyazı aşağıda.
+/// The grid equivalent of the `HistoryCard` in ContinueWatchingRow — the
+/// same 160×90 art card (one shared decode variant across both history
+/// surfaces), progress at the bottom left; title + subtitle below.
 private struct HistoryCardGridItem: View {
     let item: DBWatchHistory
+    /// Build 95 (img-cw): the catalog backdrop the list resolved
+    /// for this item (see WatchHistoryListView.backdropURL).
+    var backdropURL: URL? = nil
     let onTap: () -> Void
+    @State private var fillFraction: CGFloat = 0
 
     var body: some View {
         Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 ZStack(alignment: .bottom) {
-                    CachedImage(
-                        url: item.imageURL.flatMap { URL(string: $0) },
+                    // Build 95 (img-cw): the art is the shared
+                    // `HistoryCardArt` — live logos keep their
+                    // fitted-logo treatment (round 11), a real
+                    // catalog backdrop fills the card edge-to-edge,
+                    // and a poster-only item gets the full-bleed
+                    // poster treatment. This grid previously used
+                    // one bare `.fill` CachedImage for every
+                    // non-live type: no backdrop lookup at all, so
+                    // a portrait poster was center-cropped through
+                    // its middle band — the same "مقصوصه" defect
+                    // the owner circled on the Series tab's row.
+                    HistoryCardArt(
+                        item: item,
+                        backdropURL: backdropURL,
                         width: 160,
-                        height: 95,
-                        cornerRadius: 10,
-                        contentMode: .fill,
-                        iconName: item.type == "live" ? "tv" : "film"
+                        height: 90,
+                        cornerRadius: AppTheme.smallCornerRadius
                     )
 
                     if item.type != "live" && item.durationMs > 0 {
@@ -175,29 +235,46 @@ private struct HistoryCardGridItem: View {
                                 .fill(.black.opacity(0.55))
                                 .frame(height: 3)
                             Rectangle()
-                                .fill(Color.accentColor)
-                                .frame(width: 160 * min(max(progress, 0), 1), height: 3)
+                                .fill(AppTheme.accent)
+                                .frame(width: 160 * min(max(progress, 0), 1) * fillFraction, height: 3)
+                        }
+                        .onAppear {
+                            withAnimation(Motion.animate(.easeOut(duration: 0.7))) { fillFraction = 1 }
                         }
                     }
                 }
-                .frame(width: 160, height: 95)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .frame(width: 160, height: 90)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.smallCornerRadius))
+                // Build 95 (W3): hairline card border so the art
+                // reads as a designed surface on the background.
+                .overlay {
+                    RoundedRectangle(cornerRadius: AppTheme.smallCornerRadius, style: .continuous)
+                        .stroke(AppTheme.cardBorderColor, lineWidth: 1)
+                }
 
                 Text(item.title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(.primary)
+                    // Build 95 (TYPO): card titles use the app's
+                    // ONE poster-card title token — this grid was
+                    // a lone caption-size title among the cards.
+                    .font(AppTheme.fontPosterTitle)
+                    .foregroundStyle(.primary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
-                if let subtitle = item.secondaryTitle, !subtitle.isEmpty {
+                // Build 95 (dedup): a secondary title identical to
+                // the title is dropped — the same guard the shared
+                // HistoryCard render carries (a record whose
+                // secondary line repeats its title printed it
+                // twice, on adjacent lines).
+                if let subtitle = item.secondaryTitle, !subtitle.isEmpty, subtitle != item.title {
                     Text(subtitle)
-                        .font(.caption2)
+                        .font(AppTheme.fontMetadata)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
             .frame(width: 160, alignment: .leading)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
     }
 }

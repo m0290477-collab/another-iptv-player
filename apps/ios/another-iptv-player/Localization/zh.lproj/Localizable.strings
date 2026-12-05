@@ -5,19 +5,15 @@
 "common.delete" = "删除";
 "common.close" = "关闭";
 "common.error" = "错误";
-"common.yes" = "是";
-"common.back" = "返回";
-"common.search" = "搜索";
 "common.try_again" = "重试";
+"common.undo" = "撤销";
 "common.unknown_error" = "未知错误。";
-"common.days_format" = "%d 天";
 "common.loading" = "加载中...";
 "common.confirm_delete_yes" = "是,删除";
 "common.edit" = "编辑";
 
 // MARK: - Playlist list
 "playlists.title" = "播放列表";
-"playlists.empty.title" = "未找到播放列表";
 "playlists.empty.message" = "添加第一个 IPTV 播放列表,开始观看直播、电影和剧集。";
 "playlists.empty.add_button" = "添加新播放列表";
 "playlists.local_file" = "本地文件";
@@ -25,15 +21,11 @@
 "playlists.delete.message" = "确定要删除此播放列表及其所有内容吗?";
 
 // MARK: - Playlist type picker
-"playlist_type.title" = "添加播放列表";
 "playlist_type.section" = "列表类型";
 "playlist_type.xtream.title" = "Xtream Code";
-"playlist_type.xtream.subtitle" = "使用服务器 URL、用户名和密码。";
 "playlist_type.m3u.title" = "M3U / M3U8";
-"playlist_type.m3u.subtitle" = "远程 URL 或本地 .m3u / .m3u8 文件。";
 
 // MARK: - Add playlist (Xtream)
-"add_playlist.xtream.title_new" = "添加播放列表";
 "add_playlist.xtream.title_edit" = "编辑播放列表";
 "add_playlist.section.info" = "列表信息";
 "add_playlist.section.credentials" = "凭据";
@@ -47,14 +39,10 @@
 "add_playlist.verifying" = "验证中...";
 "add_playlist.auth_failed" = "认证失败,请检查信息。";
 "add_playlist.fetching_categories" = "正在下载分类...";
-"add_playlist.fetching_live" = "正在下载直播...";
-"add_playlist.fetching_movies" = "正在下载电影...";
-"add_playlist.fetching_series" = "正在下载剧集...";
 "add_playlist.saving_db" = "保存中... 请稍候。";
 "add_playlist.download_save_error" = "下载/保存出错:%@";
 
 // MARK: - Add playlist (M3U)
-"add_m3u.title_new" = "添加 M3U";
 "add_m3u.title_edit" = "编辑 M3U";
 "add_m3u.name_placeholder" = "名称(例如:我的 M3U)";
 "add_m3u.section.source" = "来源";
@@ -88,6 +76,10 @@
 "vod.empty.preparing" = "正在准备电影...";
 "series.search_placeholder" = "搜索剧集...";
 "series.empty.preparing" = "正在准备剧集...";
+"series.empty.no_categories" = "此播放列表中没有剧集。";
+"series.empty.refresh" = "刷新";
+"series.watch_again_title" = "你已看完这部剧集。";
+"series.watch_again_action" = "再次观看";
 
 // MARK: - Common list states
 "list.no_result" = "无搜索结果。";
@@ -138,9 +130,7 @@
 "favorites.remove" = "取消收藏";
 
 // MARK: - Settings (common)
-"settings.back_to_list" = "返回播放列表";
 "settings.refresh_all" = "重新下载全部";
-"settings.player.title" = "播放器设置";
 "settings.player.pip.title" = "画中画";
 "settings.player.pip.desc" = "允许画中画模式";
 "settings.player.background.title" = "后台继续播放";
@@ -151,9 +141,6 @@
 "settings.player.autonext.desc" = "本集结束后自动播放下一集";
 "player.autonext.countdown" = "%d 秒后播放下一集";
 "settings.playlist.info.title" = "列表信息";
-"settings.playlist.name" = "名称";
-"settings.playlist.type" = "类型";
-"settings.playlist.server_url" = "服务器 URL";
 "settings.playlist.username" = "用户名";
 "settings.playlist.password" = "密码";
 "settings.playlist.subscription" = "剩余时间";
@@ -161,41 +148,25 @@
 "settings.playlist.max_connection" = "最大连接";
 "settings.playlist.unlimited" = "无限";
 "settings.playlist.unknown" = "未知";
-"settings.playlist.unlimited_or_unknown" = "无限 / 未知";
 "settings.playlist.expired" = "已过期";
 "settings.playlist.fetching_info" = "加载订阅信息...";
 "settings.playlist.info_error" = "无法获取:%@";
 
-"settings.stats.title" = "内容统计";
-"settings.stats.live_count" = "直播数";
-"settings.stats.movie_count" = "电影数";
-"settings.stats.series_count" = "剧集数";
-"settings.stats.channel_count" = "频道数";
 "settings.stats.group_count" = "分组数";
 "settings.stats.history_count" = "观看历史";
-"settings.stats.history_items_format" = "%d 项";
 
-"settings.server.title" = "服务器信息";
 "settings.server.timezone" = "时区";
 "settings.server.message" = "服务器消息";
 
-"settings.content_management.title" = "内容管理";
-"settings.filter_adult.title" = "过滤成人内容";
 "settings.filter_adult.xtream_desc" = "更改后需重新下载内容";
 "settings.filter_adult.m3u_desc" = "隐藏名称含 XXX、18+、adult 的频道/分组";
 
 "settings.about.title" = "关于";
-"settings.about.version" = "版本";
-"settings.about.github.title" = "在 GitHub 支持我们";
-"settings.about.github.desc" = "在 GitHub 为项目贡献";
+"settings.about.version" = "Super X Pro Max · 版本";
 
 // MARK: - M3U settings
-"settings.m3u.type_label" = "M3U / M3U8";
 "settings.m3u.refresh_url" = "从 URL 重新下载";
 "settings.m3u.refresh_file" = "从文件重新加载";
-"settings.m3u.source_url" = "来源 URL";
-"settings.m3u.source" = "来源";
-"settings.m3u.epg_url" = "EPG URL(信息)";
 "settings.m3u.parsing" = "解析中...";
 "settings.m3u.saving" = "保存中...";
 "settings.m3u.reading_file" = "读取文件...";
@@ -203,14 +174,7 @@
 
 // MARK: - Language
 "settings.language.title" = "应用语言";
-"settings.language.section" = "语言";
 "settings.language.system" = "系统语言";
-
-// MARK: - Stream types
-"stream.live" = "直播";
-"stream.vod" = "电影";
-"stream.series" = "剧集";
-"stream.m3u" = "M3U";
 
 // MARK: - Errors
 "loading.error.title" = "加载错误";
@@ -226,7 +190,6 @@
 // MARK: - Misc
 "misc.channel_fallback_name" = "频道 %d";
 "misc.refresh_error" = "刷新出错:%@";
-"misc.save_setting_error" = "无法保存:%@";
 "misc.history_delete_error" = "无法删除:%@";
 "misc.xtream.auth_error" = "用户名或密码错误。";
 "misc.xtream.invalid_url" = "无效或格式错误的 URL:%@";
@@ -246,9 +209,6 @@
 "download.status.downloading" = "下载中";
 "download.status.queued" = "排队中";
 "download.status.failed" = "失败";
-"download.play" = "播放";
-"download.size_format" = "%@ / %@";
-"download.settings" = "下载";
 "download.wifi_only.title" = "仅在 Wi-Fi 下下载";
 "download.wifi_only.desc" = "下载将不会使用蜂窝数据。";
 "download.storage_used" = "存储占用";
@@ -265,7 +225,6 @@
 "player.audio_delay.footer" = "正值使音频延后，负值使音频提前。适用于蓝牙耳机和回音壁。";
 
 // MARK: - Player (overlay, tracks & subtitle appearance)
-"player.all_channels" = "全部频道";
 "player.tracks.empty.video" = "没有视频轨道";
 "player.tracks.empty.audio" = "没有音频轨道";
 "player.tracks.empty.subtitle" = "没有字幕";
@@ -274,8 +233,20 @@
 "player.tracks.audio" = "音频";
 "player.tracks.subtitle" = "字幕";
 "player.subtitle_off" = "关闭";
-"player.buffering" = "缓冲中";
-"player.ended" = "已结束";
+"player.loading.percent" = "加载中 %d%%";
+"player.sleep.end_of_episode_short" = "本集结束";
+"player.sleep.add_10_minutes" = "增加 10 分钟";
+"player.cast.playing_on_tv" = "正在电视上播放";
+"player.pip.unavailable" = "播放开始后可用";
+"player.replay" = "重新播放";
+"player.tracks.quality" = "画质";
+"player.info.fps" = "帧率";
+"player.info.codec" = "编解码器";
+"player.hints.title" = "播放器手势";
+"player.hints.tap" = "点按显示或隐藏控制栏";
+"player.hints.seek" = "左右滑动调整播放进度";
+"player.hints.sides" = "在屏幕两侧上下滑动：左侧调亮度，右侧调音量";
+"player.hints.hold" = "长按以 2× 速度播放";
 "playback.error.timeout" = "服务器无响应。";
 "playback.error.forbidden" = "访问被拒绝（403）。";
 "playback.error.unauthorized" = "需要身份验证（401）。";
@@ -284,30 +255,20 @@
 "playback.error.cannot_reach" = "无法连接服务器或流。";
 "playback.error.unsupported" = "设备不支持此内容。";
 "playback.error.no_playable_stream" = "未找到可播放的音频或视频。";
-"playback.error.output_init_failed" = "音频或视频输出无法启动。";
 "playback.error.failed_check_network" = "播放失败。请检查网络连接。";
 "player.live_badge" = "直播";
-"player.pip_enter" = "进入画中画";
-"player.pip_exit" = "退出画中画";
 "player.aspect_fit" = "适应";
 "player.aspect_fill" = "填充";
-"player.aspect_native" = "原始";
 "subtitle.settings_title" = "字幕设置";
-"subtitle.sample_text" = "示例字幕文本\n显示效果如此";
-"subtitle.font_settings" = "字体";
 "subtitle.font_size" = "字体大小";
 "subtitle.font_height" = "行高";
 "subtitle.letter_spacing" = "字符间距";
 "subtitle.word_spacing" = "单词间距";
 "subtitle.padding" = "内边距";
-"subtitle.colors" = "颜色";
 "subtitle.text_color" = "文字颜色";
 "subtitle.background_color" = "背景颜色";
 "subtitle.style" = "样式";
 "subtitle.font_weight" = "字重";
-"subtitle.text_align" = "对齐方式";
-"subtitle.reset" = "重置";
-"subtitle.delay" = "延迟";
 "subtitle.no_delay" = "无延迟";
 "subtitle.preview" = "预览";
 "subtitle.apply" = "应用";
@@ -328,11 +289,6 @@
 "subtitle.default_value" = "默认";
 "subtitle.reset_to_default" = "恢复默认设置";
 "subtitle.sample_preview" = "欢迎。这是字幕\n预览。";
-"player.dev_section" = "开发者";
-"player.show_debug_overlay" = "显示调试浮层";
-"player.stream_url.title" = "流 URL";
-"player.stream_url.copy" = "复制流 URL";
-"player.stream_url.copied" = "已复制";
 "style.weight.thin" = "细体";
 "style.weight.normal" = "常规";
 "style.weight.medium" = "中等";
@@ -345,16 +301,12 @@
 "player.brightness" = "亮度";
 "player.volume" = "音量";
 "player.playback_error" = "播放错误";
-"player.live_on_air" = "直播中";
-"player.preparing" = "正在准备播放器…";
 
 // MARK: - Content details, search & loading phases
-"category.no_result_in_category" = "该分类下没有结果。";
 "category.see_all" = "查看全部";
 "content.unnamed" = "未命名";
 "detail.episode_count_plural" = "%d 集";
 "detail.episode_fallback" = "剧集";
-"detail.loading_movie" = "正在加载电影信息...";
 "detail.loading_series" = "正在加载剧集信息...";
 "detail.remaining_format" = "剩余 %@";
 "detail.restart" = "从头开始";
@@ -366,39 +318,20 @@
 "download.player_warning.go_to_downloads" = "前往下载";
 "download.player_warning.message" = "后台有下载正在进行。开始播放后，下载可能因服务器连接数限制而暂停。要继续吗？";
 "download.player_warning.title" = "下载进行中";
-"favorites.empty.live" = "暂无收藏的频道。";
-"favorites.empty.movie" = "暂无收藏的电影。";
-"favorites.empty.series" = "暂无收藏的剧集。";
-"favorites.type" = "类型";
-"loading.takes_time_hint" = "视网络速度而定，这可能需要一些时间。";
 "misc.xtream.server_error" = "服务器错误：%@";
 "movie.cast" = "演员";
 "movie.director" = "导演";
-"movie.duration" = "时长";
-"movie.genre" = "类型";
-"movie.play" = "播放";
 "movie.plot" = "剧情";
-"movie.rating" = "评分";
-"movie.release_date" = "上映日期";
-"movie.resume" = "继续播放";
-"movie.trailer" = "预告片";
-"phase.clearing_content" = "正在删除现有内容...";
 "phase.fetch_categories" = "正在下载分类...";
-"phase.fetch_live" = "正在下载直播频道...";
-"phase.fetch_movies" = "正在下载电影...";
-"phase.fetch_series" = "正在下载剧集...";
 "phase.preparing" = "准备中...";
 "phase.preparing_list" = "正在准备列表...";
 "phase.save_db" = "正在保存到数据库...";
 "search.all" = "全部";
+"search.trending" = "当前热门";
 "search.min_chars" = "请至少输入 2 个字符";
-"search.more_results_format" = "还有 %d 条结果";
 "search.placeholder" = "搜索...";
-"search.title" = "搜索";
-"series.empty.no_in_category" = "该分类下没有剧集。";
 "series.empty.no_series" = "未找到剧集。";
 "series.episode_count_format" = "%d 集";
-"series.episode_format" = "第 %d 集";
 "series.loading_seasons" = "正在加载季…";
 "series.no_episodes_in_season" = "本季没有剧集。";
 "series.no_seasons_info" = "没有季信息。";
@@ -406,11 +339,16 @@
 "series.seasons" = "季";
 "vod.empty.no_in_category" = "该分类下没有电影。";
 "vod.empty.no_movie" = "未找到电影。";
+"vod.highest_rated_provider" = "按提供商评分最高";
+"vod.empty.no_match_filters" = "没有符合这些筛选条件的电影。";
+"vod.collection_movies_count" = "%@ 部电影";
+"vod.browse_by_genre" = "按类型浏览";
+"vod.search_clear" = "清除搜索";
 
 "detail.show_more" = "展开";
 "detail.show_less" = "收起";
 "player.a11y.playback_position" = "播放进度";
-"download.error.no_space" = "设备上的可用存储空间不足";
+"download.error.no_space" = "设备上的可用存储空间不足。请删除旧的下载内容以释放空间，然后重试。";
 "download.missing_file.title" = "文件已不在设备上";
 "download.missing_file.message" = "下载的文件已丢失（通常发生在恢复或迁移设备之后）。要重新下载吗？";
 "content.uncategorized" = "未分类";
@@ -422,8 +360,6 @@
 "player.airplay_active" = "正在通过 AirPlay 播放";
 "player.a11y.subtitle_appearance" = "字幕外观";
 "player.a11y.track_settings" = "音轨与字幕";
-"player.a11y.skip_back_15" = "后退15秒";
-"player.a11y.skip_forward_15" = "前进15秒";
 "player.a11y.play" = "播放";
 "player.a11y.pause" = "暂停";
 "player.a11y.previous_channel" = "上一频道";
@@ -437,58 +373,6 @@
 "settings.show_password" = "显示密码";
 "settings.hide_password" = "隐藏密码";
 "player.tracks.fallback_title" = "轨道 %d";
-"player.tracks.channels" = "%d 声道";
-"player.tracks.cover_image" = "封面 / 图片";
-"player.tracks.default" = "默认";
-"player.tracks.forced" = "强制";
-
-/* EPG (Electronic Programme Guide) */
-"epg.a11y.now_playing_format" = "正在播放：%@";
-"epg.catchup.available" = "可回看";
-"epg.catchup.error.unavailable" = "此节目可能已无法从您的服务商获取。";
-"epg.day.today" = "今天";
-"epg.day.tomorrow" = "明天";
-"epg.day.yesterday" = "昨天";
-"epg.detail.live_badge" = "直播";
-"epg.detail.minutes_format" = "%d 分钟";
-"epg.detail.play_catchup" = "播放";
-"epg.detail.play_channel" = "播放频道";
-"epg.detail.watch_from_start" = "从头观看";
-"epg.empty.message" = "暂无节目数据。请尝试刷新。";
-"epg.empty.title" = "无指南数据";
-"epg.error.cancelled" = "节目指南更新已取消。";
-"epg.error.decompress" = "无法解压节目指南文件。";
-"epg.error.empty_guide" = "节目指南中没有您频道的节目。";
-"epg.error.invalid_url" = "无效的 EPG 网址：%@";
-"epg.error.network" = "网络错误：%@";
-"epg.error.no_source" = "尚未配置 EPG 源。";
-"epg.error.parse" = "无法读取节目指南：%@";
-"epg.error.server" = "服务器错误（HTTP %d）。";
-"epg.error.too_large" = "节目指南文件过大。";
-"epg.guide.title" = "电视指南";
-"epg.categories.expand_all" = "全部展开";
-"epg.categories.collapse_all" = "全部折叠";
-"epg.categories.menu_a11y" = "分类";
-"epg.categories.collapsed_a11y" = "已折叠";
-"epg.categories.expanded_a11y" = "已展开";
-"epg.jump_to_now" = "现在";
-"epg.last_updated" = "上次更新";
-"epg.never_updated" = "从未";
-"epg.no_data.channel" = "无节目信息";
-"epg.no_data.programme_cell" = "无信息";
-"epg.not_configured.m3u_message" = "在播放列表设置中添加 EPG (XMLTV) 网址以查看节目指南。";
-"epg.not_configured.title" = "尚未设置电视指南";
-"epg.not_configured.xtream_message" = "刷新以从您的服务商下载节目指南。";
-"epg.now" = "现在";
-"epg.programme_detail.title" = "节目";
-"epg.refresh" = "刷新指南";
-"epg.settings.enable" = "显示电视指南";
-"epg.settings.matched_channels" = "已匹配频道";
-"epg.settings.matched_channels_format" = "%d";
-"epg.settings.save_url" = "保存 EPG 网址";
-"epg.settings.section_title" = "电视指南 (EPG)";
-"epg.settings.url_footer" = "用于节目指南的 XMLTV 网址。可用时将从播放列表自动检测。";
-"epg.settings.url_placeholder" = "EPG (XMLTV) 网址";
 
 // MARK: - VOD sort & filter
 "sort.title" = "排序";
@@ -497,14 +381,735 @@
 "sort.name_desc" = "名称 (Z–A)";
 "sort.rating_desc" = "评分";
 "sort.recently_added" = "最近添加";
-"filter.file_type" = "文件类型";
 "filter.clear" = "清除筛选";
 
 // MARK: - Browse all & filters
 "browse.all_movies" = "全部电影";
 "browse.all_series" = "全部剧集";
 "browse.all_live" = "全部频道";
-"filter.genre" = "类型";
 "filter.title" = "筛选";
 "filter.catchup" = "支持回看";
-"filter.has_epg" = "含EPG";
+// MARK: - Entry gate (round 4)
+"gate.sign_in" = "登录";
+"gate.load_playlist" = "加载播放列表";
+"gate.toggle_password_visibility" = "显示或隐藏密码";
+
+// MARK: - Dashboard tabs
+"dashboard.home" = "首页";
+
+// MARK: - Continue watching
+"home.top_movies" = "热门电影";
+"home.popular_series" = "热门剧集";
+"home.search_placeholder" = "搜索电影、剧集、频道...";
+"home.play" = "播放";
+"home.details" = "详情";
+"home.most_popular_movies" = "最受欢迎的电影";
+"home.most_popular_series" = "最受欢迎的剧集";
+"home.top_rated_movies" = "评分最高的电影";
+"home.top_rated_series" = "评分最高的剧集";
+"home.chip_all" = "全部";
+"home.chip_newest" = "最新";
+"home.count_channels" = "%@ 个频道";
+"home.count_movies" = "%@ 部电影";
+"home.count_series" = "%@ 部剧集";
+
+// MARK: - Language
+"settings.group.player" = "播放器";
+"settings.group.content_data" = "内容与数据";
+"settings.playlist.connected" = "已连接";
+"settings.playlist.checking" = "正在检查…";
+"settings.playlist.connection_failed" = "连接失败";
+"settings.accent.blue" = "蓝色";
+"settings.accent.violet" = "紫罗兰色";
+"settings.accent.pink" = "粉色";
+"settings.accent.red" = "红色";
+"settings.accent.orange" = "橙色";
+"settings.accent.green" = "绿色";
+"settings.accent.teal" = "青色";
+
+// MARK: - Detail views (movie/series)
+"detail.trailer" = "预告片";
+"detail.runtime_hm" = "%d小时%d分钟";
+"detail.runtime_h" = "%d小时";
+"detail.runtime_m" = "%d分钟";
+"detail.runtime_per_episode" = "每集";
+
+// MARK: - Downloads
+"download.cancel.title" = "取消下载？";
+"download.cancel.message" = "已部分下载的文件将被删除。";
+"download.keep" = "继续下载";
+"download.delete.title" = "删除下载？";
+"download.delete.message" = "已下载的文件将从此设备中删除。";
+"player.sleep_timer.minutes" = "%d 分钟";
+
+// MARK: - Round 10
+"common.done" = "完成";
+"settings.sign_out" = "退出登录";
+"settings.my_playlists" = "我的播放列表";
+"playlists.active_badge" = "当前";
+"playlists.activate" = "启用";
+"playlists.add_and_activate" = "添加并启用";
+"playlists.name_optional" = "名称（可选）";
+"home.refresh.title" = "刷新内容？";
+"home.refresh.message" = "从您的提供商获取最新的频道、电影和剧集。";
+"home.refresh.action" = "刷新";
+"notifications.title" = "通知";
+"notifications.empty" = "暂无通知";
+"notifications.empty.detail" = "您已了解全部动态。";
+"notifications.expiry.title" = "您的提供商订阅";
+"notifications.expiry.message" = "您的提供商订阅将在 %d 天后到期（%@）。";
+"notifications.expiry.message_one" = "您的提供商订阅将在 1 天后到期（%@）。";
+"notifications.expired.title" = "您的提供商订阅";
+"notifications.expired.message" = "您的提供商订阅已于 %@ 到期。";
+"player.sleep_timer.short" = "睡眠";
+"detail.more_like_this" = "更多类似内容";
+"detail.episodes" = "剧集";
+"detail.continue_episode" = "继续 • 第 %d 集";
+"detail.play_episode_1" = "播放第 1 集";
+"detail.play_season_episode" = "播放第 %d 季 · 第 %d 集";
+"detail.play_season" = "播放第 %d 季";
+"common.off" = "关闭";
+"playlists.remote_playlist" = "远程播放列表";
+"settings.account.provider_subscription" = "您的提供商订阅";
+"settings.account.until_format" = "至 %@";
+"settings.account.expires_today" = "今天到期";
+"settings.account.day_left" = "剩余 1 天";
+"settings.account.days_left" = "剩余 %d 天";
+"settings.account.no_expiry" = "无到期日";
+"settings.player.sleep_default.title" = "默认睡眠定时器";
+"settings.app.notifications.desc" = "提供商订阅到期提醒";
+"settings.parental_controls.title" = "家长控制";
+"settings.group.privacy_legal" = "隐私与法律";
+"settings.legal.contact_support" = "联系支持";
+"settings.legal.privacy_policy" = "隐私政策";
+"settings.legal.terms" = "使用条款";
+"settings.legal.report_content" = "举报不良内容";
+"settings.legal.support.body" = "Super X 是一款免费应用。它没有支持团队，也没有支持邮箱。大多数问题来自您添加的播放列表或提供商订阅：请检查您的登录信息是否与提供商给您的完全一致，以及您的订阅是否仍有效。有关您的订阅、其内容或续订的问题，只能由您的提供商回答。";
+"settings.legal.report.body" = "Super X 不提供任何频道、电影或剧集。您观看的一切都来自您自己添加的播放列表和提供商订阅，并由该提供商托管和提供。如果其中某些内容令人不适或侵犯了您的权利，有效的举报对象是您的提供商。在此设备上，您还可以在“设置”中使用家长控制隐藏成人内容，删除该播放列表即可将该内容从此设备中移除。";
+"settings.legal.privacy.body" = "数据收集\n\nSuper X 没有用户账户，不会跨其他公司的应用或网站跟踪您，也不会使用任何分析或广告服务。\n\n您的内容\n\n• IPTV 播放列表、频道列表、收藏和观看历史存储在您的设备上。\n• 如果您已登录 iCloud，收藏、观看历史（包括标题和播放位置）以及应用设置会通过您自己的 iCloud 账户同步，因此它们会跟随您在各设备间使用。\n• 播放列表登录凭据存储在钥匙串中，仅通过您自己的 iCloud 钥匙串同步 — 它们永远不会到达我们的服务器。\n• 应用会使用您提供的登录信息，连接到您添加的播放列表服务器，以获取和播放您的内容。\n\n第三方服务\n\n变更\n\n如果本政策发生变化，更新后的文本将显示在这里，即应用中。";
+"settings.legal.terms.body" = "1. 应用\n\nSuper X 是一款免费的媒体播放器。它不包含任何自己的频道、电影、剧集或其他内容，也不销售任何东西。\n\n2. 您的播放列表和订阅\n\n您添加自己的播放列表和提供商订阅。您与提供商之间的协议 — 包括其价格、到期日期和内容 — 是您与该提供商之间的事。当提供商订阅到期时，该提供商内容的播放将停止，直到您续订或切换到其他播放列表。\n\n3. 您的责任\n\n您有责任确保您有权访问和观看您添加到应用中的内容。\n\n4. 无担保\n\n本应用按“现状”提供，不作任何形式的担保。Super X 不对第三方提供商提供的内容的可用性、质量或合法性负责。";
+
+// MARK: - Round 14/15 finisher completion (R14-NEW-KEYS + code-referenced keys)
+"settings.app.expiry_alerts.title" = "订阅到期提醒";
+"settings.player.video_fit.title" = "默认视频适配";
+"settings.player.subtitle_appearance" = "字幕外观";
+"settings.test_connection.title" = "测试连接";
+"settings.test_connection.testing" = "测试中…";
+"settings.test_connection.server_ok" = "服务器可达";
+"settings.test_connection.account_active" = "账户有效";
+"settings.test_connection.account_expired" = "账户已过期";
+"settings.test_connection.stream_ok" = "流正常";
+"settings.test_connection.stream_refused" = "服务器拒绝了流";
+"settings.test_connection.no_channel" = "没有可用于测试的直播频道";
+"settings.test_connection.unreachable" = "无法连接服务器 — 请检查地址和网络连接";
+"download.auto_next.title" = "自动下载下一集";
+"download.auto_next.desc" = "一集下载完成后，下一集会加入队列";
+"download.delete_watched" = "删除已观看的下载";
+"download.delete_watched.message" = "删除您已看完的已下载电影和剧集。";
+"settings.legal.delete_account.error_message" = "部分数据无法删除。请重试。";
+"gate.field.name" = "名称";
+"gate.field.playlist_url" = "播放列表 URL";
+"gate.paste" = "粘贴";
+"gate.paste_all" = "全部粘贴";
+"gate.validation.invalid_url" = "请输入有效的服务器地址，包括 http://";
+"gate.error.network" = "无法连接服务器。请检查地址和互联网连接，然后重试。";
+"gate.error.auth" = "服务器拒绝了此用户名或密码。请检查后重试。";
+"gate.error.server" = "服务器返回了错误。它可能正忙 — 请稍等片刻后重试。";
+"gate.error.generic" = "出了点问题。请检查您的信息后重试。";
+"gate.expired.title" = "此账户已过期";
+"gate.expired.message" = "此账户已于 %@ 过期。您可以浏览，但在续订之前无法播放。";
+"gate.expired.enter_anyway" = "仍然进入";
+"gate.help.link" = "没有登录信息？";
+"gate.help.title" = "登录如何运作";
+"gate.help.body" = "Super X 不提供自己的内容。您的电视提供商会给您登录信息：服务器地址、用户名和密码（用于 Xtream），或播放列表链接（用于 M3U）。请准确输入提供商发送给您的内容 — 此应用内不创建或出售任何东西。";
+"download.error.server_refused" = "服务器拒绝了此下载 — 您的订阅可能已过期或已达到连接上限。请稍后重试。";
+"playback.error.http_status" = "服务器拒绝了此流 (HTTP %d)。";
+"player.reconnecting" = "正在重新连接…";
+"settings.scope.this_playlist" = "此播放列表";
+"settings.scope.whole_app" = "整个应用";
+"settings.reset.title" = "重置为默认值";
+"settings.reset.message" = "这会将您的应用偏好（播放器、下载、外观）重置为默认值。您的播放列表、历史记录、进度和下载不会受到影响。";
+"settings.reset.done" = "设置已重置为默认值。";
+"settings.backup.title" = "备份与转移";
+"settings.backup.export_settings" = "导出设置（不含密码）";
+"settings.backup.export_settings.desc" = "播放列表和偏好设置以 JSON 形式。密码不包含在内 — 导入时重新输入。";
+"settings.backup.export_full" = "导出完整备份（含密码）";
+"settings.backup.export_full.desc" = "所有内容，包括播放列表密码。";
+"settings.backup.full_warning.title" = "此文件包含密码";
+"settings.backup.full_warning.message" = "完整备份文件以明文包含您的播放列表密码。任何能打开该文件的人都能读取。请将其保存在私密的地方。";
+"settings.backup.export_full.confirm" = "仍然导出";
+"settings.backup.import" = "从文件导入";
+"settings.backup.import.passwords_title" = "输入密码";
+"settings.backup.import.passwords.message" = "这些播放列表是在没有密码的情况下导入的。请输入每个密码以完成。";
+"settings.backup.import.done_format" = "已导入 %d 个播放列表。";
+"settings.backup.import.failed" = "无法导入该文件。";
+"settings.group.advanced" = "高级";
+"pin.title" = "家长 PIN";
+"pin.set" = "设置 PIN";
+"pin.change" = "更改 PIN";
+"pin.remove" = "移除 PIN";
+"pin.enter" = "输入 PIN";
+"pin.enter_current" = "输入当前 PIN";
+"pin.enter_new" = "输入新 PIN";
+"pin.confirm_new" = "确认新 PIN";
+"pin.wrong" = "PIN 不正确";
+"pin.mismatch" = "两个 PIN 不一致";
+"pin.lock_settings" = "用 PIN 锁定设置";
+"pin.lock_settings.desc" = "打开设置需要 PIN";
+"pin.guard.filter_off" = "输入 PIN 以关闭成人过滤";
+"pin.guard.delete_account" = "输入 PIN 以删除账户数据";
+"pin.unlock_settings" = "解锁设置";
+"motion.intensity.title" = "动画强度";
+"motion.intensity.full" = "完整";
+"motion.intensity.reduced" = "减弱";
+"settings.ui_sounds.title" = "界面音效";
+"settings.ui_sounds.desc" = "用于下载、刷新和收藏的短音效";
+"gate.continue_with_format" = "继续使用 %@";
+"gate.all_expired.title" = "所有订阅均已过期";
+"gate.all_expired.message" = "每个已保存的订阅都已过期。在下方添加新的，或续订现有的。";
+"playlists.make_default" = "设为默认";
+"playlists.default_badge" = "默认";
+"playlists.change_server" = "更改服务器地址";
+"playlists.health.responds" = "正常响应";
+"playlists.health.refused" = "无响应";
+"playlists.health.expired" = "已过期";
+"playlists.health.unknown" = "尚未检查";
+"playlists.recovery.title" = "此播放列表无响应";
+"playlists.recovery.message" = "上次检查无法连接此播放列表。请重试、切换播放列表或检查服务器地址。";
+"playlists.recovery.switch" = "切换播放列表";
+"playlists.recovery.add_new" = "添加新的";
+"playlists.reorder" = "重新排序播放列表";
+"download.a11y.tap_download" = "点按下载";
+"download.a11y.queued_value" = "已排队。点按取消";
+"download.a11y.downloading_value" = "正在下载，%d%%。点按取消";
+"download.a11y.completed_value" = "已下载。点按删除";
+"download.a11y.failed_value" = "下载失败。点按重试";
+"home.refresh.updated" = "已更新 ✓";
+"home.last_updated_format" = "已更新 %@";
+"home.switch_playlist" = "切换播放列表";
+"home.browse_categories" = "浏览分类";
+"continue_watching.remove" = "从继续观看中移除";
+"home.continue.removed" = "已从继续观看中移除";
+"series.specials" = "特别篇";
+"series.seasons_count_format" = "%d 季";
+"series.new_episodes_format" = "%d 集新剧集";
+"series.download_season" = "下载整季";
+"detail.play_next_unwatched" = "播放下一集未观看的";
+"detail.collection" = "合集";
+"detail.versions" = "版本";
+"watchlist.title" = "观看列表";
+"watchlist.empty" = "您的观看列表为空";
+"home.collections" = "合集";
+"movie.format" = "格式";
+"download.file_size_format" = "文件大小 %@";
+"sort.release_year" = "发行年份";
+"settings.title" = "设置";
+"gate.remove_account" = "移除账户";
+"gate.remove_account.title" = "移除此账户？";
+"gate.remove_account.message" = "这将移除 %@ 以及它在此设备上存储的一切 — 其目录、收藏、观看历史和下载。此操作无法撤销。";
+"settings.about.licenses.title" = "许可证与致谢";
+"settings.legal.license.body" = "Super X 基于 Another IPTV Player 构建，根据 MIT 许可证使用：\n\nMIT License\n\nCopyright 2025 Another IPTV Player\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER  DEALINGS IN THE SOFTWARE.";
+"live.card.hide_category" = "隐藏\"%@\"";
+
+// MARK: - Build 61 (b3)
+"settings.playback.title" = "播放";
+"settings.appearance.title" = "外观";
+"settings.appearance.system" = "跟随系统";
+"settings.appearance.light" = "浅色";
+"settings.appearance.dark" = "深色";
+"settings.buffer.title" = "缓冲大小";
+"settings.buffer.low" = "低";
+"settings.buffer.default" = "默认";
+"settings.buffer.high" = "高";
+"settings.play_last.title" = "启动时播放上次的频道";
+"settings.play_last.desc" = "应用打开时，继续播放最近观看的直播频道。";
+"parental.locked.title" = "已锁定的分类";
+"parental.locked.need_pin" = "请先在上方设置家长 PIN——锁定的分类需要用该 PIN 打开。";
+"parental.locked.empty" = "此播放列表尚未加载任何分类。";
+"parental.locked.unlock_session" = "为本次会话解锁全部";
+"parental.locked.enter_pin" = "此分类已锁定。输入家长 PIN 以打开。";
+"parental.hidden_channels.title" = "已隐藏的频道";
+"parental.hidden_channels.empty" = "此播放列表没有隐藏的频道。";
+"parental.hidden_channels.unhide" = "显示";
+"parental.hidden_channels.unhide_all" = "全部显示";
+"parental.hidden_channels.unknown_format" = "频道 %@";
+"storage.title" = "存储空间";
+"storage.cache" = "缓存";
+"storage.clear_cache" = "清除";
+"subscription.expired_format" = "已于 %@ 过期";
+"support.title" = "支持";
+"support.faq.title" = "常见问题";
+"support.faq.q1" = "Super X 提供频道或订阅吗？";
+"support.faq.a1" = "不提供。Super X 只是一个播放器，不包含任何频道、播放列表或订阅。您添加从自己的提供商处获得的播放列表或 Xtream 账户，Super X 为您播放。";
+"support.faq.q2" = "我的数据存储在哪里？";
+"support.faq.a2" = "一切都保存在本设备上：您的播放列表、收藏、观看历史、下载和设置都存储在应用本地。Super X 没有服务器，您的观看信息不会被上传或跟踪。";
+"support.faq.q3" = "某个频道或电影无法播放，我该检查什么？";
+"support.faq.a3" = "大多数播放问题来自提供商一侧：订阅已过期、账户连接数达到上限，或提供商服务器宕机。请在“订阅”页面查看到期日期，并在设置中运行“测试连接”，以通俗的语言查看结果。";
+"support.faq.q4" = "家长 PIN 保护什么？";
+"support.faq.a4" = "PIN 保护以下操作：关闭成人内容过滤、删除所有应用数据、在设置锁开启时打开设置，以及您在“已锁定的分类”中锁定的任何分类。锁定的分类在输入 PIN 之前无法打开。PIN 仅存储在本设备的钥匙串中，永远不会包含在备份中。";
+"support.faq.q5" = "如何将我的设置迁移到新设备？";
+"support.faq.a5" = "在设置中，使用备份将您的设置、播放列表、收藏和稍后观看列表导出为文件，然后在新设备上导入该文件。出于安全考虑，设置导出不包含播放列表密码——导入时系统会要求您重新输入。另有包含密码的完整备份，应用在创建前会明确警告您。";
+"support.faq.q6" = "为什么我的订阅显示已过期？";
+"support.faq.a6" = "到期日期和时间来自您自己的提供商面板——与应用登录时提供商给出的答复相同。该时刻过后，提供商会停止推流，Super X 会将订阅显示为已过期并阻止播放。向提供商续订后，应用下次验证账户时日期会自动更新。";
+"support.diagnostics.copy" = "复制诊断信息";
+"support.diagnostics.playlists_format" = "播放列表：%d（%d 个 Xtream，%d 个 M3U）";
+"support.diagnostics.language_format" = "语言：%@";
+"danger.title" = "危险区域";
+"danger.continue" = "继续";
+"danger.sign_out_all" = "退出所有播放列表";
+"danger.sign_out_all.desc" = "从本设备移除每个已保存的播放列表及其数据。应用设置会保留。";
+"danger.sign_out_all.message" = "每个已保存的播放列表、其目录、收藏、观看历史和下载都将从本设备移除。";
+"danger.sign_out_all.final_title" = "退出所有播放列表？";
+"danger.sign_out_all.final_message" = "这是最后一次确认。重新登录需要您的提供商信息。";
+"danger.sign_out_all.final_confirm" = "退出全部";
+"danger.erase" = "抹除所有应用数据";
+"danger.erase.desc" = "播放列表、收藏、历史、下载、PIN 和每一项设置——如同全新安装。";
+"danger.erase.message" = "应用在本设备上存储的一切都将被抹除：播放列表及其内容、收藏、观看历史、已下载文件、隐藏和锁定的分类、家长 PIN 以及所有设置。";
+"danger.erase.final_title" = "抹除所有应用数据？";
+"danger.erase.final_message" = "这是最后一次确认。在此抹除的内容无法恢复。";
+"danger.erase.final_confirm" = "抹除全部";
+"danger.error_message" = "部分数据无法移除。请重试。";
+"backup.import.summary_title" = "导入此备份？";
+"backup.import.summary_format" = "此备份包含 %d 个播放列表、%d 个收藏、%d 个稍后观看项目和 %d 项设置。在您确认之前不会应用任何内容。";
+"backup.import.done_library_format" = "已导入 %d 个播放列表 · %d 个收藏 · %d 个稍后观看项目";
+
+// MARK: - Build 61 (b4)
+"player.speed.title" = "播放速度";
+"player.sleep.title" = "睡眠定时器";
+"player.sleep.off" = "关闭";
+"player.sleep.minutes" = "%d 分钟";
+"player.sleep.end_of_episode" = "本集结束时";
+
+// MARK: - Build 61 (b5)
+"multiview.title" = "多画面";
+"multiview.two_panes" = "双画面";
+"multiview.four_panes" = "四画面";
+"multiview.no_channels" = "尚未加载直播频道。请先加载播放列表，然后打开多画面。";
+"multiview.select_channel" = "选择频道";
+"multiview.search_channels" = "搜索频道";
+
+// MARK: - Build 61 (b6)
+"gate.subtitle" = "IPTV • 播放列表登录";
+"settings.accent.flame" = "火焰";
+"home.expiry.expiring" = "您的订阅将在 %d 天后到期（%@）";
+"home.expiry.expired" = "您的订阅已于 %@ 到期";
+"home.expiry.dismiss" = "关闭";
+"splash.accessibility_label" = "Super X Pro Max";
+
+/* MARK: Build 61 (b2) */
+"download.error.corrupt_removed" = "下载的文件已损坏并已被移除。您可以重新下载。";
+"download.wifi_waiting" = "正在等待 Wi-Fi — 使用移动网络时下载已暂停。";
+"downloadcap.blocked" = "已达到下载存储上限。请删除一些下载或提高上限。";
+"downloadcap.title" = "存储上限";
+"downloadcap.used" = "全部下载";
+"external.infuse" = "Infuse";
+"external.share" = "分享链接";
+"external.title" = "在外部播放器中打开";
+"external.vlc" = "VLC";
+"queue.pause_all" = "全部暂停";
+"queue.paused" = "队列已暂停";
+"queue.resume_all" = "全部继续";
+"queue.title" = "下载队列";
+"record.failed" = "录制失败 — 无法录制该频道。";
+"record.interrupted" = "录制已中断";
+"record.recording" = "录制中…";
+"record.start" = "录制";
+"record.status_format" = "%@ · %@";
+"record.stop" = "停止录制";
+"record.title" = "录制";
+"reorder.reset" = "重置顺序";
+"reorder.title" = "重新排列频道";
+
+/* MARK: Build 61 (b8) */
+"channels.hide" = "隐藏频道";
+"channels.number_format" = "频道 %@";
+"channels.pin" = "置顶频道";
+"channels.preview.now" = "正在播出";
+"channels.preview.play" = "播放";
+"channels.preview.title" = "频道预览";
+"channels.preview.alternate_sources" = "备用来源";
+"channels.unpin" = "取消置顶";
+"channels.view.grid" = "网格视图";
+"channels.view.list" = "列表视图";
+"filter.rating_min_format" = "评分 %d+";
+"filter.sort_year" = "年份";
+"groups.add_to_group" = "添加到分组";
+"groups.create" = "创建分组";
+"groups.delete" = "删除分组";
+"groups.empty" = "尚无分组。创建一个分组来整理您的收藏。";
+"groups.group_empty" = "此分组为空。";
+"groups.name_placeholder" = "分组名称";
+"groups.remove_item" = "从分组中移除";
+"groups.rename" = "重命名分组";
+"groups.title" = "收藏分组";
+"groups.unavailable" = "不可用";
+"meta.country" = "国家/地区";
+"newcontent.badge" = "新";
+"newcontent.banner.title" = "最新内容";
+"newcontent.count.channels_format" = "%@ 个新频道";
+"newcontent.count.episodes_format" = "%@ 集新剧集";
+"newcontent.count.movies_format" = "%@ 部新电影";
+"newcontent.count.series_format" = "%@ 部新剧集";
+"newcontent.empty" = "过去 7 天没有新内容。";
+"newcontent.group.channels" = "频道";
+"newcontent.group.movies" = "电影";
+"newcontent.group.series" = "剧集";
+"newcontent.recently_added" = "最近添加";
+"series.continue.next_format" = "下一集：%@";
+"series.continue.title" = "继续观看剧集";
+"series.mark_unwatched" = "标记为未观看";
+"series.mark_watched" = "标记为已观看";
+"series.progress.format" = "已观看 %d / %d 集";
+"series.progress.percent_format" = "已观看 %d%%";
+"series.progress.title" = "进度";
+"settings.show_empty_categories.desc" = "显示不包含任何内容的分类。";
+"settings.show_empty_categories.title" = "显示空分类";
+"watchlater.add" = "添加到稍后观看";
+"watchlater.remove" = "从稍后观看中移除";
+
+/* MARK: Build 61 (b9) */
+"datasaver.desc" = "在蜂窝网络连接时，暂停后台刷新和频道预热。";
+"datasaver.title" = "蜂窝网络省流模式";
+"deadchannels.clear.title" = "清除失效频道标记 (%d)";
+"deadchannels.hide.desc" = "连续三次播放失败的频道将从频道列表中隐藏。";
+"deadchannels.hide.title" = "隐藏失效频道";
+"loudness.desc" = "平衡音量过大和过小的频道（适用于使用 FFmpeg 引擎播放的流）。";
+"loudness.title" = "响度标准化";
+"perf.ttff.line" = "首帧时间：%d 个样本 · 最近 %d 毫秒 · 中位数 %d 毫秒";
+"repair.restored_message" = "本次更新无法升级您的媒体库，因此已从更新前自动创建的备份中恢复。您的播放列表、收藏和历史记录完好无损。请稍后再尝试更新应用。";
+"repair.restored_title" = "已从备份恢复媒体库";
+"sort.working_first" = "可播放优先";
+
+/* MARK: Build 61 (b10) */
+"addplaylist.error.bad_credentials" = "服务器未接受该用户名或密码。请检查后重试。";
+"addplaylist.error.empty" = "源已加载，但其中没有频道。请检查地址后重试。";
+"addplaylist.error.expired" = "此服务商账户已到期。请向您的服务商续订后重试。";
+"addplaylist.error.invalid_url" = "该地址似乎不正确。请检查服务器地址后重试。";
+"addplaylist.error.server" = "服务器拒绝了请求。请稍后重试。";
+"addplaylist.error.unreachable" = "无法连接服务器。请检查您的网络和服务器地址后重试。";
+"addplaylist.field.backup_url" = "备用服务器 URL（可选）";
+"addplaylist.field.backup_url.placeholder" = "http://backup.example.com";
+"addplaylist.progress.title" = "正在添加您的播放列表";
+"addplaylist.section.connection" = "连接";
+"addplaylist.stage.channels" = "正在加载频道";
+"addplaylist.stage.connecting" = "正在连接服务器";
+"addplaylist.stage.movies_series" = "正在加载电影和剧集";
+"addplaylist.stage.state.active" = "进行中";
+"addplaylist.stage.state.done" = "完成";
+"addplaylist.stage.state.failed" = "失败";
+"addplaylist.stage.state.pending" = "等待中";
+"addplaylist.stage.verifying" = "正在验证账户";
+"addplaylist.summary.compatibility" = "抽样检测的 %d 个流中有 %d 个可访问";
+"addplaylist.summary.compatibility.method" = "通过短暂打开每个抽样流进行检查 — 并非完整播放。";
+"addplaylist.summary.expiry" = "服务商订阅将于 %@ 到期";
+"addplaylist.summary.live" = "%@ 个直播频道";
+"addplaylist.summary.movies" = "%@ 部电影";
+"addplaylist.summary.provider_note" = "Super X 是免费的。任何订阅都是与您自己的电视服务商订立的，与 Super X 无关。";
+"addplaylist.summary.series" = "%@ 部剧集";
+"addplaylist.summary.title" = "播放列表已添加";
+"expired.message" = "您在服务商处的订阅已于 %@ 结束。";
+"expired.provider_note" = "Super X 是免费的 — 此订阅是与您的电视服务商订立的，与 Super X 无关。请向服务商续订，或切换或移除此播放列表。";
+"expired.remove" = "移除播放列表";
+"expired.renew" = "续订";
+"expired.renew.hint" = "打开此播放列表的设置以更新其信息";
+"expired.switch" = "切换播放列表";
+"expired.title" = "您的订阅已结束";
+"headers.backup.note" = "如果无法连接主服务器，应用将改用此地址。";
+"headers.custom" = "自定义请求头（可选）";
+"headers.custom.placeholder" = "名称: 值 — 每行一个";
+"headers.user_agent" = "User-Agent（可选）";
+"headers.user_agent.placeholder" = "自定义 User-Agent";
+"nightmode.footer" = "柔化过大的声音，使低音量时对白依然清晰。从下一个流开始生效，适用于使用内置 FFmpeg 引擎播放的内容。";
+"nightmode.section" = "对白 / 夜间模式";
+"nightmode.title" = "夜间模式（对白更清晰）";
+"player.a11y.favorite.hint" = "点按两次以添加到收藏或从收藏移除";
+"player.a11y.play_pause.hint" = "点按两次以播放或暂停";
+"player.a11y.track_settings.hint" = "打开音频、字幕和播放设置";
+"reducefx.desc" = "关闭微光、视差和繁重的视觉效果，并减少图片占用的内存。";
+"reducefx.title" = "减少特效";
+"searchhistory.clear" = "清除";
+"searchhistory.rerun.hint" = "再次运行此搜索";
+"searchhistory.title" = "最近搜索";
+"storage.clear_search_history" = "清除搜索历史";
+"storage.clear_search_history.confirm_message" = "这将移除您的最近搜索。无法撤销。";
+"storage.clear_search_history.confirm_title" = "清除搜索历史？";
+"storage.clear_watch_history" = "清除观看历史";
+"storage.clear_watch_history.confirm_message" = "这将移除继续观看、继续剧集和最近频道。无法撤销。";
+"storage.clear_watch_history.confirm_title" = "清除观看历史？";
+"subscription.status" = "状态";
+
+/* MARK: Build 61 (b12) */
+
+/* MARK: Build 61 (b13) */
+"metrickit.cpu_format" = "%d 次 CPU 异常";
+"metrickit.crashes_format" = "%d 次崩溃";
+"metrickit.disk_format" = "%d 次磁盘写入异常";
+"metrickit.hangs_format" = "%d 次卡顿";
+"metrickit.summary_format" = "iOS 诊断报告：%@。";
+"offline.banner" = "你已离线 — 正在显示已保存的内容";
+"offline.message" = "你已离线。此操作需要互联网连接 — 请检查连接后重试。";
+"offline.title" = "无连接";
+"onboarding.get_started" = "开始使用";
+"onboarding.next" = "下一步";
+"onboarding.page1.body" = "Super X 是为你已有的 IPTV 播放列表打造的播放器。它本身不提供频道或订阅。";
+"onboarding.page1.title" = "你的电视，你的播放列表";
+"onboarding.page2.body" = "使用 Xtream 账号登录或加载 M3U 播放列表链接 — 频道、电影和剧集立即呈现。";
+"onboarding.page2.title" = "几秒即可连接";
+"onboarding.page3.body" = "你的播放列表和观看历史只保存在这台设备上，仅通过你自己的 iCloud 同步 — 绝不会发送到我们的服务器。如果你开启进球提醒，我们的通知服务器只会接收你的推送令牌和你关注的球队。";
+"onboarding.page3.title" = "天生注重隐私";
+"onboarding.skip" = "跳过";
+"restored.notice_many_format" = "%d 个播放列表已自动恢复 — 无需登录。";
+"restored.notice_one" = "你的播放列表已自动恢复 — 无需登录。";
+"restored.title" = "播放列表已恢复";
+"sections.library" = "显示媒体库";
+"sections.matches" = "显示今日比赛";
+"sections.movies" = "显示电影";
+"sections.series" = "显示剧集";
+"speedtest.method_format" = "通过从服务商自己的服务器短时下载测得（样本 %@ MB），结果为近似值。";
+"speedtest.response_format" = "响应时间：%d 毫秒";
+"speedtest.run" = "测试连接与速度";
+"speedtest.throughput_format" = "下载速度：约 %@ Mbps";
+"speedtest.verdict.good" = "连接状况良好";
+"speedtest.verdict.unreachable" = "无法连接服务器";
+"speedtest.verdict.weak" = "连接较弱";
+"update.banner_format" = "Super X %@ 已发布";
+"update.dismiss" = "关闭";
+
+/* MARK: Build 61 (b7) */
+"b7.loader.loading" = "加载中";
+
+/* MARK: Build 61 (b14) */
+"player.a11y.skip_back_10" = "后退10秒";
+"player.a11y.skip_forward_10" = "前进10秒";
+"player.controls.lock" = "锁定控制";
+"player.controls.locked" = "控制已锁定";
+"player.controls.speed" = "速度";
+"player.controls.unlock_hold" = "长按解锁";
+"player.info.bitrate" = "码率";
+"player.info.buffer" = "缓冲";
+"player.info.network" = "网络";
+"player.info.resolution" = "分辨率";
+"player.info.title" = "流信息";
+
+/* MARK: Build 61 (b15) */
+"applock.enable" = "打开时锁定应用";
+"applock.enable.desc" = "每次打开 Super X 或返回应用时，要求使用 Face ID、设备密码或应用 PIN。";
+"applock.locked_desc" = "解锁后继续。";
+"applock.locked_title" = "Super X 已锁定";
+"applock.note" = "这会锁定整个应用。它与家长 PIN 不同，家长 PIN 仅锁定应用内的分类。";
+"applock.passcode_note" = "您始终可以使用设备密码解锁，因此永远不会被锁在外面。";
+"applock.pin_change" = "更改应用 PIN";
+"applock.pin_confirm_new" = "确认新应用 PIN";
+"applock.pin_digits_entered" = "已输入 %d 位数字";
+"applock.pin_enter" = "输入您的应用 PIN";
+"applock.pin_enter_current" = "当前应用 PIN";
+"applock.pin_enter_new" = "新应用 PIN";
+"applock.pin_mismatch" = "两次输入的 PIN 不一致。";
+"applock.pin_or" = "或使用您的应用 PIN";
+"applock.pin_remove" = "移除应用 PIN";
+"applock.pin_set" = "设置应用 PIN";
+"applock.pin_wrong" = "PIN 不正确。请重试。";
+"applock.title" = "应用锁";
+"applock.unlock" = "解锁";
+"applock.unlock_faceid" = "用 Face ID 解锁";
+"applock.unlock_passcode" = "用设备密码解锁";
+"applock.unlock_touchid" = "用 Touch ID 解锁";
+
+/* MARK: Build 61 (fa) */
+"audioonly.badge" = "纯音频";
+"audioonly.default.desc" = "直播频道仅以音频播放（无视频），除非按频道单独设置。可节省电量和流量。";
+"audioonly.default.title" = "默认纯音频";
+"audioonly.off" = "关闭纯音频";
+"audioonly.on" = "开启纯音频";
+
+// Build 63: matches detail / follow / extras (items 8b-12)
+/* Build 83: league browser + standings Short/Full modes. */
+
+/* Build 65: redesign surfaces (display, settings hub, EPG cards, match tabs, favorites shelves, downloads dashboard). */
+"display.accent" = "强调色";
+"display.automatic" = "自动";
+"display.automatic.desc" = "旋转设备时布局会自动适应——海报栏和网格会在竖屏与横屏之间重新排列。主题可跟随系统设置。";
+"display.density" = "主页间距";
+"display.density.comfortable" = "舒适";
+"display.density.compact" = "紧凑";
+"display.poster_size" = "海报大小";
+"display.poster_size.large" = "大";
+"display.poster_size.medium" = "中";
+"display.poster_size.small" = "小";
+"display.preview" = "预览";
+"display.preview.note" = "更改下方选项时，预览会实时更新。";
+"display.theme" = "主题";
+"display.title" = "显示";
+"download.dashboard.free" = "设备可用空间";
+"download.dashboard.items" = "下载";
+"download.dashboard.limit" = "上限";
+"download.dashboard.percent" = "已使用上限的 %d%%";
+"favorites.empty.all" = "尚无收藏。点击任意频道、电影或剧集上的星标即可添加到此处。";
+"favorites.shelf.channels" = "收藏的频道";
+"favorites.shelf.movies" = "收藏的电影";
+"favorites.shelf.series" = "收藏的剧集";
+
+"settings.hub.account" = "账户";
+"settings.hub.parental_locks" = "家长控制与锁定";
+"settings.hub.backup_data" = "备份与数据";
+"storage.unavailable.title" = "无法打开存储空间";
+"storage.unavailable.message" = "Super X 无法打开其存储空间。您保存的数据并未被删除。点按“重试”再尝试打开一次——如果问题仍然存在，重启应用可能会有所帮助。";
+"storage.unavailable.retry_failed" = "仍然无法打开存储空间。您的数据仍未被删除——请重启应用并重试。";
+"settings.hub.section_general" = "通用";
+"settings.hub.section_media" = "媒体";
+"settings.hub.section_security_data" = "安全与数据";
+"settings.hub.subtitles_audio" = "字幕与音频";
+"settings.hub.backup_restore" = "备份与恢复";
+"settings.hub.playlist_count_one" = "1 个播放列表";
+"settings.hub.playlists_count_format" = "%d 个播放列表";
+"settings.hub.active_until_format" = "有效期至 %@";
+
+/* Build 84: combined sports update */
+
+
+
+// Build 87: NHL/F1/tennis/golf/UFC, calendar, live wall,
+// player compare, gate tagline + import timeline states.
+"common.retry" = "重试";
+"gate.a11y.progress_announcement" = "正在加载：%d%%";
+"gate.import.back" = "返回";
+"gate.tagline" = "大片 • 现场活动 • 永久免费";
+"gate.import.checking_streams" = "正在检查直播流";
+"gate.import.current" = "当前";
+"gate.import.so_far" = "目前";
+"gate.import.auto_enter" = "加载完成后将自动进入。";
+"gate.import.expires" = "%@ 到期";
+"gate.import.checking_note" = "正在抽样检查直播流是否能播放";
+"catalog.count_of_total" = "%@ / %@";
+"live.group.count_format" = "%@ / %@";
+"player.channel_list.title" = "频道";
+"settings.hub.refresh" = "刷新";
+
+// Build 90
+"playlists.actions" = "播放列表操作";
+
+// MARK: - Build 91
+
+// MARK: - Build 91 (fixer)
+
+/* Build 92 additions */
+"playlists.last_refreshed_format" = "上次刷新：%@";
+"detail.more_from_director_format" = "更多%@的作品";
+
+/* Build 92 wave 2 */
+"notifications.reminder.match_format" = "%@ 对 %@";
+"notifications.reminders.title" = "比赛提醒";
+"pin.forgot" = "忘记 PIN？";
+"pin.forgot.auth_reason" = "确认您的身份以重置家长 PIN";
+"search.people" = "人物";
+"search.people_count_format" = "%d 个标题";
+
+// Build 93
+"backup.import.cancelled" = "导入已取消.未应用备份中的任何内容.";
+"backup.import.done_history_format" = "已导入 %d 个播放列表 · %d 个收藏 · %d 个稍后观看项目 · %d 条历史";
+"backup.import.passwords.message" = "此备份的播放列表保存时没有密码.请输入每个密码,然后点按\"存储\"以完成导入.在您存储之前,不会应用任何内容.";
+"backup.import.summary_history_format" = "此备份包含 %d 个播放列表、%d 个收藏、%d 个稍后观看项目、%d 条观看历史和 %d 项设置.在您确认之前,不会应用任何内容.";
+"download.empty.message_m3u" = "下载内容和直播录像会显示在这里。";
+"home.continue.placeholder" = "您观看的内容会显示在这里，随时继续观看。";
+"home.matches.placeholder" = "比赛日时，比分和结果会显示在这里。";
+"home.matches.none_today" = "今天没有直播或已结束的比赛。";
+"home.matches.load_failed" = "无法加载今日比赛。";
+"notifications.permission.allow" = "允许通知";
+"notifications.permission.off" = "通知已关闭";
+"notifications.permission.off_desc" = "当 Super X 的通知关闭时,即使在应用中已设置,比赛提醒和订阅提醒也不会送达.";
+"notifications.permission.on" = "已允许通知";
+"notifications.permission.on_desc" = "比赛提醒和订阅提醒可以送达给您.";
+"notifications.permission.open_settings" = "打开 iOS 设置";
+"notifications.permission.undecided" = "尚未允许通知";
+"notifications.permission.undecided_desc" = "在允许通知之前,Super X 无法发送比赛提醒或订阅提醒.";
+"onboarding.page4.body" = "在“比赛”中查看实时比分和赛程 — 免费，无需播放列表。下载电影、剧集和录像，离线观看。";
+"onboarding.page4.title" = "直播体育与下载";
+"settings.icloud.covers" = "将您的设置、收藏和观看历史同步到使用同一 iCloud 账户的其他设备.";
+"settings.icloud.last_synced_format" = "上次同步:%@";
+"settings.icloud.never_synced" = "尚未在此设备上同步";
+"settings.icloud.off" = "已关闭";
+"settings.icloud.off_desc" = "此设备上没有可用的 iCloud 账户,因此没有同步任何内容.";
+"settings.icloud.on" = "已开启";
+"settings.icloud.playlists_note" = "播放列表凭据存储在钥匙串中，仅通过您自己的 iCloud 钥匙串同步 — 它们永远不会到达我们的服务器。";
+"settings.icloud.title" = "iCloud 同步";
+"settings.sign_out.message" = "这将从此设备和您的 iCloud 钥匙串中删除每个播放列表保存的密码.您的播放列表、收藏和历史记录仍保留在此设备上.要再次使用某个播放列表,请在其账户页面(编辑)重新输入其密码.";
+"storage.database" = "目录与数据库";
+"storage.downloads" = "下载";
+"storage.image_cache_limit" = "图片缓存上限";
+"storage.image_cache_limit.desc" = "Super X 可用于频道徽标和海报的最大空间.最旧的图片会被先删除.";
+"storage.total" = "总计";
+"catchup.ago_days_format" = "%d 天前";
+"catchup.ago_hours_format" = "%d 小时前";
+"catchup.ago_minutes_format" = "%d 分钟前";
+"catchup.custom_start" = "自定义开始时间";
+"catchup.quick_title" = "快退";
+"catchup.title" = "回看";
+"catchup.window_days_format" = "可回看最近 %d 天";
+"channels.preview.category" = "分类";
+"channels.unavailable" = "不可用";
+"common.more_actions" = "更多操作";
+"detail.loading_movie" = "正在加载影片信息...";
+"detail.share" = "分享";
+"meta.age_rating" = "年龄分级";
+"meta.original_title" = "原始标题";
+"series.mark_season_unwatched" = "将本季标记为未观看";
+"series.mark_season_watched" = "将本季标记为已观看";
+"series.mark_series_unwatched" = "将剧集标记为未观看";
+"series.mark_series_watched" = "将剧集标记为已观看";
+
+/* Build 94 */
+"player.next_episode.button" = "下一集";
+"player.glass.appearance_hint" = "字体大小、颜色和背景";
+
+/* Build 95: Settings hub information architecture */
+"settings.hub.section_playlist_account" = "播放列表与账户";
+"settings.hub.section_playback" = "播放";
+"settings.hub.section_appearance" = "外观";
+"settings.hub.section_storage_data" = "存储与数据";
+"settings.hub.section_notifications" = "通知";
+"settings.hub.section_privacy_security" = "隐私与安全";
+"settings.hub.section_about" = "关于";
+"pin.shared.desc" = "这一个 PIN 同时保护设置、家长控制和应用锁。没有单独的应用 PIN。";
+"applock.enable.shared_desc" = "每次打开 Super X 或返回应用时，要求使用 Face ID、设备密码或您的 PIN。";
+"applock.shared_pin_note" = "应用锁使用与上方相同的 PIN——请在“家长 PIN”中设置、更改或移除它。";
+"applock.legacy_pin_note" = "此设备上仍保存着一个旧的单独应用 PIN。请将其移除——上方 PIN 现在是唯一的 PIN。";
+"settings.group.motion_sound" = "动态与声音";
+"record.error.input_open_failed" = "录制失败：无法打开源（%d）。";
+"record.error.no_video" = "录制失败：该频道没有视频流。";
+"record.error.output_open_failed" = "录制失败：无法创建录制文件（%d）。";
+"record.error.write_failed" = "录制失败：无法写入录制内容（%d）。";
+"record.error.read_failed" = "录制失败：无法读取源（%d）。";
+
+"detail.more_like_this_reason_genre" = "同类型 · %@";
+"detail.more_like_this_reason_person" = "有 %@ 出演";
+"detail.downloaded_size_format" = "已下载 · %@";
+
+// Build 96 (Settings gaps-close: #4, #6, #8, #10, #12, #13, #15, #16, #17, #9)
+"common.yes" = "是";
+"notifications.expiry_window.title" = "到期提醒";
+"notifications.expiry_window.days_format" = "提前 %d 天";
+"datasaver.active_now" = "当前已启用 — 您正使用蜂窝网络，因此后台刷新和预热已暂停。";
+"settings.playback.track_prefs.title" = "已记住的轨道选择";
+"settings.playback.track_prefs.audio_format" = "音频：%@";
+"settings.playback.track_prefs.subtitle_format" = "字幕：%@";
+"settings.playback.track_prefs.subtitle_off" = "字幕：关闭";
+"settings.playback.track_prefs.per_content" = "某些内容有各自的轨道选择。";
+"settings.playback.track_prefs.clear" = "清除轨道选择";
+"downloads.sort.size" = "大小";
+"downloads.auto_delete.title" = "自动删除已观看内容";
+"downloads.auto_delete.days_format" = "%d 天后";
+"settings.account.trial" = "试用账户";
+"settings.account.created" = "账户创建日期";
+"settings.icloud.sync_now" = "立即同步";
+"settings.backup.last_format" = "上次备份：%@";
+"settings.backup.never" = "上次备份：从未";
+"settings.backup.excludes_downloads" = "备份包括播放列表、收藏、观看历史和设置 — 已下载的视频文件不包括在内，恢复后可重新下载。";
+"applock.relock.title" = "要求解锁";
+"applock.relock.immediately" = "立即";
+"favorites.remove_all" = "移除全部收藏";
+"favorites.remove_all.message_format" = "这将从此播放列表中移除全部 %d 个收藏。此操作无法撤销。";
+
+/* Build 96: sports gaps close */
+"player.aspect_center" = "1:1";
+"player.aspect_ratio_format" = "宽高比：%@";
+"browse.decade_format" = "%@年代 (%@)";

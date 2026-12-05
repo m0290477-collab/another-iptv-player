@@ -123,7 +123,7 @@ enum MiniPlayerCorner: Equatable {
 enum MiniPlayerMetrics {
     /// Gap between the card and the screen / safe-area edge.
     static let margin: CGFloat = 12
-    static let cornerRadius: CGFloat = 16
+    static let cornerRadius: CGFloat = 14
     /// Extra bottom space reserved for the bottom tab bar on compact widths so the
     /// card floats *above* it and the tabs stay tappable. iPad `.sidebarAdaptable`
     /// has no bottom bar, so callers pass 0 there. Standard UITabBar height.
@@ -182,6 +182,14 @@ struct MiniPlayerChrome: View {
     @ObservedObject var player: VideoPlayerController
     let cornerRadius: CGFloat
     let isLoading: Bool
+    /// Build 96 (W6, GAPS Player #13): display-only identity passed
+    /// from PlayerView (which already holds both) so the docked
+    /// card says WHAT is playing — title, LIVE badge for live, and
+    /// a progress line for VOD — instead of being an anonymous
+    /// thumbnail. Chrome layer only; the morph/drag machinery is
+    /// untouched.
+    let title: String
+    let isLiveStream: Bool
     let onExpand: () -> Void
     let onClose: () -> Void
     let onDragChanged: (CGSize) -> Void
@@ -196,14 +204,71 @@ struct MiniPlayerChrome: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(L("player.a11y.expand_mini_player"))
 
+            // Bottom identity strip: LIVE badge (the slim bar's own
+            // badge language) + title, over a gradient scrim, and a
+            // 2pt progress line on the card's bottom edge for
+            // non-live from the controller's published `position`.
+            // Hit-testing is off throughout so tap-to-expand and
+            // the drag keep working exactly as before.
+            VStack(spacing: 0) {
+                Spacer()
+                HStack(spacing: 6) {
+                    if isLiveStream {
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(Color.red)
+                                .frame(width: 6, height: 6)
+                            Text(L("player.live_badge"))
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.red.opacity(0.28), in: Capsule())
+                        .fixedSize(horizontal: true, vertical: false)
+                    }
+                    Text(title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .allowsTightening(true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 8)
+                .padding(.top, 14)
+                .padding(.bottom, isLiveStream ? 6 : 4)
+                .background(
+                    LinearGradient(
+                        colors: [.clear, .black.opacity(0.65)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                if !isLiveStream {
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Color.white.opacity(0.25)
+                            AppTheme.accent
+                                .frame(width: proxy.size.width
+                                    * CGFloat(min(max(player.position, 0), 1)))
+                        }
+                    }
+                    .frame(height: 2)
+                }
+            }
+            .allowsHitTesting(false)
+
             // Top row: play/pause on the leading (top-left, YouTube-style), close on the trailing.
             VStack {
                 HStack(alignment: .top) {
                     Group {
                         if isLoading {
-                            ProgressView()
-                                .progressViewStyle(.circular)
-                                .tint(.white)
+                            // Build 66 (W6, item 13): branded loader
+                            // VIEW swap only — same `isLoading`
+                            // condition, same 32x32 slot; the mini
+                            // player's loading logic is untouched.
+                            BrandedLoader(size: 20)
                                 .frame(width: 32, height: 32)
                         } else {
                             Button {
@@ -212,10 +277,10 @@ struct MiniPlayerChrome: View {
                                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                                     .font(.system(size: 15, weight: .bold))
                                     .foregroundStyle(.white)
-                                    .frame(width: 32, height: 32)
+                                    .frame(width: 36, height: 36)
                                     .background(.black.opacity(0.4), in: Circle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressScaleButtonStyle())
                             .accessibilityLabel(player.isPlaying ? L("player.a11y.pause") : L("player.a11y.play"))
                         }
                     }
@@ -226,15 +291,15 @@ struct MiniPlayerChrome: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.white)
-                            .frame(width: 26, height: 26)
+                            .frame(width: 32, height: 32)
                             .background(.black.opacity(0.45), in: Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressScaleButtonStyle())
                     .accessibilityLabel(L("common.close"))
                 }
                 Spacer()
             }
-            .padding(6)
+            .padding(8)
         }
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)

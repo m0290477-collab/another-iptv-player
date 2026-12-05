@@ -1,1 +1,2 @@
 "NSLocalNetworkUsageDescription" = "Para reproduzir via AirPlay, o vídeo é transmitido para a Apple TV pela rede local.";
+"NSFaceIDUsageDescription" = "O Super X usa o Face ID para desbloquear o app quando o bloqueio do app está ativado.";

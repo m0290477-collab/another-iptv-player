@@ -13,14 +13,45 @@ struct LiveChannelCategorySection: Identifiable, Equatable {
 
 extension LiveChannelCategorySection {
     /// Full live queue + per-category sections for the current Xtream playlist.
-    /// Players opened outside the main channel list (EPG guide, programme sheet)
+    /// Players opened outside the main channel list (search, favorites)
     /// use this so prev/next channel and the channel side panel keep working instead
     /// of being disabled by a single-item queue.
     @MainActor
     static func xtreamLiveQueue() -> (queue: [DBLiveStream], sections: [LiveChannelCategorySection]) {
         let store = PlaylistContentStore.shared
+        // Build 96 (ERRORS-X, X-1): apply the SAME visibility
+        // verdicts the browse surfaces apply before this queue /
+        // side-panel is built — the raw catalog buckets used to
+        // pass straight through, so channels in hidden categories,
+        // per-channel-hidden channels and (with "hide dead" on)
+        // dead channels re-entered prev/next and the panel here
+        // even though no browse surface shows them. The verdicts
+        // mirror `LiveStreamsView.recomputeFilter` / the Build 95
+        // AllLiveView queue fix (finding L6): hidden categories
+        // (`HiddenCategoryStore`, type "live"), hidden channels
+        // (`HiddenChannelStore.hiddenIds`) and dead channels
+        // (`ChannelHealthStore` + `ImportedSubtitleStore.contentKey`,
+        // only when `hideDeadEnabled`). No active playlist means
+        // no catalog is loaded (the store clears both together),
+        // so there is no queue to build.
+        guard let playlistId = store.activePlaylistId else { return (queue: [], sections: []) }
+        let hiddenCategories = HiddenCategoryStore.shared.hiddenIds(playlistId: playlistId, type: "live")
+        let hiddenChannels = HiddenChannelStore.shared.hiddenIds(playlistId: playlistId)
+        let deadKeys: Set<String> = ChannelHealthStore.hideDeadEnabled
+            ? ChannelHealthStore.shared.deadKeys() : []
         let sections = store.liveCategories.compactMap { cat -> LiveChannelCategorySection? in
-            let streams = store.liveStreamsByCategoryId[cat.id]?.map(\.stream) ?? []
+            guard !hiddenCategories.contains(cat.id) else { return nil }
+            var streams = store.liveStreamsByCategoryId[cat.id]?.map(\.stream) ?? []
+            if !hiddenChannels.isEmpty {
+                streams = streams.filter { !hiddenChannels.contains($0.streamId) }
+            }
+            if !deadKeys.isEmpty {
+                streams = streams.filter {
+                    !deadKeys.contains(ImportedSubtitleStore.contentKey(
+                        playlistId: playlistId, type: "live", streamId: String($0.streamId)
+                    ))
+                }
+            }
             guard !streams.isEmpty else { return nil }
             return LiveChannelCategorySection(id: cat.id, title: cat.name, streams: streams)
         }
@@ -59,8 +90,12 @@ struct PlayerView: View {
     var containerExtension: String? = nil
     /// M3U kanal bazlı User-Agent (#EXTVLCOPT / #KODIPROP); motora load'da geçirilir.
     var userAgent: String? = nil
-    /// EPG lookup key for the live channel; drives the in-player now-playing strip.
-    var epgChannelKey: String? = nil
+    /// Build 94 (compat): per-channel referrer (#EXTVLCOPT:http-referrer /
+    /// EXTINF attribute / Kodi pipe), sent as the Referer header on load.
+    var referrer: String? = nil
+    /// Build 61 (FA, F-2/G2): the active playlist's parsed custom
+    /// headers; reaches the engine's KSOptions alongside the UA.
+    var customHeaders: [String: String] = [:]
     /// Catch-up playback must not write watch history (would overwrite the live row).
     var suppressWatchHistory: Bool = false
 
@@ -100,7 +135,8 @@ struct PlayerView: View {
             resumeTimeMs: resumeTimeMs,
             containerExtension: containerExtension,
             userAgent: userAgent,
-            epgChannelKey: epgChannelKey,
+            referrer: referrer,
+            customHeaders: customHeaders,
             suppressWatchHistory: suppressWatchHistory,
             isFavorite: isFavorite,
             onToggleFavorite: onToggleFavorite,
@@ -139,7 +175,10 @@ private struct PlayerViewImpl: View {
     var resumeTimeMs: Int? = nil
     var containerExtension: String? = nil
     var userAgent: String? = nil
-    var epgChannelKey: String? = nil
+    /// Build 94 (compat): per-channel referrer (see PlayerView).
+    var referrer: String? = nil
+    /// Build 61 (FA, F-2/G2): playlist custom headers (see PlayerView).
+    var customHeaders: [String: String] = [:]
     var suppressWatchHistory: Bool = false
 
     /// Opsiyonel favori butonu — yalnız ikisi de set ise topChrome'da gösterilir.
@@ -176,39 +215,78 @@ private struct PlayerViewImpl: View {
     @Environment(\.playerOverlayMinimize) private var playerOverlayMinimize
     @Environment(\.playerOverlayExpand) private var playerOverlayExpand
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.layoutDirection) private var layoutDirection
-    @Environment(\.epgSnapshot) private var epgSnapshot
-
-    /// Current programme for the live channel, if EPG data is available.
-    private var currentNowNext: EPGNowNext? {
-        guard isLiveStream, let key = epgChannelKey else { return nil }
-        return epgSnapshot?[key]
-    }
-
     @State private var showControls = true
     @State private var timer: Timer?
     @State private var saveHistoryTimer: Timer?
     @State private var hasInitialSeeked = false
-    @AppStorage("player.debugOverlayEnabled") private var showDebugOverlay = false
+    // Build 96 (W6, GAPS P0-9): the `player.debugOverlayEnabled`
+    // AppStorage is GONE — build 95 removed the only toggle that
+    // could set it (the track-settings Developer section), leaving
+    // a persisted `true` from an older build rendering raw engine
+    // telemetry over video with no way to turn it off. The render
+    // block below is removed with it; the user-facing stream-info
+    // overlay (V4) keeps the same engine values in readable form.
     @AppStorage("player.videoAspectMode") private var videoAspectModeRaw = VideoAspectMode.fit.rawValue
     @AppStorage("player.pipEnabled") private var pipEnabled = true
     @AppStorage("player.continuePlayingInBackground") private var continuePlayingInBackground = true
     @AppStorage("player.speedUpOnLongPress") private var speedUpOnLongPress = true
+    /// Build 96 (W6, GAPS Player #10): one-time gesture hint card —
+    /// set forever once the user dismisses it.
+    @AppStorage("player.gestureHintsSeen") private var gestureHintsSeen = false
     @AppStorage("player.autoPlayNextEpisode") private var autoPlayNextEpisode = true
 
     @State private var isScrubbing = false
     @State private var scrubValue: Double = 0
     @State private var lockedSliderValue: Double?
     @State private var sliderUnlockGeneration = 0
-    @State private var showTrackSettings = false
-    @State private var showSubtitleAppearance = false
+    /// Build 94 (B4): the ONE glass panel hosting every player menu
+    /// (speed / audio / subtitles / sleep / subtitle appearance).
+    /// Build 95 (dedup): the track-settings / gear page joins it as
+    /// `.trackSettings` — the old `showTrackSettings` sheet state is
+    /// gone; there is no player sheet left.
+    @State private var activeGlassPanel: PlayerGlassPanelKind?
+    /// Build 94 (B4): subtitle-appearance draft edited inside the
+    /// glass panel; every change is live-applied to the player.
+    @State private var subtitlePanelDraft = SubtitleAppearancePersistence.load()
+    /// Build 94 (B4): standalone edge-slider visibility — revealed
+    /// by edge-area drags and slider interaction, auto-hides ~2 s
+    /// after the last interaction.
+    @State private var edgeSlidersVisible = false
+    @State private var edgeSlidersToken: UInt64 = 0
     @State private var isFastForwarding = false
     @State private var pipManualSignal = 0
     @State private var isPreparingAirPlay = false
     @State private var airPlayPickerSignal = 0
     @State private var bitrateSamples: [(time: Date, bps: Double)] = []
     @State private var aspectToastText: String?
+    @State private var aspectToastIconName: String?
     @State private var aspectToastToken: UInt64 = 0
+
+    // MARK: - Build 61 (B14, V-pack) control-layer state
+    /// V2 screen lock: while true the chrome renders only the unlock capsule.
+    @State private var controlsLocked = false
+    /// V4 stream-info overlay visibility (top-bar info affordance).
+    @State private var showStreamInfo = false
+    /// V1 sleep row drives B4's PlaybackSleepTimer engine (shared singleton,
+    /// formerly driven from the track-settings sheet).
+    @ObservedObject private var sleepTimer = PlaybackSleepTimer.shared
+    /// Build 61 (FA, X5): zap-sweep trigger — bumped when the live
+    /// zap event arrives (posted by the center-cluster prev/next
+    /// buttons); the chrome-edge sweep view observes this value.
+    @State private var zapSweepTrigger = 0
+    /// V3 additive swipe state: direction locks on first significant movement.
+    private enum SwipeGestureKind {
+        case seek
+        case brightness
+        case volume
+    }
+    @State private var swipeKind: SwipeGestureKind?
+    @State private var swipeStartTimeMs: Int64 = 0
+    @State private var swipeStartLevel: Double = 0
+    @State private var swipeSeekTargetMs: Int64?
+    @State private var swipeLevelValue: Double?
 
     /// Dizi bölümü bitince sonraki bölüme otomatik geçiş geri sayımı. Token, iptal sonrası
     /// gecikmiş tick'lerin sayacı yeniden canlandırmasını engeller; `handled` bayrağı kullanıcı
@@ -435,6 +513,18 @@ private struct PlayerViewImpl: View {
         !(player.playbackFailureMessage ?? "").isEmpty
     }
 
+    /// Build 96 (W6, GAPS Player #3): the pre-establishment loader
+    /// caption. The percent is the engine's own buffer-fill value
+    /// (`cacheBufferingState`, clamped 0–100 — the value the debug
+    /// formatter already printed as `%.0f%%`); while the engine
+    /// reports 0 the honest fallback is the plain Loading label,
+    /// never an invented number.
+    private var loadingCaptionText: String {
+        let pct = Int(max(0, min(100, player.cacheBufferingState)).rounded())
+        if pct > 0 { return L("player.loading.percent", pct) }
+        return L("common.loading")
+    }
+
     /// Orta tuşta bekleme göstergesi: mpv `pause=no` olsa bile gerçek pipeline (`FILE_LOADED` / `PLAYBACK_RESTART`) gelene kadar.
     /// Bitişte `END_FILE` kurulum bayrağını sıfırlar; bu durumda yükleniyor değil yeniden oynat gösterilir.
     private var isCenterTransportLoading: Bool {
@@ -595,6 +685,42 @@ private struct PlayerViewImpl: View {
         return ms >= 0 ? "SEEK \(ms)ms" : "SEEK --"
     }
 
+    // MARK: - Build 96 (W6, GAPS Player #16): stream-info values for users
+    //
+    // The user-invoked Stream Info panel used to print the debug
+    // formatters verbatim ("BUF OK A:177.5s C:184.5s 0%",
+    // "NET 5.23M/s", "DEC hw h264/aac AP✓") with two hard-coded
+    // English labels. These formatters render the SAME published
+    // engine numbers with localized labels and human units; the
+    // raw shorthand formatters above now serve no user surface.
+
+    /// Network throughput as a plain rate ("5.23M/s"), no prefix.
+    private var streamInfoNetworkText: String {
+        "\(formatBitrate(max(player.networkSpeedBps, 0)))/s"
+    }
+
+    /// Buffered-ahead as a duration ("3:04") from the published
+    /// `cacheAheadSeconds` — the readable form of the debug
+    /// formatter's `A:` field.
+    private var streamInfoBufferText: String {
+        formatMs(Int(max(player.cacheAheadSeconds, 0) * 1000))
+    }
+
+    /// One frame-rate number (the stream's own rate, falling back
+    /// to the render rate), not the debug "render/stream" pair.
+    private var streamInfoFpsText: String {
+        let fps = player.streamFPS > 0 ? player.streamFPS : player.renderFPS
+        return fps > 0 ? String(format: "%.0f", fps) : "--"
+    }
+
+    /// Codec names only ("h264 / aac") — no decoder-mode or
+    /// AirPlay-capability shorthand.
+    private var streamInfoCodecText: String {
+        let video = player.videoCodecName.isEmpty ? "--" : player.videoCodecName
+        let audio = player.audioCodecName.isEmpty ? "--" : player.audioCodecName
+        return "\(video) / \(audio)"
+    }
+
     private var sliderBinding: Binding<Double> {
         Binding(
             get: { displayedSliderPosition },
@@ -610,6 +736,16 @@ private struct PlayerViewImpl: View {
         }
     }
 
+    /// Build 95 (lead, GAPS P0): the failure banner's Retry —
+    /// re-runs this view's own load transition for the SAME
+    /// identity (clearing the applied marker makes
+    /// `applyPlaybackTransitionIfNeeded` perform the full load
+    /// again, exactly as a re-zap to the same channel would).
+    private func retryPlayback() {
+        appliedPlaybackIdentity = nil
+        applyPlaybackTransitionIfNeeded()
+    }
+
     var body: some View {
         GeometryReader { geo in
             let containerSize = geo.size
@@ -617,7 +753,12 @@ private struct PlayerViewImpl: View {
             let clampedProgress = min(max(miniProgress, 0), 1)
             let card = miniCardRect(container: containerSize, safeArea: outerSafeAreaInsets)
             let t = miniTransform(progress: clampedProgress, card: card, container: containerSize)
-            ZStack {
+            // Build 80 (fix round 1): the body chain is staged into
+            // sub-expressions — the single-expression chain exceeded
+            // the type-checker's budget (it gave up inside the
+            // teardown onDisappear). Staging changes nothing that
+            // renders: same views, same modifiers, same order.
+            let playerStage1 = ZStack {
                 // The whole mini-card group is repositioned by the live drag inside
                 // `MiniCardDragLayer`, which is the ONLY view that re-renders while dragging —
                 // the masked/scaled video below is evaluated once and merely re-offset, so the
@@ -687,6 +828,8 @@ private struct PlayerViewImpl: View {
                                 player: player,
                                 cornerRadius: MiniPlayerMetrics.cornerRadius,
                                 isLoading: isCenterTransportLoading,
+                                title: title,
+                                isLiveStream: isLiveStream,
                                 onExpand: { playerOverlayExpand?() },
                                 onClose: { performPlayerDismiss() },
                                 onDragChanged: { translation in
@@ -716,13 +859,31 @@ private struct PlayerViewImpl: View {
             // Mini kartta durum çubuğu her zaman görünür.
             .statusBarHidden(statusBarHiddenInCurrentMode)
         .onAppear {
-            log.info("Opening player: \(title, privacy: .public)")
+            // Build 63 (owner, item 3): the player owns the
+            // orientation lock while it is on screen (see
+            // `applyPlayerOrientation`). Nothing else in the app
+            // ever raised the browse portrait lock for the player,
+            // so rotating the phone during playback did nothing.
+            applyPlayerOrientation()
+        }
+        .onChange(of: overlayMode) { _, _ in
+            applyPlayerOrientation()
+        }
+        .onChange(of: controlsLocked) { _, _ in
+            // V2 screen lock freezes orientation too (item 3's
+            // lock rule); unlocking hands rotation back to the
+            // device.
+            applyPlayerOrientation()
+        }
+        .onAppear {
+            log.info("Opening player: \(title, privacy: .private)")
             resetTimer()
             player.setupAudioHandler()
             // Defer to the next run loop: the KSPlayer surface's view setup and
             // `play` can race within the same tick. First layout also relieves the main queue.
             DispatchQueue.main.async {
                 applyPlaybackTransitionIfNeeded()
+                armDefaultSleepTimerIfNeeded()
                 applySelectedAspectMode(force: true)
                 applySeriesEpisodeRemoteCommands()
                 if let v = volumeBackupDuringChannelBrowser {
@@ -759,11 +920,19 @@ private struct PlayerViewImpl: View {
                 return
             }
         }
+            let playerStage2 = playerStage1
         .onChange(of: playbackPresentationKey) { _, _ in
             player.setPlaybackPresentation(makePresentation())
         }
-        .onChange(of: currentNowNext?.now?.id) { _, _ in
-            player.setPlaybackPresentation(makePresentation())
+        // Build 61 (FA, X5): the zap event bumps the sweep trigger;
+        // the sweep itself lives in the chrome layer (see
+        // playerChromeAndVideo) and never touches the load path.
+        .onReceive(NotificationCenter.default.publisher(for: .superXLiveZap)) { _ in
+            zapSweepTrigger += 1
+        }
+        .onDisappear {
+            // Build 63 (item 3): hand the browse portrait lock back.
+            restoreBrowseOrientation()
         }
         .onDisappear {
             timer?.invalidate()
@@ -773,19 +942,20 @@ private struct PlayerViewImpl: View {
             saveWatchHistory(tags: historySaveTags)
             player.teardown()
         }
-        .sheet(isPresented: $showTrackSettings) {
-            PlaybackTrackSettingsSheet(player: player, showDebugOverlay: $showDebugOverlay, streamURL: url)
-                .presentationDragIndicator(.visible)
+            return playerStage2
+        .onChange(of: activeGlassPanel) { _, panel in
+            // Same guard the old track-settings sheet's onChange
+            // carried: an open panel cancels any in-flight
+            // interactive-dismiss tracking.
+            if panel != nil { resetInteractiveDismissTracking() }
         }
-        .sheet(isPresented: $showSubtitleAppearance) {
-            SubtitleAppearanceSheet(player: player)
-                .presentationDragIndicator(.visible)
-        }
-        .onChange(of: showTrackSettings) { _, isOpen in
-            if isOpen { resetInteractiveDismissTracking() }
-        }
-        .onChange(of: showSubtitleAppearance) { _, isOpen in
-            if isOpen { resetInteractiveDismissTracking() }
+        .onChange(of: subtitlePanelDraft) { _, newDraft in
+            // Build 94 (B4): LIVE subtitle preview — while the
+            // appearance glass panel is open, every draft change is
+            // applied to the playing video immediately (this also
+            // persists the settings and applies the delay, exactly
+            // what the sheet's Apply button used to do).
+            player.applySubtitleAppearanceSettings(newDraft)
         }
         .onChange(of: player.isSeekable) { _, _ in checkAndPerformResume() }
         .onChange(of: player.durationMs) { _, _ in checkAndPerformResume() }
@@ -841,6 +1011,27 @@ private struct PlayerViewImpl: View {
             && canGoToNextEpisode && onNextEpisode != nil
     }
 
+    /// Build 96 (W6, GAPS Player #4): the post-end surface renders
+    /// only when playback is genuinely over — non-live, state
+    /// `.ended`, no failure banner owning the screen, no
+    /// auto-advance countdown running, no glass panel or lock over
+    /// it. Chrome state only; nothing here touches the load path.
+    private var shouldShowStreamEndedSurface: Bool {
+        player.state == .ended && !isLiveStream && !hasPlaybackFailure
+            && autoAdvanceSecondsRemaining == nil
+            && activeGlassPanel == nil && !controlsLocked
+    }
+
+    /// Replay from the post-end surface: the exact seek-to-0 the
+    /// seek pill performs (`player.seek(to:)` fraction path),
+    /// followed by play through the centre button's own action.
+    private func replayFromEndedSurface() {
+        player.seek(to: 0)
+        if !player.isPlaying {
+            player.togglePlayPause()
+        }
+    }
+
     private func startAutoAdvanceCountdownIfEligible() {
         guard isAutoAdvanceEligible, !autoAdvanceHandledForCurrentEnd,
               autoAdvanceSecondsRemaining == nil else { return }
@@ -848,7 +1039,13 @@ private struct PlayerViewImpl: View {
         autoAdvanceToken &+= 1
         let token = autoAdvanceToken
         withAnimation(.easeOut(duration: 0.25)) {
-            autoAdvanceSecondsRemaining = 5
+            // Build 96 (W6, GAPS Player #14): 5 s was too short to
+            // read and cancel; 8 s sits in the top-tier 8–15 s
+            // range while staying inside the sleep timer's 10 s
+            // end-of-episode watch window (PlaybackSleepTimer), so
+            // an armed end-of-episode timer still catches the
+            // auto-advance start it exists to stop.
+            autoAdvanceSecondsRemaining = 8
         }
         scheduleAutoAdvanceTick(token: token)
     }
@@ -906,10 +1103,68 @@ private struct PlayerViewImpl: View {
         }
     }
 
+    // MARK: - Build 63 (item 3): device-rotation following
+
+    /// The orientation rule the owner asked for: while the player
+    /// is FULLSCREEN and the V2 screen lock is OFF, the interface
+    /// follows the device (rotate to landscape → fullscreen
+    /// landscape; rotate back → portrait). Screen lock ON freezes
+    /// the CURRENT orientation, exactly the pre-63 behaviour of a
+    /// locked player. The mini player and every non-player surface
+    /// stay under the browse lock (portrait on iPhone). iPad is
+    /// untouched (its browse lock already allows rotation).
+    /// Playback semantics and the V1–V6 control layout are not
+    /// touched — this only drives `AppDelegate.orientationLock`,
+    /// the app's existing orientation plumbing.
+    private func applyPlayerOrientation() {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        if overlayMode == .mini {
+            AppDelegate.setOrientationLock(
+                AppDelegate.browseOrientationLock,
+                forceOrientation: .portrait
+            )
+            return
+        }
+        if controlsLocked {
+            let scene = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first(where: { $0.activationState == .foregroundActive })
+                ?? UIApplication.shared.connectedScenes
+                    .compactMap { $0 as? UIWindowScene }.first
+            switch scene?.interfaceOrientation {
+            case .landscapeLeft:
+                AppDelegate.setOrientationLock(.landscapeLeft)
+            case .landscapeRight:
+                AppDelegate.setOrientationLock(.landscapeRight)
+            default:
+                AppDelegate.setOrientationLock(.portrait)
+            }
+        } else {
+            AppDelegate.setOrientationLock(.allButUpsideDown)
+        }
+    }
+
+    private func restoreBrowseOrientation() {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        AppDelegate.setOrientationLock(
+            AppDelegate.browseOrientationLock,
+            forceOrientation: .portrait
+        )
+    }
+
     private func applyPlaybackTransitionIfNeeded() {
         guard appliedPlaybackIdentity != playbackIdentity else { return }
         if let tags = historySaveTags {
             saveWatchHistory(tags: tags)
+        }
+        // Build 64 (A3-iii): the FIRST load of this presentation
+        // (no identity applied yet) is a fresh user-initiated load
+        // — mark it so a ladder wait shows the visible reconnecting
+        // state instead of a silent spinner. Later transitions on
+        // the preserved controller (zaps, episode switches) are
+        // the replacement loads the ladder was built for.
+        if appliedPlaybackIdentity == nil {
+            player.markNextLoadAsFreshPresentation()
         }
         appliedPlaybackIdentity = playbackIdentity
         historySaveTags = WatchHistoryTags(
@@ -941,7 +1196,10 @@ private struct PlayerViewImpl: View {
         videoZoomPan.pinchLive = 1
         videoPanCommitted = .zero
 
-        log.info("Load playback: \(self.playbackIdentity, privacy: .public)")
+        // Build 95 (security): log the stream id only — the full
+        // playback identity embeds the stream URL, which carries
+        // the provider credentials for Xtream sources.
+        log.info("Load playback: \(self.streamId, privacy: .public)")
         player.setImportedSubtitleContext(
             contentKey: ImportedSubtitleStore.contentKey(
                 playlistId: playlistId, type: type, streamId: streamId
@@ -954,11 +1212,44 @@ private struct PlayerViewImpl: View {
         }
         player.play(
             url: url, startSeconds: initialStartSeconds, isLiveStream: isLiveStream,
-            userAgent: userAgent
+            userAgent: userAgent, referrer: referrer, customHeaders: customHeaders
         )
+        // === Build 61 (FA, H1): audio-only for live channels. ===
+        // This present site is the one place that knows BOTH the
+        // channel identity (playlistId + streamId) and the active
+        // engine — `KSPlayerEngine.load` receives neither. On every
+        // presentation / zap the store's effective state for THIS
+        // channel is applied: on suspends video decoding on the
+        // engine just loaded; off restores it (channel change /
+        // unset). Live Xtream channels only — the store is keyed
+        // by the provider's Int stream id; M3U string ids and all
+        // non-live content are untouched.
+        if isLiveStream, type == "live", let liveStreamId = Int(streamId) {
+            player.engine.setVideoDecodingSuspended(
+                AudioOnlyStore.shared.isEnabled(playlistId: playlistId, streamId: liveStreamId)
+            )
+        }
+        // === End FA H1 ===
+        // Coordinator wiring (build 61, Item 9): keep a connected Cast
+        // receiver in sync with the stream this player just loaded.
+        GoogleCastService.shared.updateNowPlaying(url: url, title: title, isLive: isLiveStream)
         applySelectedAspectMode(force: true)
         player.setPlaybackPresentation(makePresentation())
         applySeriesEpisodeRemoteCommands()
+    }
+
+    /// Build 61 (FA, F-1/Z5): the settings pickers' "Default sleep
+    /// timer" (`player.defaultSleepTimerMinutes`) is the V1 sleep
+    /// row's SESSION default. It is applied once, when the player
+    /// presents: a stored default > 0 arms B4's PlaybackSleepTimer
+    /// with that many minutes — but only when no timer is already
+    /// active, so a timer the user armed (here or in a previous
+    /// presentation that is still counting down) is never reset,
+    /// and a default of 0 (Off) changes nothing.
+    private func armDefaultSleepTimerIfNeeded() {
+        let minutes = UserDefaults.standard.integer(forKey: "player.defaultSleepTimerMinutes")
+        guard minutes > 0, sleepTimer.mode == .off else { return }
+        sleepTimer.arm(minutes: minutes, player: player)
     }
 
     private func checkAndPerformResume() {
@@ -1300,7 +1591,7 @@ private struct PlayerViewImpl: View {
         DragGesture(minimumDistance: 22, coordinateSpace: .local)
             .onChanged { value in
                 if isMiniCommitted { return }  // mini card handles its own gestures
-                if showTrackSettings || showSubtitleAppearance { return }
+                if activeGlassPanel != nil { return }
                 if videoZoomScale > 1.02 || isScrubbing { return }
                 // While a 2x speed-hold is active it owns the touch until finger-up; the
                 // dismiss drag must not fight it (was the "drag-down vs long-press" conflict).
@@ -1365,7 +1656,7 @@ private struct PlayerViewImpl: View {
             }
             .onEnded { value in
                 if isMiniCommitted { return }
-                if showTrackSettings || showSubtitleAppearance {
+                if activeGlassPanel != nil {
                     resetInteractiveDismissTracking()
                     return
                 }
@@ -1503,6 +1794,7 @@ private struct PlayerViewImpl: View {
                     isSpeedHoldActive: isFastForwarding,
                     isSpeedHoldEnabled: speedUpOnLongPress
                         && player.isPlaying
+                        && !controlsLocked
                         && interactiveDismissAxis == nil,
                     edgeSliderTrackSize: CGSize(
                         width: isCompactWidth ? 52 : 64,
@@ -1526,7 +1818,23 @@ private struct PlayerViewImpl: View {
                     onVideoPanEnded: { translation in
                         handleVideoPanEnded(translation: translation)
                     },
-                    onVideoSurfaceTap: { onVideoSurfaceTap?() }
+                    onVideoSurfaceTap: { onVideoSurfaceTap?() },
+                    // Build 61 (B14, V3): additive swipes — disabled while
+                    // locked, zoomed, or mid-dismiss so pristine gestures win.
+                    swipeGesturesEnabled: !controlsLocked
+                        && videoZoomScale <= 1.02
+                        && interactiveDismissAxis == nil,
+                    onSurfacePanBegan: { location, container in
+                        handleSurfacePanBegan(location: location, container: container)
+                    },
+                    onSurfacePanChanged: { translation, location, container in
+                        handleSurfacePanChanged(
+                            translation: translation, location: location, container: container
+                        )
+                    },
+                    onSurfacePanEnded: { translation in
+                        handleSurfacePanEnded(translation: translation)
+                    }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .zIndex(1)
@@ -1560,6 +1868,14 @@ private struct PlayerViewImpl: View {
                     .opacity(fullChromeOpacity)
                     .zIndex(29)
 
+                    // Build 61 (B14, V2): while locked, the ONLY chrome is the
+                    // unlock capsule — every other control is unrendered (inert).
+                    if controlsLocked {
+                        lockedControlsChrome
+                            .opacity(fullChromeOpacity)
+                            .allowsHitTesting(miniProgress < 0.02)
+                            .zIndex(30)
+                    } else {
                     VStack(spacing: 0) {
                         topChrome
                         Spacer()
@@ -1570,7 +1886,23 @@ private struct PlayerViewImpl: View {
                     .padding(.leading, 12 + outerSafeAreaInsets.leading)
                     .padding(.trailing, 12 + outerSafeAreaInsets.trailing)
                     .padding(.top, outerSafeAreaInsets.top)
-                    .padding(.bottom, 12 + outerSafeAreaInsets.bottom)
+                    // Build 83 (item 1, owner): in LANDSCAPE the
+                    // bottom chrome floated — the 12 pt extra plus
+                    // the full 21 pt home-indicator inset stacked
+                    // into a ~33 pt dead band below the bar (his
+                    // red underlines), with the video squeezed
+                    // above it. Landscape now rests the chrome
+                    // group 8 pt off the bottom edge so the video
+                    // takes the reclaimed space; portrait keeps the
+                    // build-70 formula exactly (12 + the inset), so
+                    // the portrait fit guarantees do not regress.
+                    .padding(.bottom, geo.size.width > geo.size.height ? 8 : 12 + outerSafeAreaInsets.bottom)
+                    // Build 70: pin the chrome stack to the actual container width.
+                    // Unpinned, a too-wide child (the slim bar on portrait phones)
+                    // widens the whole stack past the screen and the enclosing
+                    // ZStack centers the overflow, pushing the top bar, the edge
+                    // sliders and the bar itself off both screen edges.
+                    .frame(width: geo.size.width)
                     // Kontroller güvenli alanın dışına çıkmasın — home indicator / app switcher
                     // jest bölgesinde scrub bar yanlışlıkla seek tetiklemesin diye alt safe area korunur.
                     .opacity(fullChromeOpacity)
@@ -1581,22 +1913,12 @@ private struct PlayerViewImpl: View {
                     .allowsHitTesting(miniProgress < 0.02)
                     .zIndex(30)
 
-                    if isLiveStream, let programme = currentNowNext?.now {
-                        PlayerProgrammeStrip(programme: programme)
-                            .frame(maxWidth: 240, alignment: .leading)
-                            .clipped()
-                            .padding(.leading, 20 + outerSafeAreaInsets.leading)
-                            .padding(.bottom, 20 + outerSafeAreaInsets.bottom)
-                            .frame(
-                                maxWidth: .infinity,
-                                maxHeight: .infinity,
-                                alignment: .bottomLeading
-                            )
-                            .allowsHitTesting(false)
-                            .transition(.opacity.combined(with: .move(edge: .bottom)))
-                            .opacity(fullChromeOpacity)
-                            .zIndex(31)
-                    }
+                    // Build 65 (Player style 2 'Rich Bar'): the
+                    // standalone bottom-left programme strip is
+                    // GONE — its content (programme title, time
+                    // range, progress) now lives inside the frosted
+                    // rich bar's identity row in
+                    // `bottomTransportChrome`, exactly once.
 
                     PlayerControlCenterStyleEdgeSliders(
                         player: player,
@@ -1604,11 +1926,86 @@ private struct PlayerViewImpl: View {
                         safeAreaInsets: outerSafeAreaInsets,
                         isCompactWidth: isCompactWidth
                     ) {
+                        revealEdgeSliders()
                         resetTimer()
                     }
                     .opacity(fullChromeOpacity)
                     .allowsHitTesting(miniProgress < 0.02)
                     .zIndex(32)
+                    } // end B14 V2 unlocked chrome
+                }
+
+                // Build 94 (B4): standalone edge sliders — revealed
+                // by an edge-area drag (or a brightness/volume swipe)
+                // even while the chrome is hidden; they auto-hide
+                // ~2 s after the last interaction (revealEdgeSliders).
+                if edgeSlidersVisible && !showControls && !controlsLocked {
+                    PlayerControlCenterStyleEdgeSliders(
+                        player: player,
+                        systemVolume: systemVolumeBridge,
+                        safeAreaInsets: outerSafeAreaInsets,
+                        isCompactWidth: isCompactWidth
+                    ) {
+                        revealEdgeSliders()
+                    }
+                    .opacity(fullChromeOpacity)
+                    .allowsHitTesting(miniProgress < 0.02)
+                    .transition(.opacity)
+                    .zIndex(32)
+                }
+
+                // Build 61 (B14, V4): stream-info overlay — REAL engine-reported
+                // values only, reusing the debug panel's existing formatters
+                // (resolution / bitrate / network / buffer / fps / codec).
+                if showControls && !controlsLocked && showStreamInfo {
+                    VStack {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                streamInfoRow(label: L("player.info.resolution"), value: playbackDebugResolutionText)
+                                streamInfoRow(label: L("player.info.bitrate"), value: playbackDebugBitrateText)
+                                streamInfoRow(label: L("player.info.network"), value: streamInfoNetworkText)
+                                streamInfoRow(label: L("player.info.buffer"), value: streamInfoBufferText)
+                                streamInfoRow(label: L("player.info.fps"), value: streamInfoFpsText)
+                                streamInfoRow(label: L("player.info.codec"), value: streamInfoCodecText)
+                            }
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.92))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            Spacer()
+                        }
+                        .padding(.top, 78 + outerSafeAreaInsets.top)
+                        .padding(.leading, 16 + outerSafeAreaInsets.leading)
+                        Spacer()
+                    }
+                    .allowsHitTesting(false)
+                    .opacity(fullChromeOpacity)
+                    .zIndex(34)
+                }
+
+                // Build 61 (B14, V3): minimal swipe indicator (seek preview /
+                // brightness / volume), visible only mid-gesture.
+                if let target = swipeSeekTargetMs {
+                    swipeIndicatorCapsule {
+                        HStack(spacing: 6) {
+                            Image(systemName: target >= swipeStartTimeMs ? "goforward.10" : "gobackward.10")
+                                .accessibilityHidden(true)
+                            Text(formatMs(Int(target)))
+                                .monospacedDigit()
+                        }
+                    }
+                    .zIndex(35)
+                } else if let level = swipeLevelValue, let kind = swipeKind {
+                    swipeIndicatorCapsule {
+                        HStack(spacing: 6) {
+                            Image(systemName: kind == .brightness ? "sun.max.fill" : "speaker.wave.2.fill")
+                                .accessibilityHidden(true)
+                            Text("\(Int((level * 100).rounded()))%")
+                                .monospacedDigit()
+                        }
+                    }
+                    .zIndex(35)
                 }
 
                 // Kontroller gizliyken de yükleme/buffering geri bildirimi: yavaş panel
@@ -1616,54 +2013,86 @@ private struct PlayerViewImpl: View {
                 // baş başa kalıyordu. Kontroller açıkken ortadaki buton zaten spinner
                 // gösterdiği için burada yalnızca !showControls durumunda çizilir.
                 if isCenterTransportLoading && !showControls {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .tint(.white)
-                        .scaleEffect(1.4)
-                        .padding(18)
-                        .background(.black.opacity(0.35), in: Circle())
-                        .allowsHitTesting(false)
-                        .opacity(fullChromeOpacity)
-                        .zIndex(25)
-                }
-
-                if showControls && showDebugOverlay {
-                    // Debug panel top-trailing, volume slider'ın ÜSTÜNDE render edilir
-                    // (zIndex slider'dan yüksek). topChrome'un altında, sağda ses slider'ını
-                    // kaplar.
-                    VStack {
-                        HStack {
-                            Spacer()
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text("RES \(playbackDebugResolutionText)")
-                                Text("FPS \(playbackDebugFpsText)")
-                                Text("BR \(playbackDebugBitrateText)")
-                                Text(playbackDebugFramesText)
-                                Text(playbackDebugCacheText)
-                                Text(playbackDebugAvSyncText)
-                                Text(playbackDebugNetText)
-                                Text(playbackDebugCodecText)
-                                Text(playbackDebugSeekText)
-                            }
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(.white.opacity(0.9))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        }
-                        .padding(.top, 78 + outerSafeAreaInsets.top)
-                        .padding(.trailing, 16 + outerSafeAreaInsets.trailing)
-                        Spacer()
+                    // X6 (B7): branded loader VIEW swap only — the
+                    // buffering/loading logic and this condition are
+                    // untouched; only the spinner's appearance changed.
+                    // Build 96 (W6, GAPS Player #3): one caption line
+                    // under the spinner — the engine-reported buffer
+                    // fill % (`cacheBufferingState`, the same value
+                    // the stream-info panel prints as a %), falling
+                    // back to the plain Loading label while the
+                    // engine reports 0. `bufferingProgress` is NOT
+                    // used: it is a 0.35 stub, not a measurement.
+                    // This block exists only pre-establishment
+                    // (`isCenterTransportLoading`), so the caption
+                    // never appears over established playback.
+                    VStack(spacing: 10) {
+                        BrandedLoader(size: 38)
+                            .padding(18)
+                            .background(.black.opacity(0.35), in: Circle())
+                        Text(loadingCaptionText)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.92))
+                            .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+                            .monospacedDigit()
                     }
                     .allowsHitTesting(false)
                     .opacity(fullChromeOpacity)
-                    .zIndex(33)
+                    .zIndex(25)
                 }
+
+                // Build 64 (A3-iii): a fresh load spending the
+                // reconnect ladder shows WHAT it is doing — the
+                // build-63 silent ~12 s absorption read as a dead
+                // tap. Status only (no controls, no hit testing);
+                // raised solely before establishment, so nothing
+                // ever appears over established playback (item 12d).
+                if player.isRetryingConnection {
+                    VStack {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .accessibilityHidden(true)
+                            Text(L("player.reconnecting"))
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.black.opacity(0.55), in: Capsule())
+                        Spacer()
+                    }
+                    .padding(.top, 60)
+                    .allowsHitTesting(false)
+                    .zIndex(26)
+                }
+
+                // Build 96 (W6, GAPS P0-9): the raw debug panel that
+                // used to render here (RES/FPS/BR/BUF/NET/DEC/SEEK
+                // shorthand over the video, gated by the persisted
+                // `player.debugOverlayEnabled` flag) is REMOVED. Its
+                // only enable toggle was deleted in build 95, so a
+                // stale `true` could pin engineer telemetry over
+                // playback forever. The user-invoked stream-info
+                // overlay above remains the one stats surface.
+
+                // Build 61 (FA, X5): zap sweep — a thin red-orange
+                // sweep along the TOP chrome edge on live channel
+                // change. Presentation only: 3pt tall, hit-testing
+                // off, under 200ms, gated by EffectsGate inside the
+                // view; it is NOT a full-screen overlay and cannot
+                // delay or cover the video's first frame.
+                VStack(spacing: 0) {
+                    ZapSweepView(trigger: zapSweepTrigger)
+                    Spacer(minLength: 0)
+                }
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+                .zIndex(36)
 
                 if let aspectToastText {
                     VStack {
                         HStack(spacing: 8) {
-                            Image(systemName: selectedAspectMode.iconName)
+                            Image(systemName: aspectToastIconName ?? selectedAspectMode.iconName)
                                 .font(.footnote.weight(.semibold))
                             Text(aspectToastText)
                                 .font(.footnote.weight(.semibold))
@@ -1685,6 +2114,24 @@ private struct PlayerViewImpl: View {
                     .opacity(fullChromeOpacity)
                     .zIndex(40)
                     .allowsHitTesting(false)
+                }
+
+                // Build 96 (W6, GAPS Player #10): one-time gesture
+                // hint card. The player's gesture layer (tap,
+                // sideways seek swipe, side brightness/volume
+                // swipes, long-press 2×) was completely
+                // undiscoverable. The card rides the chrome's own
+                // visibility — it renders only while the controls
+                // are already on screen (the opening chrome counts:
+                // the user just tapped Play), never pops over
+                // hidden-chrome playback, and dismissing it sets a
+                // persisted flag so it never returns.
+                if showControls && !controlsLocked && !gestureHintsSeen && activeGlassPanel == nil {
+                    gestureHintCard
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                        .padding(.horizontal, 24)
+                        .opacity(fullChromeOpacity)
+                        .zIndex(42)
                 }
 
                 if let seconds = autoAdvanceSecondsRemaining {
@@ -1729,6 +2176,141 @@ private struct PlayerViewImpl: View {
                     .zIndex(41)
                 }
 
+                // Build 96 (W6, GAPS Player #4): STREAM-ENDED
+                // surface. `.ended` used to be handled only by the
+                // series auto-advance countdown; everything else
+                // (movies, VOD, series with autoplay off or no next
+                // episode, a cancelled countdown) stopped on a plain
+                // play button, indistinguishable from paused at the
+                // last frame. This row renders ONLY once playback
+                // is over and no countdown owns the screen, so it
+                // interrupts nothing: Replay (the seek pill's own
+                // seek-to-0 + play), Next Episode when the existing
+                // callback exists, and Close.
+                if shouldShowStreamEndedSurface {
+                    HStack(spacing: 10) {
+                        Button {
+                            replayFromEndedSurface()
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "arrow.counterclockwise")
+                                    .font(.footnote.weight(.bold))
+                                    .accessibilityHidden(true)
+                                Text(L("player.replay"))
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(.white, in: Capsule())
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                        .accessibilityLabel(L("player.replay"))
+
+                        if canGoToNextEpisode, let onNextEpisode {
+                            Button {
+                                onNextEpisode()
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "forward.end.fill")
+                                        .font(.footnote.weight(.bold))
+                                        .accessibilityHidden(true)
+                                    Text(L("player.next_episode.button"))
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
+                                .background(.ultraThinMaterial, in: Capsule())
+                                .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+                            }
+                            .buttonStyle(PressScaleButtonStyle())
+                            .accessibilityLabel(L("player.a11y.next_episode"))
+                        }
+
+                        Button {
+                            performPlayerDismiss()
+                        } label: {
+                            Text(L("common.close"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
+                                .background(.ultraThinMaterial, in: Capsule())
+                                .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                        .accessibilityLabel(L("common.close"))
+                    }
+                    .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    .opacity(fullChromeOpacity)
+                    .zIndex(41)
+                }
+
+                // Build 94 (B4): NEXT-EPISODE button — the single
+                // sanctioned exception to silence-during-playback.
+                // Series only, only while the current episode is in
+                // its last 30 seconds, only when a next episode
+                // actually exists; never for live or movies, and
+                // never while locked or while a glass panel is open.
+                // It plays the next episode through the existing
+                // `onNextEpisode` advance path.
+                if shouldShowNextEpisodeButton {
+                    Button {
+                        onNextEpisode?()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "forward.end.fill")
+                                .font(.footnote.weight(.bold))
+                                .foregroundStyle(AppTheme.accent)
+                                .accessibilityHidden(true)
+                            Text(L("player.next_episode.button"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+                        .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(PressScaleButtonStyle())
+                    .accessibilityLabel(L("player.a11y.next_episode"))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.trailing, 16 + outerSafeAreaInsets.trailing)
+                    .padding(.bottom, (showControls ? 92 : 16) + outerSafeAreaInsets.bottom)
+                    .animation(.easeInOut(duration: 0.2), value: showControls)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    .opacity(fullChromeOpacity)
+                    .zIndex(41)
+                }
+
+                // Build 94 (B4): LIVE subtitle preview sample — while
+                // the appearance glass panel is open, a sample line
+                // (or the live cue, when one is showing) renders over
+                // the video in the in-progress draft style.
+                if activeGlassPanel == .subtitleAppearance {
+                    PlayerSubtitleSampleLine(
+                        settings: subtitlePanelDraft,
+                        text: liveSubtitleSampleText
+                    )
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
+                    .zIndex(44)
+                }
+
+                // Build 94 (B4): the ONE frosted-glass panel for all
+                // player menus (speed / audio / subtitles / sleep /
+                // subtitle appearance), floating over the video.
+                if let panelKind = activeGlassPanel {
+                    glassPanelOverlay(panelKind)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        .zIndex(45)
+                }
+
                 // Not: PiP placeholder UI kaldırıldı — sistem `AVPictureInPictureController`
                 // kendi "playing in picture in picture" mesajını otomatik gösteriyor.
 
@@ -1756,15 +2338,48 @@ private struct PlayerViewImpl: View {
                 // Hata banner'ı krom görünürlüğünden bağımsız: 5 sn auto-hide sonrası
                 // patlayan yayında kullanıcı sessiz siyah ekranla kalmasın.
                 if hasPlaybackFailure, let msg = player.playbackFailureMessage {
-                    HStack(alignment: .top, spacing: 6) {
-                        Image(systemName: "wifi.exclamationmark")
-                            .font(.caption.weight(.bold))
-                            .accessibilityHidden(true)
-                        Text(msg)
-                            .font(.caption2.weight(.semibold))
-                            .multilineTextAlignment(.leading)
-                            .lineLimit(3)
-                            .fixedSize(horizontal: false, vertical: true)
+                    // Build 95 (lead, GAPS P0): the banner is now
+                    // INTERACTIVE — Retry re-runs the load for this
+                    // identity, Close leaves the player. It was
+                    // hit-test-disabled, leaving a dead stream on a
+                    // silent black screen with no way out. (This
+                    // surface only exists when playback has already
+                    // failed, so buttons here never interrupt
+                    // playing video.)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .top, spacing: 6) {
+                            Image(systemName: "wifi.exclamationmark")
+                                .font(.caption.weight(.bold))
+                                .accessibilityHidden(true)
+                            Text(msg)
+                                .font(.caption2.weight(.semibold))
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(3)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        HStack(spacing: 10) {
+                            Button {
+                                retryPlayback()
+                            } label: {
+                                Text(L("common.retry"))
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(Color(red: 0.72, green: 0.12, blue: 0.14))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 5)
+                                    .background(Color.white, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            Button {
+                                performPlayerDismiss()
+                            } label: {
+                                Text(L("common.close"))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)
@@ -1777,10 +2392,6 @@ private struct PlayerViewImpl: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .padding(.leading, 12)
                     .padding(.bottom, (showControls ? 92 : 12) + outerSafeAreaInsets.bottom)
-                    .allowsHitTesting(false)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(L("player.playback_error"))
-                    .accessibilityValue(msg)
                     .opacity(fullChromeOpacity)
                     .zIndex(25)
                 }
@@ -1859,17 +2470,17 @@ private struct PlayerViewImpl: View {
         commitVideoPanClamp()
     }
 
-    /// Builds the Now Playing presentation, folding in the current EPG programme
-    /// (used as the Now Playing title on live channels).
+    /// Builds the Now Playing presentation. (Build 80, item 9:
+    /// the EPG programme fold-in is gone with the TV Guide — the
+    /// presentation is the channel/movie/series title only.)
     private func makePresentation() -> PlaybackPresentation {
-        let programme = currentNowNext?.now
-        return PlaybackPresentation(
+        PlaybackPresentation(
             title: title,
             subtitle: subtitle,
             artworkURL: artworkURL,
             isLive: isLiveStream,
-            programmeTitle: programme?.title,
-            programmeInterval: programme.map { DateInterval(start: $0.start, end: max($0.start, $0.stop)) }
+            programmeTitle: nil,
+            programmeInterval: nil
         )
     }
 
@@ -1915,7 +2526,7 @@ private struct PlayerViewImpl: View {
                     try history.save(db)
                 }
             } catch {
-                log.error("Failed to save watch history: \(error)")
+                log.error("Failed to save watch history: \(error.localizedDescription)")
             }
         }
     }
@@ -1927,42 +2538,56 @@ private struct PlayerViewImpl: View {
             glassIconButton(systemName: "xmark", size: 44) { performPlayerDismiss() }
                 .accessibilityLabel(L("common.close"))
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .shadow(color: .black.opacity(0.45), radius: 4, y: 1)
-                if let subtitle, !subtitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text(subtitle)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.78))
+            // Build 96 (W6, GAPS Player #9): while playback is on a
+            // TV (AirPlay external playback or a Cast presentation),
+            // the gear / Subtitles / Audio controls are hidden
+            // because the local engine is stopped — the row used to
+            // collapse silently, leaving the change unexplained.
+            // This status line sits in the top chrome (which only
+            // renders when the user summons it) and says why.
+            // Generic label only: neither the AirPlay route nor the
+            // Cast session exposes a device name to this layer, and
+            // no name is invented.
+            if player.isAirPlayPlaybackActive || player.isCastPresenting {
+                HStack(spacing: 6) {
+                    Image(systemName: player.isCastPresenting ? "tv" : "airplay.video")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                    Text(L("player.cast.playing_on_tv"))
+                        .font(.caption.weight(.semibold))
                         .lineLimit(1)
-                        .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
+                        .minimumScaleFactor(0.7)
+                        .allowsTightening(true)
                 }
-            }
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-            .layoutPriority(1)
-            // Long channel metadata must never push trailing controls off-screen.
-            .clipped()
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if let onNavigate = onNavigateToDetail {
-                    let targetId = (type == "series" ? seriesId : streamId) ?? streamId
-                    onNavigate(type, targetId)
-                    performPlayerDismiss()
-                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(L("player.cast.playing_on_tv"))
             }
 
+            // Build 95 (dedup, FIX A — owner-verified title twice):
+            // the playing title + subtitle NO LONGER render here.
+            // They rendered in this top bar AND again in the slim
+            // bar's identity segment below (top + bottom in
+            // portrait; both screen edges in landscape). The ONE
+            // surviving instance is `slimBarIdentitySegment` — the
+            // placement that carries the artwork thumbnail — and
+            // its tap-to-detail gesture moved there with it, so no
+            // information or action is lost. This bar keeps only
+            // the close button and the top actions.
+            Spacer(minLength: 0)
+
+            // Build 80 (item 7, player-style-flat): the glass
+            // capsule behind the top actions is gone — the thin
+            // icons sit directly on the video/gradient.
             HStack(spacing: 2) {
                 topChromeActions
             }
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 4)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
         }
         // The containing chrome already has 12pt + safe-area padding. A second
         // 20pt inset made the live-TV toolbar overflow on compact phones.
@@ -1975,14 +2600,20 @@ private struct PlayerViewImpl: View {
         if isCompactWidth {
             favoriteTopChromeAction
             airPlayTopChromeAction
+            castTopChromeAction
+            // Build 61 (B14, V2): screen-lock stays a direct top-bar button on
+            // compact too; V4 stream info lives in the overflow menu there.
+            groupedCapsuleButton(systemName: "lock.open") {
+                lockControls()
+            }
+            .accessibilityLabel(L("player.controls.lock"))
             compactTopChromeMoreMenu
         } else {
             favoriteTopChromeAction
 
-            groupedCapsuleButton(systemName: selectedAspectMode.iconName) {
-                cycleVideoAspectMode()
-            }
-            .accessibilityLabel(selectedAspectMode.accessibilityLabel)
+            // Build 95 (dedup): NO aspect button here — aspect/Fit
+            // already lives in the bottom control row (single
+            // instance, same `cycleVideoAspectMode` action).
 
             if canShowPiPTopChromeAction {
                 groupedCapsuleButton(systemName: "pip") {
@@ -1993,10 +2624,11 @@ private struct PlayerViewImpl: View {
 
             airPlayTopChromeAction
 
-            groupedCapsuleButton(systemName: "textformat.size") {
-                showSubtitleAppearance = true
-            }
-            .accessibilityLabel(L("player.a11y.subtitle_appearance"))
+            castTopChromeAction
+
+            // Build 95 (dedup): NO subtitle-appearance button here —
+            // the appearance editor already lives inside the bottom
+            // row's subtitles glass panel (single entry point).
 
             // Hide track settings only once playback is actually on the AirPlay
             // target (local engine stopped -> empty track list). Stays visible
@@ -2007,7 +2639,21 @@ private struct PlayerViewImpl: View {
                     openTrackSettings()
                 }
                 .accessibilityLabel(L("player.a11y.track_settings"))
+                // Build 61 (B10, Q24): accessibility MODIFIER ONLY — no layout/behaviour change.
+                .accessibilityHint(L("player.a11y.track_settings.hint"))
             }
+
+            // Build 61 (B14, V4): stream-info affordance (top bar, trailing).
+            groupedCapsuleButton(systemName: "info.circle") {
+                showStreamInfo.toggle()
+            }
+            .accessibilityLabel(L("player.info.title"))
+
+            // Build 61 (B14, V2): screen-lock button (top bar, trailing-most).
+            groupedCapsuleButton(systemName: "lock.open") {
+                lockControls()
+            }
+            .accessibilityLabel(L("player.controls.lock"))
         }
     }
 
@@ -2018,6 +2664,8 @@ private struct PlayerViewImpl: View {
                 toggle()
             }
             .accessibilityLabel(isFav ? L("favorites.remove") : L("favorites.add"))
+            // Build 61 (B10, Q24): accessibility MODIFIER ONLY — no layout/behaviour change.
+            .accessibilityHint(L("player.a11y.favorite.hint"))
         }
     }
 
@@ -2027,8 +2675,11 @@ private struct PlayerViewImpl: View {
             if player.needsAirPlayPreparation {
                 // UHF akışı: önce remux hazırlanır (loading), sonra seçici açılır.
                 if isPreparingAirPlay {
-                    ProgressView()
-                        .tint(.white)
+                    // Build 66 (W6, item 13): branded loader VIEW swap
+                    // only — same condition, same 40x34 slot in the
+                    // top-chrome capsule; the AirPlay prepare/picker
+                    // flow (`prepareAndPresentAirPlay`) is untouched.
+                    BrandedLoader(size: 24)
                         .frame(width: 40, height: 34)
                 } else {
                     groupedCapsuleButton(systemName: "airplay.video") {
@@ -2044,15 +2695,25 @@ private struct PlayerViewImpl: View {
         }
     }
 
+    // === Coordinator wiring (build 61, Item 9): Google Cast button beside
+    // the AirPlay action above; the button view itself lives in
+    // KSPlayerSurfaceView.swift (B5's hunk). ===
+    @ViewBuilder
+    private var castTopChromeAction: some View {
+        GoogleCastButton()
+            .frame(width: 40, height: 34)
+            .accessibilityLabel("Google Cast")
+    }
+    // === End coordinator wiring (Item 9) ===
+
     private var compactTopChromeMoreMenu: some View {
         Menu {
-            Button {
-                resetTimer()
-                cycleVideoAspectMode()
-            } label: {
-                Label(selectedAspectMode.accessibilityLabel, systemImage: selectedAspectMode.iconName)
-            }
-
+            // Build 95 (dedup): the aspect and subtitle-appearance
+            // entries are REMOVED from this overflow menu — both
+            // already live in the bottom control row (aspect cycles
+            // there; appearance opens from the subtitles glass
+            // panel). This menu keeps only what exists nowhere
+            // else on compact: PiP, track settings, stream info.
             if canShowPiPTopChromeAction {
                 Button {
                     resetTimer()
@@ -2060,13 +2721,6 @@ private struct PlayerViewImpl: View {
                 } label: {
                     Label(L("player.a11y.pip"), systemImage: "pip")
                 }
-            }
-
-            Button {
-                resetTimer()
-                showSubtitleAppearance = true
-            } label: {
-                Label(L("player.a11y.subtitle_appearance"), systemImage: "textformat.size")
             }
 
             if !player.isAirPlayPlaybackActive {
@@ -2077,6 +2731,15 @@ private struct PlayerViewImpl: View {
                     Label(L("player.a11y.track_settings"), systemImage: "gearshape")
                 }
             }
+
+            // Build 61 (B14, V4): stream info (compact overflow placement).
+            Button {
+                resetTimer()
+                showStreamInfo.toggle()
+            } label: {
+                Label(L("player.info.title"), systemImage: "info.circle")
+            }
+
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 17, weight: .semibold))
@@ -2085,7 +2748,7 @@ private struct PlayerViewImpl: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
         .accessibilityLabel(L("detail.show_more"))
     }
 
@@ -2104,7 +2767,14 @@ private struct PlayerViewImpl: View {
     }
 
     private func requestPictureInPicture() {
-        guard canEnterPiPNow else { return }
+        // Build 96 (W6, GAPS Player #12): a PiP tap that cannot be
+        // honoured (loading / buffering / paused) used to be a
+        // silent dead tap. It now answers with the transient toast
+        // and the reason; the honoured path is unchanged.
+        guard canEnterPiPNow else {
+            showTransientToast(L("player.pip.unavailable"), iconName: "pip")
+            return
+        }
         pipManualSignal += 1
     }
 
@@ -2117,8 +2787,10 @@ private struct PlayerViewImpl: View {
     }
 
     private func openTrackSettings() {
-        player.updateTracks()
-        showTrackSettings = true
+        // Build 95 (dedup): the gear now opens the SAME glass panel
+        // as every other player menu (kind `.trackSettings`),
+        // floating over the playing video — no full-screen sheet.
+        openGlassPanel(.trackSettings)
     }
 
     /// Top chrome sağ tarafında gruplu material capsule içinde kullanılan inline buton.
@@ -2132,13 +2804,13 @@ private struct PlayerViewImpl: View {
             action()
         } label: {
             Image(systemName: systemName)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 16, weight: .regular))
                 .foregroundStyle(.white.opacity(0.96))
-                .shadow(color: .black.opacity(0.25), radius: 2, y: 0.5)
+                .shadow(color: .black.opacity(0.3), radius: 3, y: 0.5)
                 .frame(width: 44, height: 44)  // HIG minimum dokunma hedefi
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
     }
 
     /// Compact horizontal size class'ta (iPhone) daha sıkı yerleşim — edge slider'lar için
@@ -2154,32 +2826,66 @@ private struct PlayerViewImpl: View {
     /// Alt gradient arkaplanı karartıyor, butonlar direkt üstünde durur.
     private var centerTransport: some View {
         HStack(spacing: transportSpacing) {
+            // Build 61 (B14, V1): VOD/catch-up center cluster is −10s / play /
+            // +10s (owner V1 text; was ±15s in pristine).
             if effectiveSeekable && !isCenterTransportLoading {
                 transparentTransportButton(
-                    systemName: "gobackward.15",
+                    systemName: "gobackward.10",
                     symbolSize: transportSkipSymbol,
                     hitFrame: transportSkipHit
                 ) {
-                    player.jump(seconds: -15)
+                    player.jump(seconds: -10)
                     UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
                 }
-                .accessibilityLabel(L("player.a11y.skip_back_15"))
+                .accessibilityLabel(L("player.a11y.skip_back_10"))
                 .disabled(hasPlaybackFailure)
                 .opacity(hasPlaybackFailure ? 0.4 : 1)
             }
 
-            centerPlayPauseOrLoadingButton
-
-            if effectiveSeekable && !isCenterTransportLoading {
+            // Build 61 (B14, V1): live center cluster is prev / next channel
+            // (moved here from the bottom row, which keeps only the list button).
+            if isLiveStream && showLiveChannelSkip && !isCenterTransportLoading {
                 transparentTransportButton(
-                    systemName: "goforward.15",
+                    systemName: "backward.end.fill",
                     symbolSize: transportSkipSymbol,
                     hitFrame: transportSkipHit
                 ) {
-                    player.jump(seconds: 15)
+                    // Build 61 (FA, X5): zap event for the chrome sweep.
+                    NotificationCenter.default.post(name: .superXLiveZap, object: nil)
+                    onPreviousChannel?()
+                }
+                .accessibilityLabel(L("player.a11y.previous_channel"))
+                .disabled(!canGoToPreviousChannel || hasPlaybackFailure)
+                .opacity(!canGoToPreviousChannel || hasPlaybackFailure ? 0.4 : 1)
+            }
+
+            centerPlayPauseOrLoadingButton
+
+            if isLiveStream && showLiveChannelSkip && !isCenterTransportLoading {
+                transparentTransportButton(
+                    systemName: "forward.end.fill",
+                    symbolSize: transportSkipSymbol,
+                    hitFrame: transportSkipHit
+                ) {
+                    // Build 61 (FA, X5): zap event for the chrome sweep.
+                    NotificationCenter.default.post(name: .superXLiveZap, object: nil)
+                    onNextChannel?()
+                }
+                .accessibilityLabel(L("player.a11y.next_channel"))
+                .disabled(!canGoToNextChannel || hasPlaybackFailure)
+                .opacity(!canGoToNextChannel || hasPlaybackFailure ? 0.4 : 1)
+            }
+
+            if effectiveSeekable && !isCenterTransportLoading {
+                transparentTransportButton(
+                    systemName: "goforward.10",
+                    symbolSize: transportSkipSymbol,
+                    hitFrame: transportSkipHit
+                ) {
+                    player.jump(seconds: 10)
                     UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
                 }
-                .accessibilityLabel(L("player.a11y.skip_forward_15"))
+                .accessibilityLabel(L("player.a11y.skip_forward_10"))
                 .disabled(hasPlaybackFailure)
                 .opacity(hasPlaybackFailure ? 0.4 : 1)
             }
@@ -2191,10 +2897,9 @@ private struct PlayerViewImpl: View {
     private var centerPlayPauseOrLoadingButton: some View {
         Group {
             if isCenterTransportLoading {
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .tint(.white.opacity(0.95))
-                    .scaleEffect(1.6)
+                // X6 (B7): branded loader VIEW swap only — same
+                // condition, same frame, zero logic change.
+                BrandedLoader(size: 42)
                     .frame(width: transportPlayHit, height: transportPlayHit)
                     .allowsHitTesting(false)
             } else {
@@ -2206,6 +2911,8 @@ private struct PlayerViewImpl: View {
                     player.togglePlayPause()
                 }
                 .accessibilityLabel(player.isPlaying ? L("player.a11y.pause") : L("player.a11y.play"))
+                // Build 61 (B10, Q24): accessibility MODIFIER ONLY — no layout/behaviour change.
+                .accessibilityHint(L("player.a11y.play_pause.hint"))
                 .disabled(hasPlaybackFailure)
                 .opacity(hasPlaybackFailure ? 0.4 : 1)
             }
@@ -2225,49 +2932,27 @@ private struct PlayerViewImpl: View {
             action()
         } label: {
             Image(systemName: systemName)
-                .font(.system(size: symbolSize, weight: .semibold))
+                .font(.system(size: symbolSize, weight: .regular))
                 .foregroundStyle(.white.opacity(0.96))
-                .shadow(color: .black.opacity(0.45), radius: 5, y: 1)
+                .shadow(color: .black.opacity(0.35), radius: 4, y: 1)
                 .frame(width: hitFrame, height: hitFrame)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
     }
 
-    /// Bölüm atlama ayrı; zaman çubuğu yalnızca `scrubTimelineCard` içinde.
+    /// Bölüm atlama ayrı; zaman çubuğu yalnızca alt çubuk içinde.
+    /// Build 66 (W6, item 11): the channel-list (guide) button that
+    /// used to sit in its own row above the bar now lives INSIDE
+    /// `slimPlayerBar` — same `glassIconButton`, same toggle
+    /// closure, same accessibility label; only its visual position
+    /// within the chrome changed.
     private var bottomTransportChrome: some View {
-        VStack(alignment: .trailing, spacing: 10) {
-            if showLiveChannelSkip || showLiveChannelListButton {
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    if showLiveChannelSkip {
-                        glassIconButton(systemName: "chevron.left.circle.fill", size: 44, symbolSize: 17) {
-                            onPreviousChannel?()
-                        }
-                        .accessibilityLabel(L("player.a11y.previous_channel"))
-                        .disabled(!canGoToPreviousChannel)
-                        .opacity(canGoToPreviousChannel ? 1 : 0.38)
-
-                        glassIconButton(systemName: "chevron.right.circle.fill", size: 44, symbolSize: 17) {
-                            onNextChannel?()
-                        }
-                        .accessibilityLabel(L("player.a11y.next_channel"))
-                        .disabled(!canGoToNextChannel)
-                        .opacity(canGoToNextChannel ? 1 : 0.38)
-                    }
-                    if showLiveChannelListButton, let toggle = onToggleLiveChannelSidePanel {
-                        glassIconButton(
-                            systemName: isLiveChannelSidePanelVisible ? "rectangle.bottomthird.inset.filled" : "rectangle.grid.1x2",
-                            size: 44,
-                            symbolSize: 17
-                        ) {
-                            toggle()
-                        }
-                        .accessibilityLabel(L("list.channel_list"))
-                    }
-                }
-                .padding(.horizontal, 12)
-            }
+        // Build 83 (item 1): spacing 10 → 6 — with the seek pill
+        // bottom-aligned in its row (see `vodSeekPill`), the
+        // pill-to-bar gap is now exactly this spacing instead of
+        // spacing + the pill row's dead half.
+        VStack(alignment: .trailing, spacing: 6) {
 
             if showSeriesEpisodeSkip {
                 HStack(spacing: 8) {
@@ -2309,32 +2994,214 @@ private struct PlayerViewImpl: View {
                 .padding(.horizontal, 12)
             }
 
+            // Build 81 (item 6, owner): the VOD seek control is
+            // its OWN row directly above the bar — a thick pill
+            // that covers nothing (the build-80 line sat ON the
+            // bar's top edge, overlapping the slab). Live renders
+            // no seek row (a live stream has no position).
             if !isLiveStream {
-                scrubTimelineCard
+                vodSeekPill
+            }
+
+            // Build 66 (W6, item 11): the Build 65 Rich Bar's
+            // stacked rows (identity row + control row + VOD seek
+            // card) are restyled into ONE slim bar (build 80,
+            // item 7: restyled again into the ultra-flat slab —
+            // flat translucent fill, no stroke/shadow). The bar's
+            // identity segment shows the title only (build 80,
+            // item 9 removed the EPG programme fold-in); every
+            // control keeps its exact action, menu and gesture
+            // behavior, and the bar rides the same show/hide
+            // chrome as before.
+            slimPlayerBar
+        }
+    }
+
+    // MARK: - Build 66 (W6, item 11) slim blurred player bar
+
+    /// The slim bar: ONE row, ~12% of screen height in landscape —
+    /// identity segment on the leading side, the existing controls
+    /// on the trailing side — over the same heavily blurred
+    /// flat translucent black slab (build 80, item 7; formerly
+    /// the material + black wash), so the
+    /// video stays clearly visible through it. (Build 81, item 6:
+    /// the seek control moved OFF this bar into its own pill row
+    /// above it — see `vodSeekPill`.)
+    /// Build 70: on a portrait phone the bar's single row (identity
+    /// segment + play/pause + the five fixed 48pt control columns)
+    /// is wider than the screen and cannot compress — the identity
+    /// texts are the only compressible part and they are already at
+    /// their minimum. In that layout the SAME bar stacks: identity
+    /// row on top, the unchanged control row centered below it.
+    /// Landscape and iPad keep the single row exactly as before.
+    private var useStackedPlayerBar: Bool {
+        horizontalSizeClass == .compact && verticalSizeClass == .regular
+    }
+
+    /// The bar's identity row: identity segment and the live
+    /// channel-list button — the leading portion of the single
+    /// row, and the top row of the stacked portrait layout.
+    /// Build 95 (dedup): no play/pause here — the center transport
+    /// cluster carries the ONE play/pause (and its loading state);
+    /// the bar used to render a second copy of both.
+    private var slimBarIdentityRow: some View {
+        HStack(spacing: 10) {
+            slimBarIdentitySegment
+            Spacer(minLength: 8)
+            if showLiveChannelListButton, let toggle = onToggleLiveChannelSidePanel {
+                glassIconButton(
+                    systemName: isLiveChannelSidePanelVisible ? "rectangle.bottomthird.inset.filled" : "rectangle.grid.1x2",
+                    size: 40,
+                    symbolSize: 16
+                ) {
+                    toggle()
+                }
+                .accessibilityLabel(L("list.channel_list"))
             }
         }
     }
 
-    /// iOS native player stili: kartsız, düz düzen; okunabilirlik alt gradient'ten gelir.
-    private var scrubTimelineCard: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(isScrubbing ? formatMs(Int(scrubValue * Double(player.durationMs))) : formatMs(Int(player.timeMs)))
-                .font(.footnote.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.white.opacity(0.95))
-                .shadow(color: .black.opacity(0.35), radius: 2, y: 0.5)
-                .frame(minWidth: 52, alignment: .leading)
+    private var slimPlayerBar: some View {
+        Group {
+            if useStackedPlayerBar {
+                VStack(spacing: 6) {
+                    slimBarIdentityRow
+                    HStack(spacing: 10) {
+                        Spacer(minLength: 0)
+                        // Build 61 (B14, V1): the ONE bottom control row —
+                        // Speed · Subtitles · Audio · Sleep · Aspect — kept
+                        // whole; only its labels render compact (see
+                        // `bottomRowLabel`).
+                        bottomControlRow
+                        Spacer(minLength: 0)
+                    }
+                }
+            } else {
+                HStack(spacing: 10) {
+                    slimBarIdentitySegment
+                    Spacer(minLength: 8)
+                    if showLiveChannelListButton, let toggle = onToggleLiveChannelSidePanel {
+                        glassIconButton(
+                            systemName: isLiveChannelSidePanelVisible ? "rectangle.bottomthird.inset.filled" : "rectangle.grid.1x2",
+                            size: 40,
+                            symbolSize: 16
+                        ) {
+                            toggle()
+                        }
+                        .accessibilityLabel(L("list.channel_list"))
+                    }
+                    // Build 61 (B14, V1): the ONE bottom control row —
+                    // Speed · Subtitles · Audio · Sleep · Aspect — kept
+                    // whole; only its labels render compact (see
+                    // `bottomRowLabel`).
+                    bottomControlRow
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: useStackedPlayerBar ? 102 : 52)
+        .background(
+            // Build 80 (item 7, player-style-flat): flat
+            // translucent slab — no material, no stroke.
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.black.opacity(0.48))
+        )
+        // Build 81 (item 6): no top-edge overlay line anymore —
+        // the seek control is the `vodSeekPill` row above the bar.
+        .padding(.horizontal, 4)
+    }
 
-            PlayerTimeline(
-                value: sliderBinding,
-                isSeekable: effectiveSeekable,
-                onEditingChanged: { editing in
-                    if editing {
-                        if isFastForwarding { applySpeedHoldEnded() }
+    /// Build 81 (item 6, owner — from his reference video of
+    /// another app's player): the VOD seek control as a THICK
+    /// PILL in its own row above the bar. ~30pt of visible pill
+    /// inside a 44pt touch row; the played portion fills with the
+    /// app's current accent; the current / total time sits
+    /// CENTERED INSIDE the pill and follows the finger live while
+    /// scrubbing; the whole pill is draggable. It replaces the
+    /// build-80 3pt line that rode the bar's top edge (the owner:
+    /// "مكانه لازم مايغطي شي" — its place must not cover
+    /// anything — "ويصير ثخين شوية" — and a bit thicker). The drag
+    /// drives the EXACT state and calls the old line drove through
+    /// `PlayerTimeline`: the drag updates `scrubValue` live (so
+    /// `displayedSliderPosition` follows the finger), and on
+    /// release it locks the slider value, calls
+    /// `player.seek(to:)`, clears `isScrubbing`, re-arms the
+    /// auto-hide timer and schedules the same 2.8 s lock release
+    /// guarded by `sliderUnlockGeneration`. The VoiceOver
+    /// adjustable action (±10 s jumps) and its label/value are the
+    /// old timeline's, unchanged. Flat styling, matching build
+    /// 80's player elements.
+    private var vodSeekPill: some View {
+        GeometryReader { proxy in
+            let width = max(proxy.size.width, 1)
+            // Same binding the old timeline read: `sliderBinding`
+            // (get = `displayedSliderPosition`).
+            let fraction = CGFloat(min(max(sliderBinding.wrappedValue, 0), 1))
+            let displayedMs = Int(sliderBinding.wrappedValue * Double(max(player.durationMs, 0)))
+            ZStack {
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.22))
+                        .frame(height: 30)
+                    // Build 96 (W6, GAPS Player #11): buffered-ahead
+                    // segment behind the played fill — the engine's
+                    // published `cacheAheadSeconds` past the current
+                    // position, as a fraction of the published
+                    // duration; clamped, and drawn only when it
+                    // actually extends past the played fraction.
+                    if player.durationMs > 0 {
+                        let bufferedFraction = CGFloat(min(max(
+                            (Double(player.timeMs) + player.cacheAheadSeconds * 1000)
+                                / Double(player.durationMs), 0), 1))
+                        if bufferedFraction > fraction {
+                            Capsule()
+                                .fill(Color.white.opacity(0.38))
+                                .frame(width: width * bufferedFraction, height: 30)
+                        }
+                    }
+                    Capsule()
+                        .fill(AppTheme.accent)
+                        .frame(width: width * fraction, height: 30)
+                }
+                // Build 96 (W6, GAPS Player #11): remaining time
+                // appended to the centred readout, computed from
+                // the same displayed position / duration the pill
+                // already formats; shown only with a real duration.
+                Text(seekPillTimeLabel(displayedMs: displayedMs))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .monospacedDigit()
+                    .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
+                    .allowsHitTesting(false)
+            }
+            // Build 83 (item 1): the 30 pt pill BOTTOM-aligns in
+            // its 44 pt touch row — centered, it left ~7 pt of
+            // dead space under the pill that read as part of the
+            // pill-to-bar gap in the owner's screenshot. The
+            // touch row itself is unchanged (still 44 pt, same
+            // gesture, same seek behaviour); the slack now sits
+            // ABOVE the pill, merged into the open video area.
+            .frame(height: 44, alignment: .bottom)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        guard effectiveSeekable else { return }
+                        if !isScrubbing {
+                            if isFastForwarding { applySpeedHoldEnded() }
+                            resetTimer()
+                            isScrubbing = true
+                            scrubValue = displayedSliderPosition
+                        }
+                        scrubValue = Double(min(max(gesture.location.x, 0), width) / width)
+                        // Each drag tick postpones auto-hide, as the
+                        // old timeline's onDragValue did.
                         resetTimer()
-                        isScrubbing = true
-                        scrubValue = displayedSliderPosition
-                    } else {
-                        let target = scrubValue
+                    }
+                    .onEnded { gesture in
+                        guard effectiveSeekable else { return }
+                        let target = Double(min(max(gesture.location.x, 0), width) / width)
+                        scrubValue = target
                         lockedSliderValue = target
                         player.seek(to: Float(target))
                         isScrubbing = false
@@ -2347,45 +3214,599 @@ private struct PlayerViewImpl: View {
                             lockedSliderValue = nil
                         }
                     }
-                },
-                onDragValue: { dragVal in
-                    scrubValue = dragVal
-                    // Each drag tick postpones auto-hide; otherwise a >5 s scrub would
-                    // remove the timeline mid-gesture (drag cancelled, seek lost).
-                    resetTimer()
-                }
             )
-            .layoutPriority(1)
-            // DragGesture VoiceOver altında erişilemez; kaydırıcıyı ayarlanabilir öğe
-            // olarak sun (yan parlaklık/ses slider'larıyla aynı desen). ±15 sn adım,
-            // mevcut goforward/gobackward.15 butonlarıyla tutarlı.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L("player.a11y.playback_position"))
-            .accessibilityValue("\(formatMs(Int(player.timeMs))) / \(totalDurationLabel)")
-            .accessibilityAdjustableAction { direction in
-                guard effectiveSeekable else { return }
-                resetTimer()
-                switch direction {
-                case .increment: player.jump(seconds: 15)
-                case .decrement: player.jump(seconds: -15)
-                @unknown default: break
+        }
+        .frame(height: 44)
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("player.a11y.playback_position"))
+        .accessibilityValue("\(formatMs(Int(player.timeMs))) / \(totalDurationLabel)")
+        .accessibilityAdjustableAction { direction in
+            guard effectiveSeekable else { return }
+            resetTimer()
+            switch direction {
+            // Build 61 (B14, V1): step matches the center cluster's ±10s.
+            case .increment: player.jump(seconds: 10)
+            case .decrement: player.jump(seconds: -10)
+            @unknown default: break
+            }
+        }
+    }
+
+    /// Build 66 (W6, item 11): the slim bar's identity segment —
+    /// artwork thumbnail + channel/content name on the first
+    /// line, plus the small LIVE badge (the existing live logic:
+    /// `isLiveStream` + `L(\"player.live_badge\")`, with the red
+    /// dot the identity row already used). VOD and live show the
+    /// real subtitle line when present. Build 95 (dedup): this is
+    /// now the ONLY place the title/subtitle render (the top
+    /// chrome's copy is removed — FIX A), and the ONLY VOD time
+    /// readout is the seek pill above the bar, so the duplicated
+    /// current / total time text that used to sit on this segment's
+    /// second line is gone (the pill's readout is scrub-aware and
+    /// stays). The tap-to-detail gesture that lived on the top
+    /// chrome's title lives here now.
+    /// (Build 80, item 9: the live programme title / time range /
+    /// Up Next fold-in is removed with the TV Guide.)
+    private var slimBarIdentitySegment: some View {
+        HStack(spacing: 10) {
+            if let artworkURL {
+                CachedImage(
+                    url: artworkURL,
+                    width: 34,
+                    height: 34,
+                    cornerRadius: 9,
+                    contentMode: .fit,
+                    iconName: "tv"
+                )
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .allowsTightening(true)
+                    if isLiveStream {
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(Color.red)
+                                .frame(width: 6, height: 6)
+                            Text(L("player.live_badge"))
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.red.opacity(0.28), in: Capsule())
+                        .fixedSize(horizontal: true, vertical: false)
+                    }
+                }
+                if let subtitle, !subtitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text(subtitle)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .allowsTightening(true)
                 }
             }
-
-            Text(totalDurationLabel)
-                .font(.footnote.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.white.opacity(0.95))
-                .shadow(color: .black.opacity(0.35), radius: 2, y: 0.5)
-                .frame(minWidth: 52, alignment: .trailing)
         }
-        .padding(.horizontal, 18)
-        .padding(.bottom, 6)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if let onNavigate = onNavigateToDetail {
+                let targetId = (type == "series" ? seriesId : streamId) ?? streamId
+                onNavigate(type, targetId)
+                performPlayerDismiss()
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Build 61 (B14, V-pack) control row / strips / lock / info
+
+    private var bottomControlRow: some View {
+        HStack(spacing: 0) {
+            // Build 94 (B4): Speed / Subtitles / Audio / Sleep no
+            // longer open system Menus or the track-settings sheet —
+            // each opens the ONE frosted-glass panel
+            // (`PlayerGlassPanel`), and the panel's rows drive the
+            // exact same actions (setRate / track selection /
+            // PlaybackSleepTimer) the menus drove.
+            Button {
+                resetTimer()
+                openGlassPanel(.speed)
+            } label: {
+                bottomRowLabel(
+                    systemName: "gauge.with.dots.needle.33percent",
+                    caption: player.rate == 1.0
+                        ? L("player.controls.speed")
+                        : Self.speedRateLabel(player.rate)
+                )
+            }
+            .buttonStyle(PressOpacityButtonStyle())
+            .accessibilityLabel(L("player.speed.title"))
+
+            // Subtitles — glass panel (track list + appearance).
+            // Build 96 (W6, GAPS Player #6): the caption is a STATE
+            // caption (Speed's dynamic rate caption is the
+            // precedent) — the selected track's published title, or
+            // the Off label when subtitles are off — instead of the
+            // permanent static "Subtitles" text.
+            if !player.isAirPlayPlaybackActive {
+                Button {
+                    resetTimer()
+                    openGlassPanel(.subtitles)
+                } label: {
+                    bottomRowLabel(systemName: "captions.bubble", caption: subtitleCaption)
+                }
+                .buttonStyle(PressOpacityButtonStyle())
+                .accessibilityLabel(L("player.tracks.subtitle"))
+            }
+
+            // Audio — glass panel (audio track list).
+            // Build 96 (W6): state caption, same rule as Subtitles —
+            // the selected audio track's published title.
+            if !player.isAirPlayPlaybackActive {
+                Button {
+                    resetTimer()
+                    openGlassPanel(.audio)
+                } label: {
+                    bottomRowLabel(systemName: "speaker.wave.2", caption: audioCaption)
+                }
+                .buttonStyle(PressOpacityButtonStyle())
+                .accessibilityLabel(L("player.tracks.audio"))
+            }
+
+            // Sleep — glass panel driving B4's PlaybackSleepTimer engine.
+            Button {
+                resetTimer()
+                openGlassPanel(.sleep)
+            } label: {
+                bottomRowLabel(
+                    systemName: "moon",
+                    caption: sleepCaption
+                )
+            }
+            .buttonStyle(PressOpacityButtonStyle())
+            .accessibilityLabel(L("player.sleep.title"))
+
+            // Aspect (V6) — cycles the existing VideoAspectMode set in place:
+            // fit (Original) → fill (Fill) → center (Crop/1:1). Build 95
+            // (dedup): this bottom-row button is the ONLY aspect control —
+            // the top-chrome button and the compact overflow-menu entry
+            // that drove the same AppStorage value are removed.
+            Button {
+                resetTimer()
+                cycleVideoAspectMode()
+            } label: {
+                bottomRowLabel(systemName: selectedAspectMode.iconName, caption: selectedAspectMode.title)
+            }
+            .buttonStyle(PressOpacityButtonStyle())
+            .accessibilityLabel(selectedAspectMode.accessibilityLabel)
+        }
+        // Build 66 (W6, item 11): no horizontal padding — the row
+        // now sits inside the slim bar next to the identity
+        // segment and the play/pause + guide controls.
+    }
+
+    private static let speedRateOptions: [Float] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+    private static let sleepMinuteOptions: [Int] = [15, 30, 45, 60]
+
+    private static func speedRateLabel(_ rate: Float) -> String {
+        let trimmed = rate == rate.rounded()
+            ? String(format: "%.1f", rate)
+            : String(rate)
+        return "\(trimmed)×"
+    }
+
+    /// Build 96 (W6, GAPS Player #6): bottom-row STATE caption for
+    /// Subtitles — the selected track's title exactly as the engine
+    /// published it in `subtitleTracks` (already language-name
+    /// resolved; never re-derived), or the existing Off string when
+    /// `currentSubtitleTrackId == -1`.
+    private var subtitleCaption: String {
+        if player.currentSubtitleTrackId == -1 {
+            return L("player.subtitle_off")
+        }
+        return player.subtitleTracks
+            .first(where: { $0.id == player.currentSubtitleTrackId })?.title
+            ?? L("player.tracks.subtitle")
+    }
+
+    /// Build 96 (W6, GAPS Player #6): bottom-row STATE caption for
+    /// Audio — the selected audio track's published title, falling
+    /// back to the generic label before any track list arrives.
+    private var audioCaption: String {
+        player.audioTracks
+            .first(where: { $0.id == player.currentAudioTrackId })?.title
+            ?? L("player.tracks.audio")
+    }
+
+    private var sleepCaption: String {
+        if let remaining = sleepTimer.remainingSeconds, sleepTimer.mode != .off {
+            return String(format: "%d:%02d", remaining / 60, remaining % 60)
+        }
+        // Build 96 (W6, GAPS Player #6): an armed end-of-episode
+        // timer publishes no `remainingSeconds` (PlaybackSleepTimer
+        // leaves it nil in that mode), so it used to be invisible
+        // in the row. It now gets its own short state caption from
+        // the published timer mode.
+        if sleepTimer.mode == .endOfEpisode {
+            return L("player.sleep.end_of_episode_short")
+        }
+        return L("player.sleep_timer.short")
+    }
+
+    /// One bottom-row control: SF Symbol over a small caption.
+    /// Build 66 (W6, item 11): compact fixed width (was
+    /// `maxWidth: .infinity`, sharing a full-width row) so the five
+    /// controls fit the slim bar's single row beside the identity
+    /// segment; same icon, same caption text, same 44pt minimum
+    /// hit height.
+    private func bottomRowLabel(systemName: String, caption: String) -> some View {
+        VStack(spacing: 2) {
+            Image(systemName: systemName)
+                .font(.system(size: 17, weight: .semibold))
+            Text(caption)
+                .font(.system(size: 10, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .allowsTightening(true)
+                .monospacedDigit()
+        }
+        .foregroundStyle(.white.opacity(0.96))
+        .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
+        .frame(width: 48, height: 44)
+        .contentShape(Rectangle())
+    }
+
+    private func streamInfoRow(label: String, value: String) -> some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .foregroundStyle(.white.opacity(0.6))
+            Text(value)
+        }
+    }
+
+    /// Build 96 (W6, GAPS Player #10): the one-time gesture hint
+    /// card — four lines naming the real gestures the touch overlay
+    /// implements (single tap, horizontal seek swipe, side
+    /// brightness/volume swipes in their post-#7 assignment, and
+    /// the long-press 2× hold), plus the dismiss button that sets
+    /// the persisted seen flag.
+    private var gestureHintCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L("player.hints.title"))
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.white)
+            gestureHintRow(systemName: "hand.tap", text: L("player.hints.tap"))
+            gestureHintRow(systemName: "arrow.left.and.right", text: L("player.hints.seek"))
+            gestureHintRow(systemName: "sun.max", text: L("player.hints.sides"))
+            gestureHintRow(systemName: "forward.fill", text: L("player.hints.hold"))
+            Button {
+                gestureHintsSeen = true
+            } label: {
+                Text(L("common.ok"))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 8)
+                    .background(.white, in: Capsule())
+            }
+            .buttonStyle(PressScaleButtonStyle())
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityLabel(L("common.ok"))
+        }
+        .padding(16)
+        .frame(maxWidth: 340, alignment: .leading)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
+    }
+
+    private func gestureHintRow(systemName: String, text: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: systemName)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(AppTheme.accent)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.white.opacity(0.92))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Centered minimal capsule used by the V3 swipe indicators.
+    private func swipeIndicatorCapsule<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                content()
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+                    .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
+                Spacer()
+            }
+            Spacer()
+        }
+        .allowsHitTesting(false)
+        .opacity(fullChromeOpacity)
+    }
+
+    // MARK: - Build 94 (B4) glass panel / next episode / edge sliders
+
+    private func openGlassPanel(_ kind: PlayerGlassPanelKind) {
+        if kind == .audio || kind == .subtitles || kind == .trackSettings {
+            player.updateTracks()
+        }
+        if kind == .subtitleAppearance {
+            // Start the editor from the saved appearance — the same
+            // values the engine is currently rendering with.
+            subtitlePanelDraft = SubtitleAppearancePersistence.load()
+        }
+        // The panel has its own dismiss paths (backdrop tap, close
+        // button, row selection); the chrome auto-hide timer must
+        // not fire underneath it.
+        timer?.invalidate()
+        withAnimation(.easeInOut(duration: 0.22)) {
+            activeGlassPanel = kind
+        }
+    }
+
+    private func closeGlassPanel() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            activeGlassPanel = nil
+        }
+        resetTimer()
+    }
+
+    @ViewBuilder
+    private func glassPanelOverlay(_ kind: PlayerGlassPanelKind) -> some View {
+        PlayerGlassPanel(
+            title: glassPanelTitle(kind),
+            systemImage: glassPanelIcon(kind),
+            onDismiss: { closeGlassPanel() }
+        ) {
+            if kind == .subtitleAppearance {
+                SubtitleAppearancePanelView(draft: $subtitlePanelDraft)
+            } else if kind == .trackSettings {
+                // Build 95 (dedup): the former gear sheet, hosted
+                // in the glass panel. Build 95 (lead, GAPS P0):
+                // the panel no longer receives the debug-overlay
+                // binding or the stream URL — the Developer
+                // section and the raw credential URL row were
+                // removed from this user-facing surface. Build 96
+                // (W6): the debug overlay's render block and its
+                // AppStorage are removed too — nothing can enable
+                // it anymore.
+                PlaybackTrackSettingsSheet(
+                    player: player
+                )
+            } else {
+                PlayerGlassMenuContent(
+                    kind: kind,
+                    player: player,
+                    sleepTimer: sleepTimer,
+                    isLiveStream: isLiveStream,
+                    speedOptions: Self.speedRateOptions,
+                    sleepOptions: Self.sleepMinuteOptions,
+                    onDismiss: { closeGlassPanel() },
+                    onOpenSubtitleAppearance: { openGlassPanel(.subtitleAppearance) },
+                    onOpenTrackSettings: { openGlassPanel(.trackSettings) }
+                )
+            }
+        }
+    }
+
+    private func glassPanelTitle(_ kind: PlayerGlassPanelKind) -> String {
+        switch kind {
+        case .speed: return L("player.speed.title")
+        case .audio: return L("player.tracks.audio")
+        case .subtitles: return L("player.tracks.subtitle")
+        case .sleep: return L("player.sleep.title")
+        case .subtitleAppearance: return L("subtitle.settings_title")
+        case .trackSettings: return L("player.tracks.title")
+        }
+    }
+
+    private func glassPanelIcon(_ kind: PlayerGlassPanelKind) -> String {
+        switch kind {
+        case .speed: return "gauge.with.dots.needle.33percent"
+        case .audio: return "speaker.wave.2"
+        case .subtitles: return "captions.bubble"
+        case .sleep: return "moon"
+        case .subtitleAppearance: return "textformat.size"
+        case .trackSettings: return "gearshape"
+        }
+    }
+
+    /// The live cue text when a subtitle is currently showing, so
+    /// the appearance panel previews against the real line; falls
+    /// back to the localized sample string.
+    private var liveSubtitleSampleText: String {
+        if let live = player.engine.subtitleText?.string,
+           !live.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return live
+        }
+        return L("subtitle.sample_preview")
+    }
+
+    /// Next-episode button eligibility (build 94, B4): series
+    /// playback with a real next episode, inside the last
+    /// 30 seconds — and at no other time. The post-end
+    /// auto-advance countdown owns the screen once it starts, and
+    /// the button yields to it, to the lock and to any open panel.
+    private var shouldShowNextEpisodeButton: Bool {
+        guard type == "series", !isLiveStream,
+              canGoToNextEpisode, onNextEpisode != nil,
+              autoAdvanceSecondsRemaining == nil,
+              activeGlassPanel == nil, !controlsLocked,
+              player.durationMs > 0, player.timeMs > 0
+        else { return false }
+        let remainingSeconds = Double(player.durationMs - player.timeMs) / 1000
+        return remainingSeconds > 0 && remainingSeconds <= 30
+    }
+
+    /// Reveal the edge sliders standalone and schedule their
+    /// auto-hide ~2 s after the LAST interaction (token-guarded,
+    /// the same pattern as the seek pill's lock release).
+    private func revealEdgeSliders() {
+        edgeSlidersToken &+= 1
+        let token = edgeSlidersToken
+        if !edgeSlidersVisible {
+            withAnimation(.easeInOut(duration: 0.2)) { edgeSlidersVisible = true }
+        }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard token == edgeSlidersToken else { return }
+            withAnimation(.easeInOut(duration: 0.25)) { edgeSlidersVisible = false }
+        }
+    }
+
+    // MARK: - Build 61 (B14, V2) screen lock
+
+    private func lockControls() {
+        showStreamInfo = false
+        controlsLocked = true
+        resetTimer()
+    }
+
+    /// The only chrome rendered while locked: a small lock indicator capsule;
+    /// a long press (0.8s) on it is the unlock affordance. It hides/shows with
+    /// the normal controls auto-hide logic (resetTimer / surface tap).
+    private var lockedControlsChrome: some View {
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                HStack(spacing: 8) {
+                    Image(systemName: "lock.fill")
+                        .font(.footnote.weight(.bold))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L("player.controls.locked"))
+                            .font(.footnote.weight(.semibold))
+                        Text(L("player.controls.unlock_hold"))
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.72))
+                    }
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
+                .contentShape(Capsule())
+                .onLongPressGesture(minimumDuration: 0.8) {
+                    controlsLocked = false
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    resetTimer()
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(L("player.controls.locked"))
+                .accessibilityHint(L("player.controls.unlock_hold"))
+                Spacer()
+            }
+            Spacer()
+        }
+    }
+
+    // MARK: - Build 61 (B14, V3) additive swipe gestures
+
+    private func handleSurfacePanBegan(location: CGPoint, container: CGSize) {
+        swipeKind = nil
+        swipeSeekTargetMs = nil
+        swipeLevelValue = nil
+        swipeStartTimeMs = player.timeMs
+        // Build 94 (B4): a drag that starts in either edge strip
+        // reveals the edge sliders (brightness left, volume right).
+        if location.x <= 44 || location.x >= container.width - 44 {
+            revealEdgeSliders()
+        }
+    }
+
+    private func handleSurfacePanChanged(translation: CGSize, location: CGPoint, container: CGSize) {
+        if swipeKind == nil {
+            guard max(abs(translation.width), abs(translation.height)) > 12 else { return }
+            if abs(translation.width) > abs(translation.height) {
+                // Horizontal = seek; VOD/catch-up only (live is not seekable).
+                guard effectiveSeekable, player.durationMs > 0 else { return }
+                swipeKind = .seek
+            } else if location.x > container.width / 2 {
+                // Build 96 (W6, GAPS Player #7): SWAPPED — the
+                // surface swipe now matches the edge sliders and
+                // every top-tier player: right half vertical =
+                // volume (the right edge slider is volume). The
+                // old assignment (right = brightness) contradicted
+                // the visible sliders on the same screen.
+                swipeKind = .volume
+                swipeStartLevel = Double(systemVolumeBridge.outputVolume)
+            } else {
+                // Left half vertical = brightness (matches the
+                // left edge slider).
+                swipeKind = .brightness
+                swipeStartLevel = Double(player.screenBrightness)
+            }
+            // Keep the chrome (and this gesture's indicators) alive mid-swipe.
+            timer?.invalidate()
+        }
+
+        guard let kind = swipeKind else { return }
+        switch kind {
+        case .seek:
+            // Full-width swipe scrubs a quarter of the timeline; the preview
+            // updates live and the seek itself commits on release.
+            let deltaMs = Double(translation.width) / max(container.width, 1)
+                * 0.25 * Double(player.durationMs)
+            let target = Double(swipeStartTimeMs) + deltaMs
+            swipeSeekTargetMs = Int64(min(max(target, 0), Double(player.durationMs)))
+        case .brightness:
+            let value = min(max(swipeStartLevel - Double(translation.height) / 360.0, 0), 1)
+            swipeLevelValue = value
+            player.setScreenBrightness(CGFloat(value))
+            revealEdgeSliders()
+        case .volume:
+            let value = min(max(swipeStartLevel - Double(translation.height) / 360.0, 0), 1)
+            swipeLevelValue = value
+            systemVolumeBridge.setOutputVolume(Float(value))
+            revealEdgeSliders()
+        }
+    }
+
+    private func handleSurfacePanEnded(translation: CGSize) {
+        if swipeKind == .seek, let target = swipeSeekTargetMs {
+            player.seekAbsolute(to: Double(target) / 1000.0)
+        }
+        swipeKind = nil
+        swipeSeekTargetMs = nil
+        swipeLevelValue = nil
+        resetTimer()
     }
 
     private var totalDurationLabel: String {
         if isLiveStream { return L("player.live_badge") }
         if player.durationMs > 500 { return formatMs(Int(player.durationMs)) }
         return "--:--"
+    }
+
+    /// Build 96 (W6, GAPS Player #11): the seek pill's centred
+    /// readout — elapsed / total, plus the remaining time derived
+    /// from the same two published values (nothing new measured).
+    private func seekPillTimeLabel(displayedMs: Int) -> String {
+        let base = "\(formatMs(displayedMs)) / \(totalDurationLabel)"
+        guard player.durationMs > 500 else { return base }
+        let remainingMs = max(Int(player.durationMs) - displayedMs, 0)
+        return "\(base) · -\(formatMs(remainingMs))"
     }
 
     private func formatMs(_ ms: Int) -> String {
@@ -2447,7 +3868,7 @@ private struct PlayerViewImpl: View {
                 return
             }
             // Cross-fade out like the native player instead of a hard cut.
-            withAnimation(.easeInOut(duration: 0.28)) { showControls = false }
+            withAnimation(Motion.tabFade) { showControls = false }
         }
     }
 
@@ -2464,16 +3885,26 @@ private struct PlayerViewImpl: View {
     }
 
     private func showAspectToast() {
+        showTransientToast(selectedAspectMode.title, iconName: selectedAspectMode.iconName)
+    }
+
+    /// Build 96 (W6): the aspect toast generalized — same capsule,
+    /// same token-guarded 1.3 s lifetime, caller-supplied text and
+    /// icon. Used by the aspect cycle and by the PiP unavailable
+    /// feedback (GAPS Player #12).
+    private func showTransientToast(_ text: String, iconName: String) {
         aspectToastToken &+= 1
         let token = aspectToastToken
         withAnimation(.easeInOut(duration: 0.18)) {
-            aspectToastText = selectedAspectMode.title
+            aspectToastText = text
+            aspectToastIconName = iconName
         }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 1_300_000_000)
             guard token == aspectToastToken else { return }
             withAnimation(.easeInOut(duration: 0.2)) {
                 aspectToastText = nil
+                aspectToastIconName = nil
             }
         }
     }
@@ -2485,214 +3916,6 @@ private struct ConditionalClip: ViewModifier {
     let active: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if active { content.clipped() } else { content }
-    }
-}
-
-struct LiveChannelBrowserScreen: View {
-    let sections: [LiveChannelCategorySection]
-    let currentStreamId: Int?
-    let onSelectChannel: (DBLiveStream) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var selectedCategoryId: String
-    @State private var highlightedStreamId: Int
-
-    init(
-        sections: [LiveChannelCategorySection],
-        currentStreamId: Int?,
-        onSelectChannel: @escaping (DBLiveStream) -> Void
-    ) {
-        self.sections = sections
-        self.currentStreamId = currentStreamId
-        self.onSelectChannel = onSelectChannel
-        let firstSectionId = sections.first?.id ?? "all"
-        let categoryIdForCurrentStream: String? = {
-            guard let sid = currentStreamId else { return nil }
-            return sections.first(where: { $0.streams.contains(where: { $0.streamId == sid }) })?.id
-        }()
-        let initialCategoryId = categoryIdForCurrentStream ?? firstSectionId
-        let initialStreamId = currentStreamId
-            ?? sections.first(where: { $0.id == initialCategoryId })?.streams.first?.streamId
-            ?? sections.first?.streams.first?.streamId
-            ?? 0
-        _selectedCategoryId = State(initialValue: initialCategoryId)
-        _highlightedStreamId = State(initialValue: initialStreamId)
-    }
-
-    private var activeSection: LiveChannelCategorySection? {
-        sections.first(where: { $0.id == selectedCategoryId }) ?? sections.first
-    }
-
-    private var currentStreams: [DBLiveStream] {
-        activeSection?.streams ?? []
-    }
-
-    var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                categoryHorizontalBar
-                channelListColumn
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .navigationTitle(L("dashboard.channels"))
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(Color.black, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "chevron.backward")
-                        .font(.body.weight(.semibold))
-                }
-                .tint(.white)
-                .buttonStyle(.plain)
-                .accessibilityLabel(L("common.back"))
-            }
-        }
-        .onAppear {
-            AppDelegate.orientationLock = .landscape
-            requestLandscapeGeometryUpdateIfPossible()
-            syncSelectionToCurrentStreamIfPossible()
-        }
-        .onDisappear {
-            AppDelegate.orientationLock = .allButUpsideDown
-        }
-    }
-
-    /// Seçili kanal `currentStreams` içindeyse listeyle hizala (ilk açılış ve kategori değişimi).
-    private func scrollChannelListToHighlightedItem(proxy: ScrollViewProxy) {
-        guard let stream = currentStreams.first(where: { $0.streamId == highlightedStreamId }) else { return }
-        Task { @MainActor in
-            // LazyVStack ölçümü için kısa gecikme; aksi halde scrollTo bazen etkisiz kalıyor.
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            withAnimation(.easeOut(duration: 0.25)) {
-                proxy.scrollTo(stream.id, anchor: .center)
-            }
-        }
-    }
-
-    private func requestLandscapeGeometryUpdateIfPossible() {
-        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
-        let prefs = UIWindowScene.GeometryPreferences.iOS(
-            interfaceOrientations: UIInterfaceOrientationMask.landscape
-        )
-        scene.requestGeometryUpdate(prefs) { _ in }
-    }
-
-    private func syncSelectionToCurrentStreamIfPossible() {
-        guard let sid = currentStreamId else { return }
-        guard let section = sections.first(where: { $0.streams.contains(where: { $0.streamId == sid }) }) else { return }
-        if selectedCategoryId != section.id {
-            selectedCategoryId = section.id
-        }
-        if highlightedStreamId != sid {
-            highlightedStreamId = sid
-        }
-    }
-
-    /// Başlığın altında yatay kaydırmalı kategoriler. Yatay ScrollView dikeyde şişmemesi için `fixedSize` kullanılır.
-    private var categoryHorizontalBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 9) {
-                ForEach(sections) { section in
-                    Button {
-                        selectedCategoryId = section.id
-                    } label: {
-                        Text(section.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(selectedCategoryId == section.id ? Color.accentColor : Color.white.opacity(0.12))
-                            )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .background(Color.white.opacity(0.06))
-    }
-
-    private var channelListColumn: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(spacing: 6) {
-                    ForEach(currentStreams) { stream in
-                        channelListRow(stream: stream)
-                            .id(stream.id)
-                    }
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 8)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.white.opacity(0.06))
-            .onAppear {
-                scrollChannelListToHighlightedItem(proxy: proxy)
-            }
-            .onChange(of: selectedCategoryId) { _, _ in
-                scrollChannelListToHighlightedItem(proxy: proxy)
-            }
-            .onChange(of: highlightedStreamId) { _, _ in
-                scrollChannelListToHighlightedItem(proxy: proxy)
-            }
-        }
-    }
-
-    private func channelListRow(stream: DBLiveStream) -> some View {
-        let isSelected = stream.streamId == highlightedStreamId
-        let isCurrent = stream.streamId == currentStreamId
-        return Button {
-            highlightedStreamId = stream.streamId
-            onSelectChannel(stream)
-        } label: {
-            HStack(spacing: 8) {
-                CachedImage(
-                    url: stream.streamIcon.flatMap { URL(string: $0) },
-                    width: 30,
-                    height: 30,
-                    cornerRadius: 7,
-                    iconName: "tv",
-                    loadProfile: .standard
-                )
-                Text(stream.name)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if isCurrent {
-                    Text(L("player.live_on_air"))
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(Color.accentColor, in: Capsule())
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(channelRowBackground(isSelected: isSelected))
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func channelRowBackground(isSelected: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(isSelected ? Color.white.opacity(0.18) : Color.white.opacity(0.08))
     }
 }
 
@@ -2730,7 +3953,7 @@ struct LiveChannelSidePanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             categoryPicker
             channelStrip
         }
@@ -2748,7 +3971,7 @@ struct LiveChannelSidePanel: View {
     private var categoryPicker: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 6) {
+                LazyHStack(spacing: 8) {
                     ForEach(sections) { section in
                         Button {
                             selectedCategoryId = section.id
@@ -2757,6 +3980,8 @@ struct LiveChannelSidePanel: View {
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .allowsTightening(true)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
                                 .background(
@@ -2764,11 +3989,11 @@ struct LiveChannelSidePanel: View {
                                         .fill(selectedCategoryId == section.id ? Color.accentColor : Color.white.opacity(0.12))
                                 )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressOpacityButtonStyle())
                         .id(section.id)
                     }
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
             }
             .onAppear { scrollToSelectedCategory(proxy: proxy) }
             .onChange(of: selectedCategoryId) { _, _ in
@@ -2791,13 +4016,13 @@ struct LiveChannelSidePanel: View {
     private var channelStrip: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 10) {
+                LazyHStack(spacing: 12) {
                     ForEach(activeItems) { item in
                         channelCard(item: item)
                             .id(item.id)
                     }
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .padding(.vertical, 4)
             }
             .frame(height: 104)
@@ -2841,7 +4066,7 @@ struct LiveChannelSidePanel: View {
                     url: item.iconURL,
                     width: 56,
                     height: 56,
-                    cornerRadius: 10,
+                    cornerRadius: 8,
                     iconName: "tv",
                     loadProfile: .standard
                 )
@@ -2849,17 +4074,19 @@ struct LiveChannelSidePanel: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .allowsTightening(true)
                     .multilineTextAlignment(.center)
                     .frame(width: 72)
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 4)
             .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(isCurrent ? Color.white.opacity(0.14) : Color.clear)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
     }
 }
 

@@ -6,18 +6,36 @@ private enum M3UFormField: Hashable {
     case name, url
 }
 
-/// M3U/M3U8 türü playlist için ayrı ekleme ekranı. Xtream akışı etkilenmez.
+/// A separate edit screen for an M3U/M3U8-type playlist. The Xtream flow is unaffected.
+///
+/// Round 8 (F-5): edit-only, like AddPlaylistView — creation lives on
+/// the playlist gate (round 4), so the new-playlist branches here were
+/// unreachable and are removed (`editingPlaylist` is non-optional now;
+/// the Xtream auto-detection branch and its `addAsXtream` helper went
+/// with them). Round 16 (F2): the save pipelines themselves are no
+/// longer copies at all — the gate and both sheets run the one shared
+/// PlaylistSaveService. The only call site is ContentView's gate
+/// edit sheet.
 struct AddM3UPlaylistView: View {
     @Environment(\.dismiss) private var dismiss
 
-    let editingPlaylist: Playlist?
+    let editingPlaylist: Playlist
 
     @FocusState private var focusedField: M3UFormField?
 
     @State private var name: String
     @State private var url: String
 
-    /// Yerel dosya yüklenmiş mi? (URL modu ile karşılıklı.)
+    // Build 61 (B10, K2/G2/Q18): connection-extras fields,
+    // pre-filled from the SAME record being edited. Build 92
+    // (B4): the custom EPG URL field is gone (nothing consumes
+    // the stored override since build 80); the stored value is
+    // carried over untouched by applyingExtras.
+    @State private var backupURL: String
+    @State private var userAgent: String
+    @State private var headersText: String
+
+    /// Has a local file been uploaded? (Mutually exclusive with URL mode.)
     @State private var localFileName: String? = nil
     @State private var localContent: String? = nil
 
@@ -28,10 +46,31 @@ struct AddM3UPlaylistView: View {
     @State private var errorMessage: String?
     @State private var showError = false
 
-    init(editingPlaylist: Playlist? = nil) {
+    init(editingPlaylist: Playlist) {
         self.editingPlaylist = editingPlaylist
-        _name = State(initialValue: editingPlaylist?.name ?? "")
-        _url = State(initialValue: editingPlaylist?.serverURL ?? "")
+        _name = State(initialValue: editingPlaylist.name)
+        _url = State(initialValue: editingPlaylist.serverURL)
+        _backupURL = State(initialValue: editingPlaylist.backupURL ?? "")
+        _userAgent = State(initialValue: editingPlaylist.customUserAgent ?? "")
+        _headersText = State(initialValue: editingPlaylist.customHeadersText)
+    }
+
+    /// Optional-field trim (nil when empty), as on the gate.
+    private func optionalField(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Applies the connection-extras fields onto a playlist copy.
+    /// (Build 92, B4: epgURLOverride is deliberately NOT written
+    /// here — the copy keeps the record's stored value.)
+    private func applyingExtras(to playlist: Playlist) -> Playlist {
+        var copy = playlist
+        copy.backupURL = optionalField(backupURL)
+        copy.customUserAgent = optionalField(userAgent)
+        copy.customHeadersJSON = Playlist.encodeCustomHeaders(Playlist.parseHeaderLines(headersText))
+        copy.createdAt = editingPlaylist.createdAt
+        return copy
     }
 
     private var hasLocalFile: Bool { localContent != nil }
@@ -40,74 +79,160 @@ struct AddM3UPlaylistView: View {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty, !isLoading else { return false }
         if hasLocalFile { return true }
         let trimmedURL = url.trimmingCharacters(in: .whitespaces)
-        // Düzenlemede kaynak değişmediyse yalnız ad güncellenir; yerel dosyadan
-        // eklenmiş playlist'lerde serverURL boştur, boş URL kaydı engellememeli.
-        if let editing = editingPlaylist, trimmedURL == editing.serverURL { return true }
+        // In editing, if the source hasn't changed only the name is updated; on playlists added from a local file
+        // serverURL is empty — an empty URL must not block the record.
+        if trimmedURL == editingPlaylist.serverURL { return true }
         return !trimmedURL.isEmpty
     }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section(header: Text(L("add_playlist.section.info"))) {
-                    TextField(L("add_m3u.name_placeholder"), text: $name)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.words)
-                        .focused($focusedField, equals: .name)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .url }
-                }
+            // Round 14 (B11): rebuilt on the ELITE SettingsComponents
+            // / AppTheme system instead of the classic Form look.
+            // Save/validation logic below is unchanged.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    SettingsGroupHeader(title: L("add_playlist.section.info"))
+                    SettingsFormCard {
+                        VStack(alignment: .leading, spacing: 6) {
+                            SettingsFieldLabel(title: L("gate.field.name"))
+                            TextField(L("add_m3u.name_placeholder"), text: $name)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.words)
+                                .focused($focusedField, equals: .name)
+                                .submitLabel(.next)
+                                .onSubmit { focusedField = .url }
+                                .settingsFieldChrome()
+                        }
+                    }
 
-                Section(header: Text(L("add_m3u.section.source")), footer: Text(L("add_m3u.section.source_footer"))) {
-                    TextField(L("add_m3u.url_placeholder"), text: $url)
-                        .keyboardType(.URL)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .focused($focusedField, equals: .url)
-                        .submitLabel(.done)
-                        .disabled(hasLocalFile)
-                        .foregroundColor(hasLocalFile ? .secondary : .primary)
-
-                    HStack {
-                        Button {
-                            focusedField = nil
-                            showFileImporter = true
-                        } label: {
-                            Label(hasLocalFile ? L("add_m3u.pick_another_file") : L("add_m3u.pick_file"),
-                                  systemImage: "doc.badge.plus")
+                    SettingsGroupHeader(title: L("add_m3u.section.source"))
+                    SettingsFormCard {
+                        VStack(alignment: .leading, spacing: 6) {
+                            SettingsFieldLabel(title: L("gate.field.playlist_url"))
+                            TextField(L("add_m3u.url_placeholder"), text: $url)
+                                .keyboardType(.URL)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .focused($focusedField, equals: .url)
+                                .submitLabel(.done)
+                                .disabled(hasLocalFile)
+                                .foregroundColor(hasLocalFile ? .secondary : .primary)
+                                .settingsFieldChrome()
                         }
 
-                        Spacer()
+                        HStack {
+                            // Build 95 (replace team, buttons): the
+                            // bare default text button becomes the
+                            // design-system secondary action (card
+                            // gradient, hairline border, 44 pt hit).
+                            // Same tap, same file importer.
+                            Button {
+                                focusedField = nil
+                                showFileImporter = true
+                            } label: {
+                                Label(hasLocalFile ? L("add_m3u.pick_another_file") : L("add_m3u.pick_file"),
+                                      systemImage: "doc.badge.plus")
+                            }
+                            .buttonStyle(GlassSecondaryButtonStyle())
 
-                        if let local = localFileName {
-                            Text(local)
+                            Spacer()
+
+                            if let local = localFileName {
+                                Text(local)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                        }
+
+                        if hasLocalFile {
+                            // Build 95: the destructive remove keeps
+                            // its role and action; visually it gains
+                            // a 44 pt hit area, a status-error tint
+                            // wash and the shared press dim instead
+                            // of the bare default text button.
+                            Button(role: .destructive) {
+                                localFileName = nil
+                                localContent = nil
+                            } label: {
+                                Label(L("add_m3u.remove_file"), systemImage: "xmark.circle")
+                                    .font(AppTheme.fontCardTitle)
+                                    .foregroundStyle(AppTheme.statusError)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 11)
+                                    .frame(minHeight: 44)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
+                                            .fill(AppTheme.statusError.opacity(0.10))
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
+                                            .strokeBorder(AppTheme.statusError.opacity(0.25), lineWidth: 1)
+                                    )
+                                    .contentShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous))
+                            }
+                            .buttonStyle(PressOpacityButtonStyle())
+                        }
+
+                        Text(L("add_m3u.section.source_footer"))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+
+                    // Build 61 (B10, K2): connection extras —
+                    // Q18 backup URL, G2 User-Agent + custom
+                    // headers.
+                    SettingsGroupHeader(title: L("addplaylist.section.connection"))
+                    SettingsFormCard {
+                        VStack(alignment: .leading, spacing: 6) {
+                            SettingsFieldLabel(title: L("addplaylist.field.backup_url"))
+                            TextField(L("addplaylist.field.backup_url.placeholder"), text: $backupURL)
+                                .keyboardType(.URL)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .settingsFieldChrome()
+                            Text(L("headers.backup.note"))
                                 .font(.caption)
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
+                                .foregroundStyle(.secondary)
                         }
-                    }
-
-                    if hasLocalFile {
-                        Button(role: .destructive) {
-                            localFileName = nil
-                            localContent = nil
-                        } label: {
-                            Label(L("add_m3u.remove_file"), systemImage: "xmark.circle")
+                        VStack(alignment: .leading, spacing: 6) {
+                            SettingsFieldLabel(title: L("headers.user_agent"))
+                            TextField(L("headers.user_agent.placeholder"), text: $userAgent)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .settingsFieldChrome()
+                        }
+                        VStack(alignment: .leading, spacing: 6) {
+                            SettingsFieldLabel(title: L("headers.custom"))
+                            TextField(L("headers.custom.placeholder"), text: $headersText, axis: .vertical)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .lineLimit(2...4)
+                                .settingsFieldChrome()
                         }
                     }
                 }
+                .padding(16)
             }
-            .navigationTitle(editingPlaylist == nil ? L("add_m3u.title_new") : L("add_m3u.title_edit"))
+            .cinematicBackground()
+            .navigationTitle(L("add_m3u.title_edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
+                    // Build 95 (replace team, buttons): same toolbar
+                    // polish as AddPlaylistView — shared press dim,
+                    // semibold Save, system placement/tint unchanged.
                     Button(L("common.cancel")) { dismiss() }
+                        .buttonStyle(PressOpacityButtonStyle())
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("common.save")) {
                         Task { await savePlaylist() }
                     }
+                    .font(.body.weight(.semibold))
+                    .buttonStyle(PressOpacityButtonStyle())
                     .disabled(!canSave)
                 }
             }
@@ -120,16 +245,26 @@ struct AddM3UPlaylistView: View {
             }
             .overlay {
                 if isLoading {
+                    // Build 95 (replace team, buttons): same
+                    // branded-loader + token panel replacement as
+                    // AddPlaylistView (was the stock scaled spinner
+                    // on an ad-hoc elevated panel).
                     VStack(spacing: 16) {
-                        ProgressView().scaleEffect(1.5)
+                        BrandedLoader(size: 48)
                         Text(progressMessage ?? L("common.loading"))
                             .font(.headline)
                             .multilineTextAlignment(.center)
                     }
                     .padding(24)
-                    .background(Color(.systemBackground).opacity(0.9))
-                    .cornerRadius(12)
-                    .shadow(radius: 20)
+                    .background(
+                        RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
+                            .fill(AppTheme.surface.opacity(0.97))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.cornerRadius, style: .continuous)
+                            .strokeBorder(AppTheme.cardBorderColor, lineWidth: 1)
+                    )
+                    .shadow(color: AppTheme.cardShadowColor, radius: AppTheme.cardShadowRadius, y: AppTheme.cardShadowY)
                 }
             }
             .alert(L("common.error"), isPresented: $showError, actions: {
@@ -138,8 +273,8 @@ struct AddM3UPlaylistView: View {
                 Text(errorMessage ?? L("common.unknown_error"))
             })
         }
-        // Uzun import sırasında yanlışlıkla aşağı kaydırma sheet'i kapatıp Task'ı
-        // görünmez şekilde arka planda bırakıyordu.
+        // During a long import, accidentally scrolling down closed the sheet and left the Task
+        // running invisibly in the background.
         .interactiveDismissDisabled(isLoading)
     }
 
@@ -155,7 +290,7 @@ struct AddM3UPlaylistView: View {
     private func handleFileImport(_ result: Result<[URL], Error>) {
         switch result {
         case .failure(let err):
-            errorMessage = err.localizedDescription
+            errorMessage = displayError(for: err)
             showError = true
         case .success(let urls):
             guard let url = urls.first else { return }
@@ -167,7 +302,7 @@ struct AddM3UPlaylistView: View {
                     localContent = content
                     localFileName = url.lastPathComponent
                 } catch {
-                    errorMessage = error.localizedDescription
+                    errorMessage = displayError(for: error)
                     showError = true
                 }
                 isLoading = false
@@ -176,54 +311,30 @@ struct AddM3UPlaylistView: View {
         }
     }
 
-    // MARK: - Xtream auto-detection
-
-    /// Tries to add the detected Xtream credentials as an Xtream playlist.
-    /// Returns `true` when the save flow was handled here (success or a surfaced sync
-    /// error); `false` when the panel doesn't answer the Xtream API and the caller
-    /// should fall back to downloading the link as plain M3U.
-    private func addAsXtream(credentials: XtreamLinkDetector.Credentials, name: String) async -> Bool {
-        await MainActor.run { progressMessage = L("add_m3u.xtream_detected") }
-
-        let playlist = Playlist(
-            name: name,
-            serverURL: credentials.serverURL,
-            username: credentials.username,
-            password: credentials.password,
-            type: .xtream
-        )
-        let client = XtreamAPIClient(playlist: playlist)
-
-        do {
-            _ = try await client.verify()
-        } catch {
-            // get.php link without a working player_api — treat as a regular M3U link.
-            return false
-        }
-
-        do {
-            try await XtreamImporter.syncAndSave(playlist: playlist, client: client) { message in
-                self.progressMessage = message
-            }
-            await MainActor.run {
-                self.isLoading = false
-                self.progressMessage = nil
-                self.dismiss()
-            }
-        } catch {
-            // Account verified but sync failed: surface the error instead of falling
-            // back, since get.php is likely blocked on such panels anyway.
-            await MainActor.run {
-                self.errorMessage = error.localizedDescription
-                self.showError = true
-                self.isLoading = false
-                self.progressMessage = nil
-            }
-        }
-        return true
-    }
-
     // MARK: - Save
+
+
+    /// Build 96 (cross-cutting F3): map a thrown error to the
+    /// localized taxonomy instead of surfacing the raw OS error
+    /// text (device-locale wording) in the alert — the gate's
+    /// `explainedError` pattern, extended with the validation
+    /// taxonomy. The raw description goes to the log only.
+    private func displayError(for error: Error) -> String {
+        Log.error("AddM3UPlaylistView", "raw error: \(error.localizedDescription)")
+        if let failure = error as? PlaylistValidationService.ValidationFailure {
+            return failure.errorDescription ?? L("common.unknown_error")
+        }
+        if let xtreamError = error as? XtreamError {
+            switch xtreamError {
+            case .unauthenticated: return L("gate.error.auth")
+            case .networkError: return L("gate.error.network")
+            case .serverError, .decodingError: return L("gate.error.server")
+            case .invalidURL: return L("gate.validation.invalid_url")
+            }
+        }
+        if error is URLError { return L("gate.error.network") }
+        return L("gate.error.generic")
+    }
 
     private func savePlaylist() async {
         isLoading = true
@@ -237,13 +348,20 @@ struct AddM3UPlaylistView: View {
         // the always-empty URL of local-file playlists): only update the name. Without
         // this, local-file playlists could never be renamed at all, and URL playlists
         // re-downloaded the entire list just to change the name.
-        if let editing = editingPlaylist, !hasLocalFile, trimmedURL == editing.serverURL {
-            var updated = editing
+        if !hasLocalFile, trimmedURL == editingPlaylist.serverURL {
+            var updated = applyingExtras(to: editingPlaylist)
             updated.name = trimmedName
+            // Build 66 (W2, item 6): the legacy password column is
+            // written empty (an M3U password is empty by definition;
+            // the Keychain mirror below stays the working store).
+            updated.password = ""
             do {
                 try await AppDatabase.shared.write { db in
                     try updated.save(db)
                 }
+                // N1 (B13): keep the keychain restore mirror in
+                // step on this direct save path too.
+                CredentialStore.mirror(updated)
                 await MainActor.run {
                     self.isLoading = false
                     self.progressMessage = nil
@@ -251,7 +369,7 @@ struct AddM3UPlaylistView: View {
                 }
             } catch {
                 await MainActor.run {
-                    self.errorMessage = error.localizedDescription
+                    self.errorMessage = displayError(for: error)
                     self.showError = true
                     self.isLoading = false
                     self.progressMessage = nil
@@ -260,44 +378,38 @@ struct AddM3UPlaylistView: View {
             return
         }
 
-        // Xtream-style get.php links get connected through the Xtream API when possible:
-        // many panels block get.php downloads, and the API unlocks VOD/series/EPG anyway.
-        // Only for new playlists — converting an existing M3U playlist would orphan its
-        // favorites and watch history. Falls back to the plain M3U flow below.
-        if editingPlaylist == nil, !hasLocalFile,
-           let credentials = XtreamLinkDetector.detect(urlString: trimmedURL),
-           await addAsXtream(credentials: credentials, name: trimmedName) {
-            return
-        }
-
-        let newPlaylist = Playlist(
-            id: editingPlaylist?.id ?? UUID(),
+        // Round 8 (F-5): the Xtream auto-detection branch that used to
+        // sit here ran only for NEW playlists (`editingPlaylist == nil`)
+        // — unreachable since the gate took over creation, and removed.
+        // Editing an M3U playlist never converts it (that would orphan
+        // its favorites and watch history); a changed source simply
+        // re-imports under the same playlist id below.
+        let basePlaylist = Playlist(
+            id: editingPlaylist.id,
             name: trimmedName,
             serverURL: hasLocalFile ? "" : trimmedURL,
             username: "",
             password: "",
-            filterAdultContent: editingPlaylist?.filterAdultContent ?? false,
+            filterAdultContent: editingPlaylist.filterAdultContent,
             type: .m3u,
             m3uEpgURL: nil
         )
+        let newPlaylist = applyingExtras(to: basePlaylist)
 
         do {
-            let rawContent: String
-            if let local = localContent {
-                rawContent = local
-            } else {
-                progressMessage = L("add_m3u.downloading")
-                rawContent = try await M3UService().fetchRemote(urlString: trimmedURL)
-            }
-
-            progressMessage = L("add_m3u.parsing")
-            let parsed = try await M3UParser.parseAsync(rawContent)
-
+            // Build 61 (B10, Q17+K2): probe (fetch + parse) BEFORE
+            // saving — distinct plain failures, and on failure the
+            // OLD record stays untouched. The import writes
+            // exactly what the probe parsed, under the SAME id.
+            let probed = try await PlaylistValidationService.probeM3U(
+                playlist: newPlaylist,
+                localContent: localContent
+            )
             progressMessage = L("add_m3u.saving_db")
             try await M3UImporter.replace(
                 playlist: newPlaylist,
-                channels: parsed.channels,
-                epgURL: parsed.epgURL,
+                channels: probed.parsed.channels,
+                epgURL: probed.parsed.epgURL,
                 clearServerURL: hasLocalFile
             )
 
@@ -306,17 +418,20 @@ struct AddM3UPlaylistView: View {
                 self.progressMessage = nil
                 self.dismiss()
             }
+        } catch let failure as PlaylistValidationService.ValidationFailure {
+            await MainActor.run {
+                self.errorMessage = failure.errorDescription
+                self.showError = true
+                self.isLoading = false
+                self.progressMessage = nil
+            }
         } catch {
             await MainActor.run {
-                self.errorMessage = error.localizedDescription
+                self.errorMessage = displayError(for: error)
                 self.showError = true
                 self.isLoading = false
                 self.progressMessage = nil
             }
         }
     }
-}
-
-#Preview {
-    AddM3UPlaylistView()
 }

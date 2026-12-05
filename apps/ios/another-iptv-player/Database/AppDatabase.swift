@@ -7,12 +7,38 @@ import GRDB
 nonisolated struct AppDatabase {
     private let dbWriter: any DatabaseWriter
     
-    init(_ dbWriter: any DatabaseWriter) throws {
+    /// Build 61 (B9, G1): `runMigrations: false` exists ONLY for the
+    /// migration-safety layer's restore path — when this build's
+    /// migrations have just failed against the live file, the
+    /// pre-migration backup is restored and opened WITHOUT running
+    /// the migrator again, so the app keeps running on the old
+    /// schema instead of crash-looping or wiping (see Persistence).
+    init(_ dbWriter: any DatabaseWriter, runMigrations: Bool = true) throws {
         self.dbWriter = dbWriter
-        try migrator.migrate(dbWriter)
+        if runMigrations {
+            try Self.migrator.migrate(dbWriter)
+        }
     }
-    
-    private var migrator: DatabaseMigrator {
+
+    /// Build 61 (B9, G1): every migration identifier registered
+    /// below, in registration order. The safety layer diffs this
+    /// list against the identifiers already applied to the on-disk
+    /// database to decide whether a pre-migration backup is due
+    /// before the first new migration runs. Any builder adding a
+    /// migration in this update registers it in `migrator` below —
+    /// this list is derived from that same registry, so it can
+    /// never drift from the real schema path.
+    static var registeredMigrationIdentifiers: [String] {
+        migrator.migrations
+    }
+
+    /// The migration identifiers already applied to an opened
+    /// database (GRDB's `grdb_migrations` record).
+    static func appliedMigrationIdentifiers(_ db: Database) throws -> Set<String> {
+        try migrator.appliedIdentifiers(db)
+    }
+
+    private static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
         migrator.registerMigration("initial") { db in
@@ -217,14 +243,14 @@ nonisolated struct AppDatabase {
             try db.create(index: "idx_category_playlist_type_sort", on: "category",  columns: ["playlistId", "type", "sortIndex"], ifNotExists: true)
         }
 
-        // EPG kaldırıldı: eski kurulumlarda disk'i ve index referanslarını temizle.
+        // EPG removed: in old installs, clean the disk and the index references.
         migrator.registerMigration("dropLegacyEPGTables") { db in
             try db.execute(sql: "DROP TABLE IF EXISTS xmltvGuideCache")
             try db.execute(sql: "DROP TABLE IF EXISTS epgShortCache")
         }
 
-        // M3U / M3U8 playlist desteği: Xtream şeması dışına dokunmadan
-        // playlist türü ayrımı ve m3uChannel tablosu eklenir.
+        // M3U / M3U8 playlist support: without touching the Xtream schema,
+        // a playlist-type distinction and the m3uChannel table are added.
         migrator.registerMigration("addM3USupport") { db in
             try db.alter(table: "playlist") { t in
                 t.add(column: "type", .text).notNull().defaults(to: "xtream")
@@ -253,8 +279,8 @@ nonisolated struct AppDatabase {
             )
         }
 
-        // M3U favoriler: mevcut `favorite` tablosu INTEGER streamId kullandığı için M3U UUID'leri
-        // için uygun değil. Ayrı tablo.
+        // M3U favorites: because the existing `favorite` table uses INTEGER streamId, it is not suitable
+        // for M3U UUIDs. Separate table.
         migrator.registerMigration("addM3UFavorites") { db in
             try db.create(table: "m3uFavorite") { t in
                 t.column("channelId", .text).notNull()
@@ -320,20 +346,20 @@ nonisolated struct AppDatabase {
             )
         }
 
-        // Sezon/bölüm PK'ları playlist kapsamına alındı (bkz. DBSeason.scopedId): eski
-        // çıplak "\(seriesId)_\(seasonNum)" anahtarlı satırlar playlist'ler arası REPLACE
-        // çakışması taşıyor. Temizle ve seasonsLoaded'ı sıfırla — sezonlar ilk açılışta
-        // panelden yeniden çekilir; izleme geçmişi (panel episodeId ile) etkilenmez.
+        // Season/episode PKs were scoped to the playlist (see DBSeason.scopedId): old
+        // rows keyed by the bare "\(seriesId)_\(seasonNum)" carry a REPLACE collision risk
+        // across playlists. Clean them and reset seasonsLoaded — seasons are re-fetched
+        // from the panel on first open; watch history (keyed by panel episodeId) is unaffected.
         migrator.registerMigration("scopeSeasonEpisodeIdsByPlaylist") { db in
             try db.execute(sql: "DELETE FROM episode")
             try db.execute(sql: "DELETE FROM season")
             try db.execute(sql: "UPDATE series SET seasonsLoaded = 0")
         }
 
-        // SQLite FK child kolonlarını otomatik indekslemez. season/episode cascade FK'leri
-        // indekssiz kalınca her series silmesi tüm season tablosunu, her season silmesi tüm
-        // episode tablosunu tarıyordu (refresh ve playlist silme O(n²)). EpisodesRequest'in
-        // seasonId filtresi de aynı indeksi kullanır.
+        // SQLite does not auto-index FK child columns. Without an index on the season/episode cascade FKs,
+        // every series deletion scanned the whole season table, and every season deletion scanned the whole
+        // episode table (refresh and playlist deletion were O(n²)). EpisodesRequest's
+        // seasonId filter uses the same index.
         migrator.registerMigration("addSeasonEpisodeFKIndexes") { db in
             try db.create(
                 index: "idx_season_series_playlist",
@@ -430,9 +456,40 @@ nonisolated struct AppDatabase {
             }
         }
 
+        // Build 61 (B8, H5 + metadata completion): provider channel
+        // numbers (Xtream `num` / M3U `tvg-chno`) and the VOD country
+        // from get_vod_info. All nullable adds — existing rows keep
+        // NULL (= provider supplied nothing) and no data is rewritten.
+        // Registered per G1 through this migrator.
+        migrator.registerMigration("b61AddChannelNumbersAndVODCountry") { db in
+            try db.alter(table: "liveStream") { t in
+                t.add(column: "channelNumber", .integer)
+            }
+            try db.alter(table: "m3uChannel") { t in
+                t.add(column: "tvgChno", .text)
+            }
+            try db.alter(table: "vodStream") { t in
+                t.add(column: "country", .text)
+            }
+        }
+
         // Parse refreshed XMLTV data into staging tables first. Publishing then
         // becomes one short transaction, so guide readers never observe the gap
         // between deleting the old guide and filling the new one batch by batch.
+        // Build 61 (B10, G1-registered): per-playlist connection
+        // extras — Q18 backup server URL, G2 custom User-Agent and
+        // custom HTTP headers (JSON). All nullable text columns;
+        // existing rows read back as nil = previous behaviour.
+        // (G4's custom EPG URL reuses the existing `epgURLOverride`
+        // column from `addEPGSupport` — no new column needed.)
+        migrator.registerMigration("b61B10PlaylistConnectionFields") { db in
+            try db.alter(table: "playlist") { t in
+                t.add(column: "backupURL", .text)
+                t.add(column: "customUserAgent", .text)
+                t.add(column: "customHeadersJSON", .text)
+            }
+        }
+
         migrator.registerMigration("addEPGRefreshStaging") { db in
             try db.create(table: "epgProgrammeStaging") { t in
                 t.column("playlistId", .text).notNull()
@@ -454,6 +511,144 @@ nonisolated struct AppDatabase {
                 t.column("displayName", .text)
                 t.column("iconURL", .text)
                 t.primaryKey(["playlistId", "channelKey"], onConflict: .replace)
+            }
+        }
+
+        // Build 93 (C2#2): the VOD age classification + original
+        // title from get_vod_info (`mpaa_rating`, `age`, `o_name`).
+        // The info response decoded all three and the detail save
+        // threw them away — no columns existed. All nullable adds,
+        // following the b61AddChannelNumbersAndVODCountry precedent:
+        // existing rows keep NULL (= the provider data was never
+        // persisted) and fill in on the next detail fetch or
+        // page enrichment.
+        migrator.registerMigration("b93AddVODAgeRatingAndOriginalTitle") { db in
+            try db.alter(table: "vodStream") { t in
+                t.add(column: "mpaaRating", .text)
+                t.add(column: "age", .text)
+                t.add(column: "originalName", .text)
+            }
+        }
+
+        // Build 94 (compat, gap 1): the per-channel M3U referrer.
+        // Referrer-gated streams (e.g. iptv-org entries carrying
+        // `http-referrer`) imported but could never play — the parser
+        // dropped the value and no column existed to carry it to the
+        // playback request. Nullable add, same precedent as the b61 /
+        // b93 migrations: existing rows keep NULL (= no referrer
+        // supplied) and fill in on the next playlist refresh.
+        migrator.registerMigration("b94AddM3UChannelReferrer") { db in
+            try db.alter(table: "m3uChannel") { t in
+                t.add(column: "referrer", .text)
+            }
+        }
+
+        // Build 95 (speed, DB team): covering indexes for the query
+        // shapes the big catalog lists actually run. The existing
+        // `addStreamIndexes` set covers (playlistId, sortIndex) only,
+        // so every category-filtered list query
+        // (Requests.swift / PlaylistContentStore: WHERE playlistId = ?
+        // AND categoryId = ? ORDER BY sortIndex) scanned the whole
+        // per-playlist slice (~6.8k live / ~22.3k VOD / ~8.5k series
+        // rows) and filtered. The favorite table's PK leads with
+        // streamId, so the Favorites screens' WHERE playlistId = ?
+        // AND type = ? ORDER BY createdAt DESC could not use it at
+        // all. watchHistory only had a bare lastWatchedAt index, so
+        // every per-playlist recency read, the progress map and the
+        // C10 prune's correlated subquery scanned the table.
+        // Index-only additions: no data is rewritten, result sets
+        // and orderings are unchanged (the ORDER BY columns are the
+        // index tail in each case).
+        migrator.registerMigration("b95SpeedCatalogAndHistoryIndexes") { db in
+            try db.create(
+                index: "idx_liveStream_playlist_category_sort",
+                on: "liveStream",
+                columns: ["playlistId", "categoryId", "sortIndex"],
+                ifNotExists: true
+            )
+            try db.create(
+                index: "idx_vodStream_playlist_category_sort",
+                on: "vodStream",
+                columns: ["playlistId", "categoryId", "sortIndex"],
+                ifNotExists: true
+            )
+            try db.create(
+                index: "idx_series_playlist_category_sort",
+                on: "series",
+                columns: ["playlistId", "categoryId", "sortIndex"],
+                ifNotExists: true
+            )
+            try db.create(
+                index: "idx_favorite_playlist_type_created",
+                on: "favorite",
+                columns: ["playlistId", "type", "createdAt"],
+                ifNotExists: true
+            )
+            try db.create(
+                index: "idx_watchHistory_playlist_watched",
+                on: "watchHistory",
+                columns: ["playlistId", "lastWatchedAt"],
+                ifNotExists: true
+            )
+            try db.create(
+                index: "idx_watchHistory_playlist_type_watched",
+                on: "watchHistory",
+                columns: ["playlistId", "type", "lastWatchedAt"],
+                ifNotExists: true
+            )
+            try db.create(
+                index: "idx_watchHistory_playlist_series_watched",
+                on: "watchHistory",
+                columns: ["playlistId", "seriesId", "lastWatchedAt"],
+                ifNotExists: true
+            )
+        }
+
+        // Build 96 (VAULT, proposal P-1): one-time scrub of the
+        // persisted credential-bearing URLs the code no longer
+        // needs on disk. Appended at the END of the registry —
+        // every earlier migration (including the frozen
+        // "addEPGRefreshStaging") is untouched, and GRDB records
+        // this one in grdb_migrations like any other, so the
+        // G1 safety layer backs the file up before it runs.
+        // - downloadedItem.remoteURL: fully-built playback URLs
+        //   embedding the provider username/password in the path
+        //   (Xtream) or a second copy of the catalog row's URL
+        //   (M3U). Rows now store "" and DownloadManager rebuilds
+        //   the URL from the row's identity (playlistId /
+        //   streamId / type / containerExtension) at start,
+        //   resume and retry time. The column stays (NOT NULL)
+        //   for schema compatibility.
+        // - epgSource: orphaned table (EPG removed in build 80;
+        //   no model, insert or select remains). Its rows were
+        //   the one place a RESOLVED credential-bearing xmltv
+        //   URL was stored — purge the rows. The empty table
+        //   itself stays: the account-erase wipe list still
+        //   names it.
+        // - m3uChannel.catchupSource: write-only column (parsed
+        //   in build 94, never read); a catch-up URL template
+        //   can embed the channel's credentials. The importer
+        //   stops writing it in this build.
+        // - playlist.m3uEpgURL / epgURLOverride: dead persistence
+        //   (no reader since EPG's removal); provider-supplied
+        //   EPG URLs can embed credentials. The writers stopped
+        //   in this build; existing values are cleared here.
+        migrator.registerMigration("b96VaultScrubPersistedCredentialURLs") { db in
+            try db.execute(sql: "UPDATE downloadedItem SET remoteURL = '' WHERE remoteURL != ''")
+            try db.execute(sql: "DELETE FROM epgSource")
+            try db.execute(sql: "UPDATE m3uChannel SET catchupSource = NULL WHERE catchupSource IS NOT NULL")
+            try db.execute(sql: "UPDATE playlist SET m3uEpgURL = NULL, epgURLOverride = NULL WHERE m3uEpgURL IS NOT NULL OR epgURLOverride IS NOT NULL")
+        }
+        // Build 96 (TMDB-ready): the series mirror of the VOD
+        // `tmdbId` column (added by `addVODMetadata`) — series
+        // records carried no TMDB id at any layer, so the dormant
+        // TMDB enrichment could never key off one. Appended after
+        // every existing migration; no earlier migration is
+        // edited, and the frozen `addEPGRefreshStaging` string is
+        // untouched.
+        migrator.registerMigration("b96AddSeriesTMDBId") { db in
+            try db.alter(table: "series") { t in
+                t.add(column: "tmdbId", .text)
             }
         }
 
@@ -483,6 +678,28 @@ nonisolated extension AppDatabase {
     func read<T>(_ value: @escaping (Database) throws -> T) async throws -> T {
         try await dbWriter.read { db in
             try value(db)
+        }
+    }
+}
+
+// MARK: - C10 (Round 15) watch-history pruning
+
+nonisolated extension AppDatabase {
+    /// Prunes watch history to the latest ~500 rows PER PLAYLIST.
+    /// History grows one row per title/episode forever; the Continue
+    /// Watching surfaces only ever read the newest few hundred. The
+    /// correlated subquery keeps each playlist's own newest 500.
+    func pruneWatchHistory(limitPerPlaylist: Int = 500) async {
+        _ = try? await write { db in
+            try db.execute(sql: """
+                DELETE FROM watchHistory
+                WHERE id NOT IN (
+                    SELECT id FROM watchHistory AS w2
+                    WHERE w2.playlistId = watchHistory.playlistId
+                    ORDER BY w2.lastWatchedAt DESC
+                    LIMIT ?
+                )
+                """, arguments: [limitPerPlaylist])
         }
     }
 }

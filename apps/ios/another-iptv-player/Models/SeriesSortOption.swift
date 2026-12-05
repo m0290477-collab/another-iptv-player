@@ -9,6 +9,8 @@ nonisolated enum SeriesSortOption: String, CaseIterable, Identifiable {
     case nameDesc
     case ratingDesc
     case recentlyAdded
+    /// Build 61 (B8, C1): newest-first by release year.
+    case yearDesc
 
     var id: String { rawValue }
 
@@ -21,6 +23,7 @@ nonisolated enum SeriesSortOption: String, CaseIterable, Identifiable {
         case .nameDesc: return "sort.name_desc"
         case .ratingDesc: return "sort.rating_desc"
         case .recentlyAdded: return "sort.recently_added"
+        case .yearDesc: return "filter.sort_year"
         }
     }
 
@@ -31,6 +34,7 @@ nonisolated enum SeriesSortOption: String, CaseIterable, Identifiable {
         case .nameDesc: return "arrow.down"
         case .ratingDesc: return "star"
         case .recentlyAdded: return "clock"
+        case .yearDesc: return "calendar"
         }
     }
 
@@ -47,18 +51,50 @@ nonisolated enum SeriesSortOption: String, CaseIterable, Identifiable {
                 $0.series.name.localizedCaseInsensitiveCompare($1.series.name) == .orderedDescending
             }
         case .ratingDesc:
-            return items.sorted { a, b in
-                let r1 = CatalogRatingValue.parse(a.series.rating)
-                let r2 = CatalogRatingValue.parse(b.series.rating)
-                if r1 != r2 { return r1 > r2 }
-                return a.series.sortIndex < b.series.sortIndex
+            // Build 92 (a04): same fix as the movie side — sort by
+            // the ONE normalized value the cards display
+            // (ContentRating.normalizedRating10, rating5Based-aware),
+            // not the raw `rating` string. Keys computed once per
+            // item, not per comparison.
+            let keyed = items.map { item in
+                (
+                    item: item,
+                    key: ContentRating.normalizedRating10(
+                        rating: item.series.rating,
+                        rating5Based: item.series.rating5Based
+                    ) ?? -1
+                )
             }
+            return keyed
+                .sorted { a, b in
+                    if a.key != b.key { return a.key > b.key }
+                    return a.item.series.sortIndex < b.item.series.sortIndex
+                }
+                .map(\.item)
         case .recentlyAdded:
             return items.sorted { a, b in
-                // Series uses `lastModified` (unix-ts string) as its "added" analog.
-                let t1 = a.series.lastModified.flatMap(Int.init) ?? Int.min
-                let t2 = b.series.lastModified.flatMap(Int.init) ?? Int.min
+                // Series uses `lastModified` as its "added" analog.
+                // B95-errors: this was parsed with strict `Int.init`
+                // while EVERY other series "newest" computation
+                // (PlaylistContentStore's shared ranking and
+                // SeriesView's Newest grid) goes through the tolerant
+                // CatalogTimestampParsing — panels that send
+                // `last_modified` as a date string ("2024-05-01
+                // 12:30:00", ISO-8601, "2024-05-01") produced NO
+                // key here, so "Recently Added" silently degenerated
+                // to provider (sortIndex) order under a newest-first
+                // label. Unparseable values keep the old fallback
+                // (Int.min, then sortIndex).
+                let t1 = CatalogTimestampParsing.epochSeconds(from: a.series.lastModified) ?? Int.min
+                let t2 = CatalogTimestampParsing.epochSeconds(from: b.series.lastModified) ?? Int.min
                 if t1 != t2 { return t1 > t2 }
+                return a.series.sortIndex < b.series.sortIndex
+            }
+        case .yearDesc:
+            return items.sorted { a, b in
+                let y1 = DetailFormatting.releaseYear(from: a.series.releaseDate) ?? Int.min
+                let y2 = DetailFormatting.releaseYear(from: b.series.releaseDate) ?? Int.min
+                if y1 != y2 { return y1 > y2 }
                 return a.series.sortIndex < b.series.sortIndex
             }
         }

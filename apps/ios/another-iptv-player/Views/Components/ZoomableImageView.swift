@@ -147,7 +147,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 if translation.y > 100 || velocity.y > 500 {
                     self.parent.onDismiss()
                 } else {
-                    UIView.animate(withDuration: 0.3) {
+                    UIView.animate(withDuration: 0.28) {
                         scrollView.transform = .identity
                     }
                 }

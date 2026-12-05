@@ -49,6 +49,13 @@ final class CastController: ObservableObject {
     var url: URL
     var isLive: Bool
     var userAgent: String?
+    /// Build 94 (compat): per-channel referrer for the remux source fetch.
+    var referrer: String? = nil
+    /// Build 96 (headers, F2): the playlist's custom headers —
+    /// the remux input sends them as FFmpeg's `headers` option
+    /// and the native cast asset as HTTP header fields, exactly
+    /// as direct playback sends them via KSPlayer options.
+    var customHeaders: [String: String] = [:]
     /// Source-time second playback should (re)start from.
     var startAt: TimeInterval
     /// Source duration when already known from the direct player (0 = unknown).
@@ -256,8 +263,8 @@ final class CastController: ObservableObject {
       return
     }
     stopDirectPlayback?()
-    // Telefon oynatıcısının panel bağlantısı asenkron kapanır; yeni bağlantıyı
-    // 1 sn geciktir (bağlantı-limitli panelde ilk açılış çakışması).
+    // The phone player's panel connection closes asynchronously; delay the new connection
+    // by 1s (first-open collision on a connection-limited panel).
     beginRemuxSession(
       content: content, replacing: nil, retryUsed: false,
       openDelaySeconds: 1.0, completion: completion
@@ -276,7 +283,8 @@ final class CastController: ObservableObject {
       player.load(
         url: content.url,
         startAt: content.startAt > 0.5 ? content.startAt : nil,
-        autoPlay: !content.startPaused
+        autoPlay: !content.startPaused,
+        userAgent: content.userAgent, referrer: content.referrer, customHeaders: content.customHeaders
       )
       transition(to: .casting(Active(
         session: nil,
@@ -305,7 +313,8 @@ final class CastController: ObservableObject {
       player.load(
         url: content.url,
         startAt: content.startAt > 0.5 ? content.startAt : nil,
-        autoPlay: !content.startPaused
+        autoPlay: !content.startPaused,
+        userAgent: content.userAgent, referrer: content.referrer, customHeaders: content.customHeaders
       )
       transition(to: .casting(Active(
         session: nil,
@@ -513,6 +522,8 @@ final class CastController: ObservableObject {
         startOffsetSeconds: content.startAt,
         isLive: content.isLive,
         userAgent: content.userAgent,
+        referrer: content.referrer,
+        customHeaders: content.customHeaders,
         // Refresh (user actively waiting at the scrubber): low buffer gate.
         // Fresh start: high buffer gate so playback starts with a cushion.
         minimumBufferSeconds: current == nil ? 12 : 5,

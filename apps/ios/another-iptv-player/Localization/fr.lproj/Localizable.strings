@@ -5,19 +5,15 @@
 "common.delete" = "Supprimer";
 "common.close" = "Fermer";
 "common.error" = "Erreur";
-"common.yes" = "Oui";
-"common.back" = "Retour";
-"common.search" = "Rechercher";
 "common.try_again" = "Réessayer";
+"common.undo" = "Annuler";
 "common.unknown_error" = "Erreur inconnue.";
-"common.days_format" = "%d jours";
 "common.loading" = "Chargement...";
 "common.confirm_delete_yes" = "Oui, supprimer";
 "common.edit" = "Modifier";
 
 // MARK: - Playlist list
 "playlists.title" = "Listes de lecture";
-"playlists.empty.title" = "Aucune liste";
 "playlists.empty.message" = "Ajoute ta première playlist IPTV pour regarder TV en direct, films et séries.";
 "playlists.empty.add_button" = "Ajouter une liste";
 "playlists.local_file" = "Fichier local";
@@ -25,15 +21,11 @@
 "playlists.delete.message" = "Supprimer cette liste et tout son contenu ?";
 
 // MARK: - Playlist type picker
-"playlist_type.title" = "Ajouter une liste";
 "playlist_type.section" = "Type de liste";
 "playlist_type.xtream.title" = "Xtream Code";
-"playlist_type.xtream.subtitle" = "URL du serveur, utilisateur et mot de passe.";
 "playlist_type.m3u.title" = "M3U / M3U8";
-"playlist_type.m3u.subtitle" = "URL distante ou fichier local .m3u / .m3u8.";
 
 // MARK: - Add playlist (Xtream)
-"add_playlist.xtream.title_new" = "Ajouter une liste";
 "add_playlist.xtream.title_edit" = "Modifier la liste";
 "add_playlist.section.info" = "Informations";
 "add_playlist.section.credentials" = "Identifiants";
@@ -47,14 +39,10 @@
 "add_playlist.verifying" = "Vérification...";
 "add_playlist.auth_failed" = "Authentification échouée. Vérifie les informations.";
 "add_playlist.fetching_categories" = "Téléchargement des catégories...";
-"add_playlist.fetching_live" = "Téléchargement des chaînes en direct...";
-"add_playlist.fetching_movies" = "Téléchargement des films...";
-"add_playlist.fetching_series" = "Téléchargement des séries...";
 "add_playlist.saving_db" = "Enregistrement... Patientez.";
 "add_playlist.download_save_error" = "Erreur de téléchargement/enregistrement : %@";
 
 // MARK: - Add playlist (M3U)
-"add_m3u.title_new" = "Ajouter M3U";
 "add_m3u.title_edit" = "Modifier M3U";
 "add_m3u.name_placeholder" = "Nom (ex. Mon M3U)";
 "add_m3u.section.source" = "Source";
@@ -88,6 +76,10 @@
 "vod.empty.preparing" = "Préparation des films...";
 "series.search_placeholder" = "Rechercher une série...";
 "series.empty.preparing" = "Préparation des séries...";
+"series.empty.no_categories" = "Aucune série dans cette playlist.";
+"series.empty.refresh" = "Actualiser";
+"series.watch_again_title" = "Vous avez terminé cette série.";
+"series.watch_again_action" = "Regarder à nouveau";
 
 // MARK: - Common list states
 "list.no_result" = "Aucun résultat.";
@@ -138,10 +130,8 @@
 "favorites.remove" = "Retirer des favoris";
 
 // MARK: - Settings (common)
-"settings.back_to_list" = "Retour aux listes";
 "settings.refresh_all" = "Retélécharger tout";
-"settings.player.title" = "Paramètres du lecteur";
-"settings.player.pip.title" = "Picture in Picture";
+"settings.player.pip.title" = "Image dans l'image";
 "settings.player.pip.desc" = "Autorise le mode PiP";
 "settings.player.background.title" = "Lecture en arrière-plan";
 "settings.player.background.desc" = "Sinon la lecture se met en pause en arrière-plan";
@@ -151,9 +141,6 @@
 "settings.player.autonext.desc" = "À la fin d’un épisode, le suivant démarre automatiquement";
 "player.autonext.countdown" = "Épisode suivant dans %d";
 "settings.playlist.info.title" = "Info de la liste";
-"settings.playlist.name" = "Nom";
-"settings.playlist.type" = "Type";
-"settings.playlist.server_url" = "URL du serveur";
 "settings.playlist.username" = "Utilisateur";
 "settings.playlist.password" = "Mot de passe";
 "settings.playlist.subscription" = "Temps restant";
@@ -161,41 +148,25 @@
 "settings.playlist.max_connection" = "Connexion maximum";
 "settings.playlist.unlimited" = "Illimité";
 "settings.playlist.unknown" = "Inconnu";
-"settings.playlist.unlimited_or_unknown" = "Illimité / Inconnu";
 "settings.playlist.expired" = "Expiré";
 "settings.playlist.fetching_info" = "Chargement de l'abonnement...";
 "settings.playlist.info_error" = "Impossible de récupérer : %@";
 
-"settings.stats.title" = "Statistiques";
-"settings.stats.live_count" = "Chaînes en direct";
-"settings.stats.movie_count" = "Films";
-"settings.stats.series_count" = "Séries";
-"settings.stats.channel_count" = "Chaînes";
 "settings.stats.group_count" = "Groupes";
 "settings.stats.history_count" = "Historique";
-"settings.stats.history_items_format" = "%d éléments";
 
-"settings.server.title" = "Infos serveur";
 "settings.server.timezone" = "Fuseau horaire";
 "settings.server.message" = "Message du serveur";
 
-"settings.content_management.title" = "Gestion du contenu";
-"settings.filter_adult.title" = "Filtrer contenu adulte";
 "settings.filter_adult.xtream_desc" = "Après modification, retélécharger les contenus";
 "settings.filter_adult.m3u_desc" = "Masque les chaînes/groupes contenant XXX, 18+, adult";
 
 "settings.about.title" = "À propos";
-"settings.about.version" = "Version";
-"settings.about.github.title" = "Soutenir sur GitHub";
-"settings.about.github.desc" = "Contribuez au projet sur GitHub";
+"settings.about.version" = "Super X Pro Max · version";
 
 // MARK: - M3U settings
-"settings.m3u.type_label" = "M3U / M3U8";
 "settings.m3u.refresh_url" = "Retélécharger depuis l'URL";
 "settings.m3u.refresh_file" = "Recharger depuis un fichier";
-"settings.m3u.source_url" = "URL source";
-"settings.m3u.source" = "Source";
-"settings.m3u.epg_url" = "URL EPG (info)";
 "settings.m3u.parsing" = "Analyse...";
 "settings.m3u.saving" = "Enregistrement...";
 "settings.m3u.reading_file" = "Lecture du fichier...";
@@ -203,14 +174,7 @@
 
 // MARK: - Language
 "settings.language.title" = "Langue de l'app";
-"settings.language.section" = "Langue";
 "settings.language.system" = "Langue du système";
-
-// MARK: - Stream types
-"stream.live" = "DIRECT";
-"stream.vod" = "Film";
-"stream.series" = "Série";
-"stream.m3u" = "M3U";
 
 // MARK: - Errors
 "loading.error.title" = "Erreur de chargement";
@@ -226,7 +190,6 @@
 // MARK: - Misc
 "misc.channel_fallback_name" = "Chaîne %d";
 "misc.refresh_error" = "Erreur d'actualisation : %@";
-"misc.save_setting_error" = "Impossible d'enregistrer : %@";
 "misc.history_delete_error" = "Impossible de supprimer : %@";
 "misc.xtream.auth_error" = "Utilisateur ou mot de passe incorrect.";
 "misc.xtream.invalid_url" = "URL invalide ou incorrecte : %@";
@@ -246,9 +209,6 @@
 "download.status.downloading" = "En téléchargement";
 "download.status.queued" = "En file d’attente";
 "download.status.failed" = "Échec";
-"download.play" = "Lire";
-"download.size_format" = "%@ / %@";
-"download.settings" = "Téléchargements";
 "download.wifi_only.title" = "Télécharger en Wi-Fi uniquement";
 "download.wifi_only.desc" = "Les données mobiles ne seront pas utilisées.";
 "download.storage_used" = "Espace utilisé";
@@ -265,7 +225,6 @@
 "player.audio_delay.footer" = "Les valeurs positives retardent l'audio ; les négatives l'avancent. Utile avec les casques Bluetooth et les barres de son.";
 
 // MARK: - Player (overlay, tracks & subtitle appearance)
-"player.all_channels" = "Toutes les chaînes";
 "player.tracks.empty.video" = "Aucune piste vidéo";
 "player.tracks.empty.audio" = "Aucune piste audio";
 "player.tracks.empty.subtitle" = "Aucun sous-titre";
@@ -274,8 +233,20 @@
 "player.tracks.audio" = "Audio";
 "player.tracks.subtitle" = "Sous-titres";
 "player.subtitle_off" = "Désactivés";
-"player.buffering" = "Mise en mémoire tampon";
-"player.ended" = "Terminé";
+"player.loading.percent" = "Chargement %d%%";
+"player.sleep.end_of_episode_short" = "Fin de l’ép.";
+"player.sleep.add_10_minutes" = "Ajouter 10 minutes";
+"player.cast.playing_on_tv" = "Lecture sur la TV";
+"player.pip.unavailable" = "Disponible dès le début de la lecture";
+"player.replay" = "Rejouer";
+"player.tracks.quality" = "Qualité";
+"player.info.fps" = "Fréquence d’images";
+"player.info.codec" = "Codec";
+"player.hints.title" = "Gestes du lecteur";
+"player.hints.tap" = "Touchez pour afficher ou masquer les commandes";
+"player.hints.seek" = "Balayez latéralement pour avancer ou reculer";
+"player.hints.sides" = "Balayez vers le haut ou le bas sur les côtés : luminosité à gauche, volume à droite";
+"player.hints.hold" = "Touchez et maintenez pour la vitesse 2×";
 "playback.error.timeout" = "Le serveur ne répond pas.";
 "playback.error.forbidden" = "Accès refusé (403).";
 "playback.error.unauthorized" = "Authentification requise (401).";
@@ -284,30 +255,20 @@
 "playback.error.cannot_reach" = "Impossible de joindre le serveur ou le flux.";
 "playback.error.unsupported" = "Ce contenu n'est pas pris en charge sur l'appareil.";
 "playback.error.no_playable_stream" = "Aucun audio ou vidéo lisible trouvé.";
-"playback.error.output_init_failed" = "La sortie audio ou vidéo n'a pas pu démarrer.";
 "playback.error.failed_check_network" = "Échec de la lecture. Vérifie ta connexion réseau.";
 "player.live_badge" = "DIRECT";
-"player.pip_enter" = "Activer PiP";
-"player.pip_exit" = "Quitter PiP";
 "player.aspect_fit" = "Adapter";
 "player.aspect_fill" = "Remplir";
-"player.aspect_native" = "Original";
 "subtitle.settings_title" = "Réglages des sous-titres";
-"subtitle.sample_text" = "Exemple de sous-titre\nVoici à quoi il ressemblera";
-"subtitle.font_settings" = "Police";
 "subtitle.font_size" = "Taille de police";
 "subtitle.font_height" = "Hauteur de ligne";
 "subtitle.letter_spacing" = "Espacement des lettres";
 "subtitle.word_spacing" = "Espacement des mots";
 "subtitle.padding" = "Marge intérieure";
-"subtitle.colors" = "Couleurs";
 "subtitle.text_color" = "Couleur du texte";
 "subtitle.background_color" = "Couleur d'arrière-plan";
 "subtitle.style" = "Style";
 "subtitle.font_weight" = "Graisse de police";
-"subtitle.text_align" = "Alignement";
-"subtitle.reset" = "Réinitialiser";
-"subtitle.delay" = "Décalage";
 "subtitle.no_delay" = "Aucun décalage";
 "subtitle.preview" = "Aperçu";
 "subtitle.apply" = "Appliquer";
@@ -328,11 +289,6 @@
 "subtitle.default_value" = "Par défaut";
 "subtitle.reset_to_default" = "Rétablir les valeurs par défaut";
 "subtitle.sample_preview" = "Bienvenue. Ceci est un aperçu\nde sous-titres.";
-"player.dev_section" = "Développeur";
-"player.show_debug_overlay" = "Afficher l'overlay de débogage";
-"player.stream_url.title" = "URL du flux";
-"player.stream_url.copy" = "Copier l'URL du flux";
-"player.stream_url.copied" = "Copiée";
 "style.weight.thin" = "Fin";
 "style.weight.normal" = "Normal";
 "style.weight.medium" = "Moyen";
@@ -345,16 +301,12 @@
 "player.brightness" = "Luminosité";
 "player.volume" = "Volume";
 "player.playback_error" = "Erreur de lecture";
-"player.live_on_air" = "À l'antenne";
-"player.preparing" = "Préparation du lecteur…";
 
 // MARK: - Content details, search & loading phases
-"category.no_result_in_category" = "Aucun résultat dans cette catégorie.";
 "category.see_all" = "Tout voir";
 "content.unnamed" = "Sans titre";
 "detail.episode_count_plural" = "%d épisodes";
 "detail.episode_fallback" = "Épisode";
-"detail.loading_movie" = "Chargement des infos du film...";
 "detail.loading_series" = "Chargement des infos de la série...";
 "detail.remaining_format" = "%@ restant";
 "detail.restart" = "Recommencer";
@@ -366,39 +318,20 @@
 "download.player_warning.go_to_downloads" = "Aller aux téléchargements";
 "download.player_warning.message" = "Un téléchargement est en cours en arrière-plan. Si tu lances la lecture, le téléchargement peut se mettre en pause à cause de la limite de connexions du serveur. Continuer ?";
 "download.player_warning.title" = "Téléchargement en cours";
-"favorites.empty.live" = "Aucune chaîne favorite pour l'instant.";
-"favorites.empty.movie" = "Aucun film favori pour l'instant.";
-"favorites.empty.series" = "Aucune série favorite pour l'instant.";
-"favorites.type" = "Type";
-"loading.takes_time_hint" = "Cela peut prendre un certain temps selon ta vitesse de connexion.";
 "misc.xtream.server_error" = "Erreur serveur : %@";
 "movie.cast" = "Distribution";
 "movie.director" = "Réalisateur";
-"movie.duration" = "Durée";
-"movie.genre" = "Genre";
-"movie.play" = "Lire";
 "movie.plot" = "Synopsis";
-"movie.rating" = "Note";
-"movie.release_date" = "Date de sortie";
-"movie.resume" = "Reprendre";
-"movie.trailer" = "Bande-annonce";
-"phase.clearing_content" = "Suppression du contenu existant...";
 "phase.fetch_categories" = "Téléchargement des catégories...";
-"phase.fetch_live" = "Téléchargement des chaînes en direct...";
-"phase.fetch_movies" = "Téléchargement des films...";
-"phase.fetch_series" = "Téléchargement des séries...";
 "phase.preparing" = "Préparation...";
 "phase.preparing_list" = "Préparation de la liste...";
 "phase.save_db" = "Enregistrement dans la base de données...";
 "search.all" = "Tout";
+"search.trending" = "Tendances actuelles";
 "search.min_chars" = "Saisis au moins 2 caractères";
-"search.more_results_format" = "%d résultats supplémentaires";
 "search.placeholder" = "Rechercher...";
-"search.title" = "Recherche";
-"series.empty.no_in_category" = "Aucune série dans cette catégorie.";
 "series.empty.no_series" = "Aucune série trouvée.";
 "series.episode_count_format" = "%d épisodes";
-"series.episode_format" = "Épisode %d";
 "series.loading_seasons" = "Chargement des saisons…";
 "series.no_episodes_in_season" = "Aucun épisode dans cette saison.";
 "series.no_seasons_info" = "Aucune information de saison disponible.";
@@ -406,11 +339,16 @@
 "series.seasons" = "Saisons";
 "vod.empty.no_in_category" = "Aucun film dans cette catégorie.";
 "vod.empty.no_movie" = "Aucun film trouvé.";
+"vod.highest_rated_provider" = "Les mieux notés par fournisseur";
+"vod.empty.no_match_filters" = "Aucun film ne correspond à ces filtres.";
+"vod.collection_movies_count" = "%@ films";
+"vod.browse_by_genre" = "Parcourir par genre";
+"vod.search_clear" = "Effacer la recherche";
 
 "detail.show_more" = "Afficher plus";
 "detail.show_less" = "Afficher moins";
 "player.a11y.playback_position" = "Position de lecture";
-"download.error.no_space" = "Espace de stockage insuffisant sur cet appareil";
+"download.error.no_space" = "Espace de stockage insuffisant sur cet appareil. Supprimez d'anciens téléchargements pour libérer de l'espace, puis réessayez.";
 "download.missing_file.title" = "Fichier absent de l'appareil";
 "download.missing_file.message" = "Le fichier téléchargé est introuvable (après une restauration ou une migration). Le télécharger à nouveau ?";
 "content.uncategorized" = "Sans catégorie";
@@ -422,8 +360,6 @@
 "player.airplay_active" = "Lecture via AirPlay";
 "player.a11y.subtitle_appearance" = "Apparence des sous-titres";
 "player.a11y.track_settings" = "Pistes audio et sous-titres";
-"player.a11y.skip_back_15" = "Reculer de 15 secondes";
-"player.a11y.skip_forward_15" = "Avancer de 15 secondes";
 "player.a11y.play" = "Lecture";
 "player.a11y.pause" = "Pause";
 "player.a11y.previous_channel" = "Chaîne précédente";
@@ -437,58 +373,6 @@
 "settings.show_password" = "Afficher le mot de passe";
 "settings.hide_password" = "Masquer le mot de passe";
 "player.tracks.fallback_title" = "Piste %d";
-"player.tracks.channels" = "%d canaux";
-"player.tracks.cover_image" = "Pochette / image";
-"player.tracks.default" = "Par défaut";
-"player.tracks.forced" = "Forcée";
-
-/* EPG (Electronic Programme Guide) */
-"epg.a11y.now_playing_format" = "En cours : %@";
-"epg.catchup.available" = "Disponible en replay";
-"epg.catchup.error.unavailable" = "Ce programme n'est peut-être plus disponible auprès de votre fournisseur.";
-"epg.day.today" = "Aujourd'hui";
-"epg.day.tomorrow" = "Demain";
-"epg.day.yesterday" = "Hier";
-"epg.detail.live_badge" = "EN DIRECT";
-"epg.detail.minutes_format" = "%d min";
-"epg.detail.play_catchup" = "Lire";
-"epg.detail.play_channel" = "Lire la chaîne";
-"epg.detail.watch_from_start" = "Regarder depuis le début";
-"epg.empty.message" = "Aucune donnée de programme disponible pour l'instant. Essayez d'actualiser.";
-"epg.empty.title" = "Aucune donnée de guide";
-"epg.error.cancelled" = "La mise à jour du guide a été annulée.";
-"epg.error.decompress" = "Impossible de décompresser le fichier du guide.";
-"epg.error.empty_guide" = "Le guide ne contenait aucun programme pour vos chaînes.";
-"epg.error.invalid_url" = "URL EPG non valide : %@";
-"epg.error.network" = "Erreur réseau : %@";
-"epg.error.no_source" = "Aucune source EPG configurée.";
-"epg.error.parse" = "Impossible de lire le guide : %@";
-"epg.error.server" = "Erreur du serveur (HTTP %d).";
-"epg.error.too_large" = "Le fichier du guide est trop volumineux.";
-"epg.guide.title" = "Guide TV";
-"epg.categories.expand_all" = "Tout développer";
-"epg.categories.collapse_all" = "Tout réduire";
-"epg.categories.menu_a11y" = "Catégories";
-"epg.categories.collapsed_a11y" = "Réduit";
-"epg.categories.expanded_a11y" = "Développé";
-"epg.jump_to_now" = "Maintenant";
-"epg.last_updated" = "Dernière mise à jour";
-"epg.never_updated" = "Jamais";
-"epg.no_data.channel" = "Aucune information de programme";
-"epg.no_data.programme_cell" = "Aucune information";
-"epg.not_configured.m3u_message" = "Ajoutez une URL EPG (XMLTV) dans les réglages de la playlist pour voir le guide.";
-"epg.not_configured.title" = "Guide TV non configuré";
-"epg.not_configured.xtream_message" = "Actualisez pour télécharger le guide des programmes depuis votre fournisseur.";
-"epg.now" = "Maintenant";
-"epg.programme_detail.title" = "Programme";
-"epg.refresh" = "Actualiser le guide";
-"epg.settings.enable" = "Afficher le guide TV";
-"epg.settings.matched_channels" = "Chaînes associées";
-"epg.settings.matched_channels_format" = "%d";
-"epg.settings.save_url" = "Enregistrer l'URL EPG";
-"epg.settings.section_title" = "Guide TV (EPG)";
-"epg.settings.url_footer" = "URL XMLTV utilisée pour le guide des programmes. Détectée automatiquement à partir de la playlist lorsqu'elle est disponible.";
-"epg.settings.url_placeholder" = "URL EPG (XMLTV)";
 
 // MARK: - VOD sort & filter
 "sort.title" = "Trier";
@@ -497,14 +381,735 @@
 "sort.name_desc" = "Nom (Z–A)";
 "sort.rating_desc" = "Note";
 "sort.recently_added" = "Ajoutés récemment";
-"filter.file_type" = "Type de fichier";
 "filter.clear" = "Effacer le filtre";
 
 // MARK: - Browse all & filters
 "browse.all_movies" = "Tous les films";
 "browse.all_series" = "Toutes les séries";
 "browse.all_live" = "Toutes les chaînes";
-"filter.genre" = "Genre";
 "filter.title" = "Filtre";
 "filter.catchup" = "Rattrapage disponible";
-"filter.has_epg" = "Avec EPG";
+// MARK: - Entry gate (round 4)
+"gate.sign_in" = "Se connecter";
+"gate.load_playlist" = "Charger la playlist";
+"gate.toggle_password_visibility" = "Afficher ou masquer le mot de passe";
+
+// MARK: - Dashboard tabs
+"dashboard.home" = "Accueil";
+
+// MARK: - Continue watching
+"home.top_movies" = "Meilleurs films";
+"home.popular_series" = "Séries populaires";
+"home.search_placeholder" = "Rechercher films, séries, chaînes...";
+"home.play" = "Lire";
+"home.details" = "Détails";
+"home.most_popular_movies" = "Films les plus populaires";
+"home.most_popular_series" = "Séries les plus populaires";
+"home.top_rated_movies" = "Films les mieux notés";
+"home.top_rated_series" = "Séries les mieux notées";
+"home.chip_all" = "Tout";
+"home.chip_newest" = "Plus récents";
+"home.count_channels" = "%@ chaînes";
+"home.count_movies" = "%@ films";
+"home.count_series" = "%@ séries";
+
+// MARK: - Language
+"settings.group.player" = "Lecteur";
+"settings.group.content_data" = "Contenu et données";
+"settings.playlist.connected" = "Connecté";
+"settings.playlist.checking" = "Vérification…";
+"settings.playlist.connection_failed" = "Échec de la connexion";
+"settings.accent.blue" = "Bleu";
+"settings.accent.violet" = "Violet";
+"settings.accent.pink" = "Rose";
+"settings.accent.red" = "Rouge";
+"settings.accent.orange" = "Orange";
+"settings.accent.green" = "Vert";
+"settings.accent.teal" = "Sarcelle";
+
+// MARK: - Detail views (movie/series)
+"detail.trailer" = "Bande-annonce";
+"detail.runtime_hm" = "%dh %dmin";
+"detail.runtime_h" = "%dh";
+"detail.runtime_m" = "%dmin";
+"detail.runtime_per_episode" = "par épisode";
+
+// MARK: - Downloads
+"download.cancel.title" = "Annuler le téléchargement ?";
+"download.cancel.message" = "Le fichier partiellement téléchargé sera supprimé.";
+"download.keep" = "Continuer le téléchargement";
+"download.delete.title" = "Supprimer le téléchargement ?";
+"download.delete.message" = "Le fichier téléchargé sera supprimé de cet appareil.";
+"player.sleep_timer.minutes" = "%d min";
+
+// MARK: - Round 10
+"common.done" = "Terminé";
+"settings.sign_out" = "Se déconnecter";
+"settings.my_playlists" = "Mes playlists";
+"playlists.active_badge" = "Active";
+"playlists.activate" = "Activer";
+"playlists.add_and_activate" = "Ajouter et activer";
+"playlists.name_optional" = "Nom (facultatif)";
+"home.refresh.title" = "Actualiser le contenu ?";
+"home.refresh.message" = "Récupérer les dernières chaînes, films et séries auprès de votre fournisseur.";
+"home.refresh.action" = "Actualiser";
+"notifications.title" = "Notifications";
+"notifications.empty" = "Aucune notification";
+"notifications.empty.detail" = "Vous êtes à jour.";
+"notifications.expiry.title" = "Votre abonnement fournisseur";
+"notifications.expiry.message" = "Votre abonnement fournisseur expire dans %d jours (%@).";
+"notifications.expiry.message_one" = "Votre abonnement fournisseur expire dans 1 jour (%@).";
+"notifications.expired.title" = "Votre abonnement fournisseur";
+"notifications.expired.message" = "Votre abonnement fournisseur a expiré le %@.";
+"player.sleep_timer.short" = "Veille";
+"detail.more_like_this" = "Titres similaires";
+"detail.episodes" = "Épisodes";
+"detail.continue_episode" = "Continuer • Épisode %d";
+"detail.play_episode_1" = "Lire l’épisode 1";
+"detail.play_season_episode" = "Lire S%d · Épisode %d";
+"detail.play_season" = "Lire la saison %d";
+"common.off" = "Désactivé";
+"playlists.remote_playlist" = "Playlist distante";
+"settings.account.provider_subscription" = "Votre abonnement fournisseur";
+"settings.account.until_format" = "Jusqu’au %@";
+"settings.account.expires_today" = "Expire aujourd’hui";
+"settings.account.day_left" = "1 jour restant";
+"settings.account.days_left" = "%d jours restants";
+"settings.account.no_expiry" = "Aucune expiration";
+"settings.player.sleep_default.title" = "Minuteur de veille par défaut";
+"settings.app.notifications.desc" = "Alertes d’expiration de l’abonnement fournisseur";
+"settings.parental_controls.title" = "Contrôle parental";
+"settings.group.privacy_legal" = "Confidentialité et mentions légales";
+"settings.legal.contact_support" = "Contacter l’assistance";
+"settings.legal.privacy_policy" = "Politique de confidentialité";
+"settings.legal.terms" = "Conditions d’utilisation";
+"settings.legal.report_content" = "Signaler un contenu choquant";
+"settings.legal.support.body" = "Super X est une application gratuite. Elle n’a ni service d’assistance ni adresse e-mail d’assistance. La plupart des problèmes viennent de la playlist ou de l’abonnement fournisseur que vous avez ajouté : vérifiez que vos identifiants sont saisis exactement comme votre fournisseur vous les a donnés et que votre abonnement est toujours actif. Seul votre fournisseur peut répondre aux questions sur votre abonnement, son contenu ou son renouvellement.";
+"settings.legal.report.body" = "Super X ne fournit aucune chaîne, aucun film ni aucune série. Tout ce que vous regardez provient de la playlist et de l’abonnement fournisseur que vous avez ajoutés vous-même, et est hébergé et fourni par ce fournisseur. Si une partie de ce contenu est choquante ou enfreint vos droits, l’endroit efficace pour le signaler est votre fournisseur. Sur cet appareil, vous pouvez aussi masquer le contenu pour adultes avec le Contrôle parental dans les Réglages, et la suppression de la playlist retire ce contenu de cet appareil.";
+"settings.legal.privacy.body" = "Collecte de données\n\nSuper X n’a aucun compte utilisateur, ne vous suit pas dans les applications ou sites web d’autres entreprises, et n’utilise aucun service d’analyse ou de publicité.\n\nVotre contenu\n\n• Les playlists IPTV, les listes de chaînes, les favoris et l’historique de visionnage sont stockés sur votre appareil.\n• Si vous êtes connecté à iCloud, les favoris, l’historique de visionnage (y compris les titres et les positions de lecture) ainsi que les réglages de l’application se synchronisent via votre propre compte iCloud, et vous suivent donc sur tous vos appareils.\n• Les identifiants des playlists sont stockés dans le trousseau et se synchronisent uniquement via votre propre trousseau iCloud — ils n’atteignent jamais nos serveurs.\n• L’application se connecte aux serveurs de playlists que vous ajoutez, avec les identifiants que vous fournissez, pour récupérer et lire votre contenu.\n\nServices tiers\n\nModifications\n\nSi cette politique change, le texte mis à jour apparaîtra ici, dans l’application.";
+"settings.legal.terms.body" = "1. L’application\n\nSuper X est un lecteur multimédia gratuit. Il ne contient aucune chaîne, aucun film, aucune série ni aucun autre contenu propre, et ne vend rien.\n\n2. Vos playlists et abonnements\n\nVous ajoutez vos propres playlists et abonnements fournisseur. Votre accord avec un fournisseur — y compris son prix, sa date d’expiration et son contenu — est conclu entre vous et ce fournisseur. Lorsqu’un abonnement fournisseur expire, la lecture du contenu de ce fournisseur s’arrête jusqu’à ce que vous le renouveliez ou changiez de playlist.\n\n3. Votre responsabilité\n\nIl vous appartient de vous assurer que vous avez le droit d’accéder au contenu que vous ajoutez à l’application et de le regarder.\n\n4. Aucune garantie\n\nL’application est fournie \"en l’état\", sans garantie d’aucune sorte. Super X n’est pas responsable de la disponibilité, de la qualité ou de la légalité du contenu fourni par des fournisseurs tiers.";
+
+// MARK: - Round 14/15 finisher completion (R14-NEW-KEYS + code-referenced keys)
+"settings.app.expiry_alerts.title" = "Alertes d'expiration d'abonnement";
+"settings.player.video_fit.title" = "Ajustement vidéo par défaut";
+"settings.player.subtitle_appearance" = "Apparence des sous-titres";
+"settings.test_connection.title" = "Tester la connexion";
+"settings.test_connection.testing" = "Test en cours…";
+"settings.test_connection.server_ok" = "Serveur joignable";
+"settings.test_connection.account_active" = "Compte actif";
+"settings.test_connection.account_expired" = "Compte expiré";
+"settings.test_connection.stream_ok" = "Flux OK";
+"settings.test_connection.stream_refused" = "Flux refusé par le serveur";
+"settings.test_connection.no_channel" = "Aucune chaîne en direct disponible pour le test";
+"settings.test_connection.unreachable" = "Impossible de joindre le serveur — vérifiez l'adresse et votre connexion";
+"download.auto_next.title" = "Télécharger automatiquement l'épisode suivant";
+"download.auto_next.desc" = "Quand le téléchargement d'un épisode se termine, l'épisode suivant est mis en file";
+"download.delete_watched" = "Supprimer les téléchargements regardés";
+"download.delete_watched.message" = "Supprime les films et épisodes téléchargés que vous avez fini de regarder.";
+"settings.legal.delete_account.error_message" = "Certaines données n'ont pas pu être supprimées. Veuillez réessayer.";
+"gate.field.name" = "Nom";
+"gate.field.playlist_url" = "URL de la playlist";
+"gate.paste" = "Coller";
+"gate.paste_all" = "Tout coller";
+"gate.validation.invalid_url" = "Saisissez une adresse de serveur valide, y compris http://";
+"gate.error.network" = "Impossible de joindre le serveur. Vérifiez l'adresse et votre connexion internet, puis réessayez.";
+"gate.error.auth" = "Le serveur a refusé ce nom d'utilisateur ou ce mot de passe. Vérifiez-les et réessayez.";
+"gate.error.server" = "Le serveur a renvoyé une erreur. Il est peut-être occupé — attendez un moment et réessayez.";
+"gate.error.generic" = "Quelque chose s'est mal passé. Vérifiez vos informations et réessayez.";
+"gate.expired.title" = "Ce compte a expiré";
+"gate.expired.message" = "Ce compte a expiré le %@. Vous pouvez naviguer, mais la lecture ne fonctionnera pas tant qu'il n'est pas renouvelé.";
+"gate.expired.enter_anyway" = "Entrer quand même";
+"gate.help.link" = "Pas d'identifiants de connexion ?";
+"gate.help.title" = "Comment fonctionne la connexion";
+"gate.help.body" = "Super X n'apporte aucun contenu propre. Votre fournisseur TV vous donne les identifiants : une adresse de serveur, un nom d'utilisateur et un mot de passe (pour Xtream), ou un lien de playlist (pour M3U). Saisissez exactement ce que votre fournisseur vous a envoyé — rien n'est créé ni vendu dans cette application.";
+"download.error.server_refused" = "Le serveur a refusé ce téléchargement — votre abonnement a peut-être expiré ou la limite de connexions est atteinte. Réessayez plus tard.";
+"playback.error.http_status" = "Le serveur a refusé ce flux (HTTP %d).";
+"player.reconnecting" = "Reconnexion…";
+"settings.scope.this_playlist" = "Cette playlist";
+"settings.scope.whole_app" = "Toute l'application";
+"settings.reset.title" = "Réinitialiser par défaut";
+"settings.reset.message" = "Réinitialise vos préférences de l'application (lecteur, téléchargements, apparence) à leurs valeurs par défaut. Vos playlists, votre historique, votre progression et vos téléchargements ne sont pas touchés.";
+"settings.reset.done" = "Les réglages ont été réinitialisés par défaut.";
+"settings.backup.title" = "Sauvegarde et transfert";
+"settings.backup.export_settings" = "Exporter les réglages (sans mots de passe)";
+"settings.backup.export_settings.desc" = "Playlists et préférences en JSON. Les mots de passe sont exclus — vous les ressaisissez à l'import.";
+"settings.backup.export_full" = "Exporter la sauvegarde complète (avec mots de passe)";
+"settings.backup.export_full.desc" = "Tout, y compris les mots de passe des playlists.";
+"settings.backup.full_warning.title" = "Ce fichier contient des mots de passe";
+"settings.backup.full_warning.message" = "Le fichier de sauvegarde complète contient les mots de passe de vos playlists en texte clair. Toute personne pouvant ouvrir le fichier peut les lire. Conservez-le dans un endroit privé.";
+"settings.backup.export_full.confirm" = "Exporter quand même";
+"settings.backup.import" = "Importer depuis un fichier";
+"settings.backup.import.passwords_title" = "Saisir les mots de passe";
+"settings.backup.import.passwords.message" = "Ces playlists ont été importées sans mots de passe. Saisissez chaque mot de passe pour terminer.";
+"settings.backup.import.done_format" = "%d playlist(s) importée(s).";
+"settings.backup.import.failed" = "Ce fichier n'a pas pu être importé.";
+"settings.group.advanced" = "Avancé";
+"pin.title" = "Code PIN parental";
+"pin.set" = "Définir le PIN";
+"pin.change" = "Changer le PIN";
+"pin.remove" = "Supprimer le PIN";
+"pin.enter" = "Saisir le PIN";
+"pin.enter_current" = "Saisir le PIN actuel";
+"pin.enter_new" = "Saisir le nouveau PIN";
+"pin.confirm_new" = "Confirmer le nouveau PIN";
+"pin.wrong" = "PIN incorrect";
+"pin.mismatch" = "Les PIN ne correspondent pas";
+"pin.lock_settings" = "Verrouiller les réglages par PIN";
+"pin.lock_settings.desc" = "L'ouverture des réglages nécessite le PIN";
+"pin.guard.filter_off" = "Saisissez votre PIN pour désactiver le filtre adulte";
+"pin.guard.delete_account" = "Saisissez votre PIN pour supprimer les données du compte";
+"pin.unlock_settings" = "Déverrouiller les réglages";
+"motion.intensity.title" = "Intensité des animations";
+"motion.intensity.full" = "Complète";
+"motion.intensity.reduced" = "Réduite";
+"settings.ui_sounds.title" = "Sons de l'interface";
+"settings.ui_sounds.desc" = "Sons courts pour les téléchargements, l'actualisation et les favoris";
+"gate.continue_with_format" = "Continuer avec %@";
+"gate.all_expired.title" = "Tous les abonnements ont expiré";
+"gate.all_expired.message" = "Chaque abonnement enregistré a expiré. Ajoutez-en un nouveau ci-dessous, ou renouvelez-en un existant.";
+"playlists.make_default" = "Définir par défaut";
+"playlists.default_badge" = "Par défaut";
+"playlists.change_server" = "Changer l'adresse du serveur";
+"playlists.health.responds" = "Répond";
+"playlists.health.refused" = "Ne répond pas";
+"playlists.health.expired" = "Expiré";
+"playlists.health.unknown" = "Pas encore vérifiée";
+"playlists.recovery.title" = "Cette playlist ne répond pas";
+"playlists.recovery.message" = "La dernière vérification n'a pas pu joindre cette playlist. Réessayez, changez de playlist ou vérifiez l'adresse du serveur.";
+"playlists.recovery.switch" = "Changer de playlist";
+"playlists.recovery.add_new" = "Ajouter une nouvelle";
+"playlists.reorder" = "Réordonner les playlists";
+"download.a11y.tap_download" = "Toucher pour télécharger";
+"download.a11y.queued_value" = "En file. Toucher pour annuler";
+"download.a11y.downloading_value" = "Téléchargement, %d pour cent. Toucher pour annuler";
+"download.a11y.completed_value" = "Téléchargé. Toucher pour supprimer";
+"download.a11y.failed_value" = "Échec du téléchargement. Toucher pour réessayer";
+"home.refresh.updated" = "Mis à jour ✓";
+"home.last_updated_format" = "Mis à jour %@";
+"home.switch_playlist" = "Changer de playlist";
+"home.browse_categories" = "Parcourir les catégories";
+"continue_watching.remove" = "Retirer de Reprendre la lecture";
+"home.continue.removed" = "Retiré de Reprendre la lecture";
+"series.specials" = "Épisodes spéciaux";
+"series.seasons_count_format" = "%d saisons";
+"series.new_episodes_format" = "%d nouveaux épisodes";
+"series.download_season" = "Télécharger la saison";
+"detail.play_next_unwatched" = "Lire le suivant non regardé";
+"detail.collection" = "Collection";
+"detail.versions" = "Versions";
+"watchlist.title" = "Liste de suivi";
+"watchlist.empty" = "Votre liste de suivi est vide";
+"home.collections" = "Collections";
+"movie.format" = "Format";
+"download.file_size_format" = "Taille du fichier %@";
+"sort.release_year" = "Année de sortie";
+"settings.title" = "Réglages";
+"gate.remove_account" = "Retirer le compte";
+"gate.remove_account.title" = "Retirer ce compte ?";
+"gate.remove_account.message" = "Cela supprime %@ et tout ce qu’il a stocké sur cet appareil — son catalogue, ses favoris, l’historique de visionnage et les téléchargements. Cette action est irréversible.";
+"settings.about.licenses.title" = "Licences et crédits";
+"settings.legal.license.body" = "Super X est construit sur Another IPTV Player, utilisé sous la licence MIT :\n\nMIT License\n\nCopyright 2025 Another IPTV Player\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER  DEALINGS IN THE SOFTWARE.";
+"live.card.hide_category" = "Masquer \"%@\"";
+
+// MARK: - Build 61 (b3)
+"settings.playback.title" = "Lecture";
+"settings.appearance.title" = "Apparence";
+"settings.appearance.system" = "Système";
+"settings.appearance.light" = "Clair";
+"settings.appearance.dark" = "Sombre";
+"settings.buffer.title" = "Taille du tampon";
+"settings.buffer.low" = "Faible";
+"settings.buffer.default" = "Par défaut";
+"settings.buffer.high" = "Élevée";
+"settings.play_last.title" = "Lire la dernière chaîne au lancement";
+"settings.play_last.desc" = "À l'ouverture de l'app, la chaîne en direct regardée le plus récemment reprend.";
+"parental.locked.title" = "Catégories verrouillées";
+"parental.locked.need_pin" = "Définissez d'abord un code PIN parental ci-dessus — les catégories verrouillées s'ouvrent avec ce code.";
+"parental.locked.empty" = "Aucune catégorie chargée pour cette playlist pour le moment.";
+"parental.locked.unlock_session" = "Tout déverrouiller pour cette session";
+"parental.locked.enter_pin" = "Cette catégorie est verrouillée. Saisissez le code PIN parental pour l'ouvrir.";
+"parental.hidden_channels.title" = "Chaînes masquées";
+"parental.hidden_channels.empty" = "Aucune chaîne masquée pour cette playlist.";
+"parental.hidden_channels.unhide" = "Afficher";
+"parental.hidden_channels.unhide_all" = "Tout afficher";
+"parental.hidden_channels.unknown_format" = "Chaîne %@";
+"storage.title" = "Stockage";
+"storage.cache" = "Cache";
+"storage.clear_cache" = "Effacer";
+"subscription.expired_format" = "Expiré le %@";
+"support.title" = "Assistance";
+"support.faq.title" = "Questions fréquentes";
+"support.faq.q1" = "Super X fournit-il des chaînes ou un abonnement ?";
+"support.faq.a1" = "Non. Super X est uniquement un lecteur et ne comprend ni chaînes, ni playlists, ni abonnements. Vous ajoutez la playlist ou le compte Xtream reçu de votre propre fournisseur, et Super X le lit pour vous.";
+"support.faq.q2" = "Où mes données sont-elles stockées ?";
+"support.faq.a2" = "Tout reste sur cet appareil : vos playlists, favoris, historique, téléchargements et réglages sont stockés localement dans l'app. Super X n'a aucun serveur et rien de ce que vous regardez n'est envoyé ni suivi.";
+"support.faq.q3" = "Une chaîne ou un film ne se lit pas. Que vérifier ?";
+"support.faq.a3" = "La plupart des problèmes de lecture viennent du fournisseur : abonnement expiré, limite de connexions de votre compte atteinte, ou serveur du fournisseur en panne. Vérifiez la date d'expiration sur la page Abonnements et lancez Tester la connexion dans les Réglages pour un résultat en langage clair.";
+"support.faq.q4" = "Que protège le code PIN parental ?";
+"support.faq.a4" = "Le code protège la désactivation du filtre de contenu adulte, la suppression de toutes les données de l'app, l'ouverture des Réglages lorsque leur verrouillage est actif, et toutes les catégories que vous verrouillez dans Catégories verrouillées. Une catégorie verrouillée ne peut pas s'ouvrir sans la saisie du code. Le code est stocké uniquement dans le trousseau de cet appareil et n'est jamais inclus dans une sauvegarde.";
+"support.faq.q5" = "Comment transférer ma configuration vers un nouvel appareil ?";
+"support.faq.a5" = "Dans les Réglages, utilisez la sauvegarde pour exporter vos réglages, playlists, favoris et votre liste À regarder plus tard dans un fichier, puis importez ce fichier sur le nouvel appareil. Par sécurité, l'export des réglages n'inclut pas les mots de passe des playlists — il vous sera demandé de les ressaisir lors de l'import. Il existe aussi une sauvegarde complète séparée qui inclut les mots de passe, et l'app vous avertit clairement avant de la créer.";
+"support.faq.q6" = "Pourquoi mon abonnement apparaît-il comme expiré ?";
+"support.faq.a6" = "La date et l'heure d'expiration proviennent du panneau de votre propre fournisseur — la même réponse que le fournisseur donne lorsque l'app se connecte. Une fois ce moment passé, le fournisseur arrête les flux, et Super X affiche l'abonnement comme expiré et bloque la lecture. Un renouvellement auprès de votre fournisseur met à jour la date lors de la prochaine vérification du compte par l'app.";
+"support.diagnostics.copy" = "Copier le diagnostic";
+"support.diagnostics.playlists_format" = "Listes de lecture : %d (%d Xtream, %d M3U)";
+"support.diagnostics.language_format" = "Langue : %@";
+"danger.title" = "Zone de danger";
+"danger.continue" = "Continuer";
+"danger.sign_out_all" = "Se déconnecter de toutes les playlists";
+"danger.sign_out_all.desc" = "Supprime de cet appareil chaque playlist enregistrée et ses données. Vos réglages de l'app sont conservés.";
+"danger.sign_out_all.message" = "Chaque playlist enregistrée, son catalogue, ses favoris, son historique et ses téléchargements seront supprimés de cet appareil.";
+"danger.sign_out_all.final_title" = "Se déconnecter de toutes les playlists ?";
+"danger.sign_out_all.final_message" = "Ceci est la confirmation finale. Vous aurez besoin des identifiants de votre fournisseur pour vous reconnecter.";
+"danger.sign_out_all.final_confirm" = "Tout déconnecter";
+"danger.erase" = "Effacer toutes les données de l'app";
+"danger.erase.desc" = "Playlists, favoris, historique, téléchargements, le code PIN et chaque réglage — comme une installation neuve.";
+"danger.erase.message" = "Tout ce que l'app stocke sur cet appareil sera effacé : playlists et leur contenu, favoris, historique, fichiers téléchargés, catégories masquées et verrouillées, le code PIN parental et tous les réglages.";
+"danger.erase.final_title" = "Effacer toutes les données de l'app ?";
+"danger.erase.final_message" = "Ceci est la confirmation finale. Rien de ce qui est effacé ici ne pourra être récupéré.";
+"danger.erase.final_confirm" = "Tout effacer";
+"danger.error_message" = "Certaines données n'ont pas pu être supprimées. Veuillez réessayer.";
+"backup.import.summary_title" = "Importer cette sauvegarde ?";
+"backup.import.summary_format" = "Cette sauvegarde contient %d playlists, %d favoris, %d éléments À regarder plus tard et %d réglages. Rien n'est appliqué avant votre confirmation.";
+"backup.import.done_library_format" = "%d playlists importées · %d favoris · %d éléments À regarder plus tard";
+
+// MARK: - Build 61 (b4)
+"player.speed.title" = "Vitesse de lecture";
+"player.sleep.title" = "Minuteur de sommeil";
+"player.sleep.off" = "Désactivé";
+"player.sleep.minutes" = "%d min";
+"player.sleep.end_of_episode" = "Fin de l'épisode";
+
+// MARK: - Build 61 (b5)
+"multiview.title" = "Multi-vue";
+"multiview.two_panes" = "Deux volets";
+"multiview.four_panes" = "Quatre volets";
+"multiview.no_channels" = "Aucune chaîne en direct n'est encore chargée. Chargez d'abord une playlist, puis ouvrez Multi-vue.";
+"multiview.select_channel" = "Choisir la chaîne";
+"multiview.search_channels" = "Rechercher des chaînes";
+
+// MARK: - Build 61 (b6)
+"gate.subtitle" = "IPTV • Connexion à la playlist";
+"settings.accent.flame" = "Flamme";
+"home.expiry.expiring" = "Votre abonnement expire dans %d jours (%@)";
+"home.expiry.expired" = "Votre abonnement a expiré le %@";
+"home.expiry.dismiss" = "Ignorer";
+"splash.accessibility_label" = "Super X Pro Max";
+
+/* MARK: Build 61 (b2) */
+"download.error.corrupt_removed" = "Le fichier téléchargé était endommagé et a été supprimé. Vous pouvez le télécharger à nouveau.";
+"download.wifi_waiting" = "En attente du Wi-Fi — les téléchargements sont en pause en données mobiles.";
+"downloadcap.blocked" = "Limite de stockage des téléchargements atteinte. Supprimez des téléchargements ou augmentez la limite.";
+"downloadcap.title" = "Limite de stockage";
+"downloadcap.used" = "Tous les téléchargements";
+"external.infuse" = "Infuse";
+"external.share" = "Partager le lien";
+"external.title" = "Ouvrir dans un lecteur externe";
+"external.vlc" = "VLC";
+"queue.pause_all" = "Tout mettre en pause";
+"queue.paused" = "File en pause";
+"queue.resume_all" = "Tout reprendre";
+"queue.title" = "File de téléchargement";
+"record.failed" = "Échec de l'enregistrement — la chaîne n'a pas pu être enregistrée.";
+"record.interrupted" = "L'enregistrement a été interrompu";
+"record.recording" = "Enregistrement…";
+"record.start" = "Enregistrer";
+"record.status_format" = "%@ · %@";
+"record.stop" = "Arrêter l'enregistrement";
+"record.title" = "Enregistrements";
+"reorder.reset" = "Réinitialiser l'ordre";
+"reorder.title" = "Réordonner les chaînes";
+
+/* MARK: Build 61 (b8) */
+"channels.hide" = "Masquer la chaîne";
+"channels.number_format" = "Chaîne %@";
+"channels.pin" = "Épingler la chaîne";
+"channels.preview.now" = "Maintenant";
+"channels.preview.play" = "Lire";
+"channels.preview.title" = "Aperçu de la chaîne";
+"channels.preview.alternate_sources" = "Sources alternatives";
+"channels.unpin" = "Désépingler la chaîne";
+"channels.view.grid" = "Vue grille";
+"channels.view.list" = "Vue liste";
+"filter.rating_min_format" = "Note %d+";
+"filter.sort_year" = "Année";
+"groups.add_to_group" = "Ajouter au groupe";
+"groups.create" = "Créer un groupe";
+"groups.delete" = "Supprimer le groupe";
+"groups.empty" = "Aucun groupe pour le moment. Créez-en un pour organiser vos favoris.";
+"groups.group_empty" = "Ce groupe est vide.";
+"groups.name_placeholder" = "Nom du groupe";
+"groups.remove_item" = "Retirer du groupe";
+"groups.rename" = "Renommer le groupe";
+"groups.title" = "Groupes de favoris";
+"groups.unavailable" = "Indisponible";
+"meta.country" = "Pays";
+"newcontent.badge" = "NOUVEAU";
+"newcontent.banner.title" = "Nouveautés";
+"newcontent.count.channels_format" = "%@ nouvelles chaînes";
+"newcontent.count.episodes_format" = "%@ nouveaux épisodes";
+"newcontent.count.movies_format" = "%@ nouveaux films";
+"newcontent.count.series_format" = "%@ nouvelles séries";
+"newcontent.empty" = "Rien de nouveau ces 7 derniers jours.";
+"newcontent.group.channels" = "Chaînes";
+"newcontent.group.movies" = "Films";
+"newcontent.group.series" = "Séries";
+"newcontent.recently_added" = "Ajoutés récemment";
+"series.continue.next_format" = "Suivant : %@";
+"series.continue.title" = "Continuer les séries";
+"series.mark_unwatched" = "Marquer comme non vu";
+"series.mark_watched" = "Marquer comme vu";
+"series.progress.format" = "%d épisodes vus sur %d";
+"series.progress.percent_format" = "%d%% vu";
+"series.progress.title" = "Progression";
+"settings.show_empty_categories.desc" = "Afficher les catégories qui ne contiennent aucun élément.";
+"settings.show_empty_categories.title" = "Afficher les catégories vides";
+"watchlater.add" = "Ajouter à Regarder plus tard";
+"watchlater.remove" = "Retirer de Regarder plus tard";
+
+/* MARK: Build 61 (b9) */
+"datasaver.desc" = "En connexion cellulaire, met en pause l'actualisation en arrière-plan et le préchauffage des chaînes.";
+"datasaver.title" = "Économie de données en cellulaire";
+"deadchannels.clear.title" = "Effacer les marques de chaînes mortes (%d)";
+"deadchannels.hide.desc" = "Les chaînes qui échouent trois fois de suite à la lecture sont masquées des listes de chaînes.";
+"deadchannels.hide.title" = "Masquer les chaînes mortes";
+"loudness.desc" = "Égalise les chaînes fortes et faibles (s'applique aux flux lus avec le moteur FFmpeg).";
+"loudness.title" = "Normalisation du volume";
+"perf.ttff.line" = "Temps avant la première image : %d mesures · dernière %d ms · médiane %d ms";
+"repair.restored_message" = "La mise à jour n'a pas pu mettre à niveau votre bibliothèque ; elle a été restaurée depuis la sauvegarde automatique créée juste avant. Vos playlists, favoris et historique sont intacts. Veuillez réessayer de mettre à jour l'app plus tard.";
+"repair.restored_title" = "Bibliothèque restaurée depuis la sauvegarde";
+"sort.working_first" = "Chaînes fonctionnelles d'abord";
+
+/* MARK: Build 61 (b10) */
+"addplaylist.error.bad_credentials" = "Le serveur n'a pas accepté ce nom d'utilisateur ou ce mot de passe. Vérifiez-les et réessayez.";
+"addplaylist.error.empty" = "La source s'est chargée, mais elle ne contient aucune chaîne. Vérifiez l'adresse et réessayez.";
+"addplaylist.error.expired" = "Ce compte fournisseur est terminé. Renouvelez-le auprès de votre fournisseur, puis réessayez.";
+"addplaylist.error.invalid_url" = "Cette adresse semble incorrecte. Vérifiez l'adresse du serveur et réessayez.";
+"addplaylist.error.server" = "Le serveur a refusé la demande. Réessayez dans un instant.";
+"addplaylist.error.unreachable" = "Impossible de joindre le serveur. Vérifiez votre connexion et l'adresse du serveur, puis réessayez.";
+"addplaylist.field.backup_url" = "URL du serveur de secours (facultatif)";
+"addplaylist.field.backup_url.placeholder" = "http://backup.example.com";
+"addplaylist.progress.title" = "Ajout de votre playlist";
+"addplaylist.section.connection" = "Connexion";
+"addplaylist.stage.channels" = "Chargement des chaînes";
+"addplaylist.stage.connecting" = "Connexion au serveur";
+"addplaylist.stage.movies_series" = "Chargement des films et séries";
+"addplaylist.stage.state.active" = "En cours";
+"addplaylist.stage.state.done" = "Terminé";
+"addplaylist.stage.state.failed" = "Échec";
+"addplaylist.stage.state.pending" = "En attente";
+"addplaylist.stage.verifying" = "Vérification du compte";
+"addplaylist.summary.compatibility" = "%d flux sur %d testés joignables";
+"addplaylist.summary.compatibility.method" = "Vérifié en ouvrant brièvement chaque flux testé — pas de lecture complète.";
+"addplaylist.summary.expiry" = "L'abonnement du fournisseur se termine le %@";
+"addplaylist.summary.live" = "%@ chaînes en direct";
+"addplaylist.summary.movies" = "%@ films";
+"addplaylist.summary.provider_note" = "Super X est gratuit. Tout abonnement est souscrit auprès de votre propre fournisseur TV, pas auprès de Super X.";
+"addplaylist.summary.series" = "%@ séries";
+"addplaylist.summary.title" = "Playlist ajoutée";
+"expired.message" = "Votre abonnement auprès de votre fournisseur s'est terminé le %@.";
+"expired.provider_note" = "Super X est gratuit — cet abonnement est auprès de votre fournisseur TV, pas de Super X. Renouvelez-le auprès de votre fournisseur, ou changez ou supprimez cette playlist.";
+"expired.remove" = "Supprimer la playlist";
+"expired.renew" = "Renouveler";
+"expired.renew.hint" = "Ouvre les réglages de cette playlist pour mettre à jour ses informations";
+"expired.switch" = "Changer de playlist";
+"expired.title" = "Votre abonnement est terminé";
+"headers.backup.note" = "Si le serveur principal est injoignable, l'app essaiera cette adresse à la place.";
+"headers.custom" = "En-têtes personnalisés (facultatif)";
+"headers.custom.placeholder" = "Nom : Valeur — un par ligne";
+"headers.user_agent" = "User-Agent (facultatif)";
+"headers.user_agent.placeholder" = "User-Agent personnalisé";
+"nightmode.footer" = "Adoucit les sons forts pour que les dialogues restent clairs à bas volume. S'applique à partir du flux suivant, pour le contenu lu avec le moteur FFmpeg intégré.";
+"nightmode.section" = "Mode dialogues / nuit";
+"nightmode.title" = "Mode nuit (dialogues plus clairs)";
+"player.a11y.favorite.hint" = "Touchez deux fois pour ajouter ou retirer des favoris";
+"player.a11y.play_pause.hint" = "Touchez deux fois pour lire ou mettre en pause";
+"player.a11y.track_settings.hint" = "Ouvre les réglages audio, sous-titres et lecture";
+"reducefx.desc" = "Désactive les reflets, la parallaxe et les effets visuels lourds, et utilise moins de mémoire pour les images.";
+"reducefx.title" = "Réduire les effets";
+"searchhistory.clear" = "Effacer";
+"searchhistory.rerun.hint" = "Relance cette recherche";
+"searchhistory.title" = "Recherches récentes";
+"storage.clear_search_history" = "Effacer l'historique de recherche";
+"storage.clear_search_history.confirm_message" = "Cela supprime vos recherches récentes. Action irréversible.";
+"storage.clear_search_history.confirm_title" = "Effacer l'historique de recherche ?";
+"storage.clear_watch_history" = "Effacer l'historique de lecture";
+"storage.clear_watch_history.confirm_message" = "Cela supprime Continuer à regarder, Continuer les séries et Chaînes récentes. Action irréversible.";
+"storage.clear_watch_history.confirm_title" = "Effacer l'historique de lecture ?";
+"subscription.status" = "Statut";
+
+/* MARK: Build 61 (b12) */
+
+/* MARK: Build 61 (b13) */
+"metrickit.cpu_format" = "%d exceptions CPU";
+"metrickit.crashes_format" = "%d plantages";
+"metrickit.disk_format" = "%d exceptions d'écriture";
+"metrickit.hangs_format" = "%d blocages";
+"metrickit.summary_format" = "Diagnostics iOS signalés : %@.";
+"offline.banner" = "Vous êtes hors ligne — contenu enregistré affiché";
+"offline.message" = "Vous êtes hors ligne. Une connexion internet est nécessaire : vérifiez votre connexion et réessayez.";
+"offline.title" = "Pas de connexion";
+"onboarding.get_started" = "Commencer";
+"onboarding.next" = "Suivant";
+"onboarding.page1.body" = "Super X est un lecteur pour la playlist IPTV que vous avez déjà. Il ne fournit ni chaînes ni abonnements.";
+"onboarding.page1.title" = "Votre TV, votre playlist";
+"onboarding.page2.body" = "Connectez-vous avec votre compte Xtream ou chargez un lien de playlist M3U : vos chaînes, films et séries apparaissent aussitôt.";
+"onboarding.page2.title" = "Connecté en quelques secondes";
+"onboarding.page3.body" = "Vos playlists et votre historique de visionnage restent sur cet appareil et se synchronisent uniquement via votre propre iCloud — jamais vers nos serveurs. Si vous activez les alertes de buts, notre serveur de notifications reçoit uniquement votre jeton push et les équipes que vous suivez.";
+"onboarding.page3.title" = "Confidentiel par conception";
+"onboarding.skip" = "Passer";
+"restored.notice_many_format" = "%d playlists ont été restaurées automatiquement — aucune connexion requise.";
+"restored.notice_one" = "Votre playlist a été restaurée automatiquement — aucune connexion requise.";
+"restored.title" = "Playlists restaurées";
+"sections.library" = "Afficher la bibliothèque";
+"sections.matches" = "Afficher les matchs du jour";
+"sections.movies" = "Afficher les films";
+"sections.series" = "Afficher les séries";
+"speedtest.method_format" = "Mesuré par un court téléchargement depuis le serveur de votre fournisseur (échantillon de %@ Mo). Approximatif.";
+"speedtest.response_format" = "Temps de réponse : %d ms";
+"speedtest.run" = "Tester la connexion et la vitesse";
+"speedtest.throughput_format" = "Vitesse de téléchargement : ~%@ Mbps";
+"speedtest.verdict.good" = "La connexion semble bonne";
+"speedtest.verdict.unreachable" = "Serveur injoignable";
+"speedtest.verdict.weak" = "La connexion est faible";
+"update.banner_format" = "Super X %@ est disponible";
+"update.dismiss" = "Ignorer";
+
+/* MARK: Build 61 (b7) */
+"b7.loader.loading" = "Chargement";
+
+/* MARK: Build 61 (b14) */
+"player.a11y.skip_back_10" = "Reculer de 10 secondes";
+"player.a11y.skip_forward_10" = "Avancer de 10 secondes";
+"player.controls.lock" = "Verrouiller les commandes";
+"player.controls.locked" = "Commandes verrouillées";
+"player.controls.speed" = "Vitesse";
+"player.controls.unlock_hold" = "Touchez et maintenez pour déverrouiller";
+"player.info.bitrate" = "Débit";
+"player.info.buffer" = "Tampon";
+"player.info.network" = "Réseau";
+"player.info.resolution" = "Résolution";
+"player.info.title" = "Infos du flux";
+
+/* MARK: Build 61 (b15) */
+"applock.enable" = "Verrouiller l'app à l'ouverture";
+"applock.enable.desc" = "Exiger Face ID, le code de votre appareil ou un code PIN de l'app à chaque ouverture de Super X ou retour dans l'app.";
+"applock.locked_desc" = "Déverrouillez pour continuer.";
+"applock.locked_title" = "Super X est verrouillé";
+"applock.note" = "Ceci verrouille toute l'app. C'est distinct du code PIN parental, qui ne verrouille que des catégories dans l'app.";
+"applock.passcode_note" = "Vous pouvez toujours déverrouiller avec le code de votre appareil, vous ne serez donc jamais bloqué dehors.";
+"applock.pin_change" = "Changer le code PIN de l'app";
+"applock.pin_confirm_new" = "Confirmer le nouveau code PIN";
+"applock.pin_digits_entered" = "%d chiffres saisis";
+"applock.pin_enter" = "Saisissez le code PIN de l'app";
+"applock.pin_enter_current" = "Code PIN actuel de l'app";
+"applock.pin_enter_new" = "Nouveau code PIN de l'app";
+"applock.pin_mismatch" = "Les deux codes PIN ne correspondent pas.";
+"applock.pin_or" = "ou utilisez le code PIN de l'app";
+"applock.pin_remove" = "Supprimer le code PIN de l'app";
+"applock.pin_set" = "Définir le code PIN de l'app";
+"applock.pin_wrong" = "Ce code PIN ne correspond pas. Réessayez.";
+"applock.title" = "Verrouillage de l'app";
+"applock.unlock" = "Déverrouiller";
+"applock.unlock_faceid" = "Déverrouiller avec Face ID";
+"applock.unlock_passcode" = "Déverrouiller avec le code de l'appareil";
+"applock.unlock_touchid" = "Déverrouiller avec Touch ID";
+
+/* MARK: Build 61 (fa) */
+"audioonly.badge" = "Audio seul";
+"audioonly.default.desc" = "Les chaînes en direct sont lues en audio seul (sans vidéo) sauf réglage par chaîne. Économise la batterie et les données.";
+"audioonly.default.title" = "Audio seul par défaut";
+"audioonly.off" = "Désactiver l'audio seul";
+"audioonly.on" = "Activer l'audio seul";
+
+// Build 63: matches detail / follow / extras (items 8b-12)
+/* Build 83: league browser + standings Short/Full modes. */
+
+/* Build 65: redesign surfaces (display, settings hub, EPG cards, match tabs, favorites shelves, downloads dashboard). */
+"display.accent" = "Couleur d'accent";
+"display.automatic" = "Automatique";
+"display.automatic.desc" = "Les mises en page s'adaptent automatiquement quand vous tournez votre appareil : les rangées d'affiches et les grilles passent du portrait au paysage. Le thème peut suivre le réglage du système.";
+"display.density" = "Espacement de l'accueil";
+"display.density.comfortable" = "Confortable";
+"display.density.compact" = "Compact";
+"display.poster_size" = "Taille des affiches";
+"display.poster_size.large" = "Grand";
+"display.poster_size.medium" = "Moyen";
+"display.poster_size.small" = "Petit";
+"display.preview" = "Aperçu";
+"display.preview.note" = "L'aperçu se met à jour en direct quand vous changez les options ci-dessous.";
+"display.theme" = "Thème";
+"display.title" = "Affichage";
+"download.dashboard.free" = "Libre sur l'appareil";
+"download.dashboard.items" = "Téléchargements";
+"download.dashboard.limit" = "Limite";
+"download.dashboard.percent" = "%d%% de la limite utilisée";
+"favorites.empty.all" = "Aucun favori pour le moment. Touchez l'étoile d'une chaîne, d'un film ou d'une série pour l'ajouter ici.";
+"favorites.shelf.channels" = "Chaînes favorites";
+"favorites.shelf.movies" = "Films favoris";
+"favorites.shelf.series" = "Séries favorites";
+
+"settings.hub.account" = "Compte";
+"settings.hub.parental_locks" = "Contrôle parental et verrouillages";
+"settings.hub.backup_data" = "Sauvegarde et données";
+"storage.unavailable.title" = "Impossible d'ouvrir le stockage";
+"storage.unavailable.message" = "Super X n'a pas pu ouvrir son stockage. Vos données enregistrées n'ont pas été supprimées. Touchez « Réessayer » pour tenter l'ouverture une fois de plus — si le problème persiste, redémarrer l'app peut aider.";
+"storage.unavailable.retry_failed" = "Le stockage reste impossible à ouvrir. Vos données ne sont toujours pas supprimées — redémarrez l'app et réessayez.";
+"settings.hub.section_general" = "Général";
+"settings.hub.section_media" = "Médias";
+"settings.hub.section_security_data" = "Sécurité et données";
+"settings.hub.subtitles_audio" = "Sous-titres et audio";
+"settings.hub.backup_restore" = "Sauvegarde et restauration";
+"settings.hub.playlist_count_one" = "1 liste de lecture";
+"settings.hub.playlists_count_format" = "%d listes de lecture";
+"settings.hub.active_until_format" = "Actif jusqu'au %@";
+
+/* Build 84: combined sports update */
+
+
+
+// Build 87: NHL/F1/tennis/golf/UFC, calendar, live wall,
+// player compare, gate tagline + import timeline states.
+"common.retry" = "Réessayer";
+"gate.a11y.progress_announcement" = "Chargement : %d pour cent";
+"gate.import.back" = "Retour";
+"gate.tagline" = "Blockbusters • Événements en direct • Toujours gratuit";
+"gate.import.checking_streams" = "Vérification des flux";
+"gate.import.current" = "En cours";
+"gate.import.so_far" = "pour le moment";
+"gate.import.auto_enter" = "Une fois le chargement terminé, vous entrez automatiquement.";
+"gate.import.expires" = "expire le %@";
+"gate.import.checking_note" = "Échantillonnage des flux en direct pour vérifier leur lecture";
+"catalog.count_of_total" = "%@ sur %@";
+"live.group.count_format" = "%@ sur %@";
+"player.channel_list.title" = "Chaînes";
+"settings.hub.refresh" = "Actualiser";
+
+// Build 90
+"playlists.actions" = "Actions de la playlist";
+
+// MARK: - Build 91
+
+// MARK: - Build 91 (fixer)
+
+/* Build 92 additions */
+"playlists.last_refreshed_format" = "Dernière actualisation : %@";
+"detail.more_from_director_format" = "Plus de %@";
+
+/* Build 92 wave 2 */
+"notifications.reminder.match_format" = "%@ contre %@";
+"notifications.reminders.title" = "Rappels de matchs";
+"pin.forgot" = "PIN oublié ?";
+"pin.forgot.auth_reason" = "Confirmez votre identité pour réinitialiser votre code PIN parental";
+"search.people" = "Personnes";
+"search.people_count_format" = "%d titres";
+
+// Build 93
+"backup.import.cancelled" = "Importation annulée. Rien de la sauvegarde n'a été appliqué.";
+"backup.import.done_history_format" = "%d listes importées · %d favoris · %d éléments à regarder plus tard · %d éléments d'historique";
+"backup.import.passwords.message" = "Les listes de cette sauvegarde ont été enregistrées sans mots de passe. Saisissez chaque mot de passe, puis touchez Enregistrer pour terminer l'importation. Rien ne sera appliqué avant l'enregistrement.";
+"backup.import.summary_history_format" = "Cette sauvegarde contient %d listes, %d favoris, %d éléments à regarder plus tard, %d éléments d'historique et %d réglages. Rien ne sera appliqué avant votre confirmation.";
+"download.empty.message_m3u" = "Les téléchargements et enregistrements en direct apparaîtront ici.";
+"home.continue.placeholder" = "Ce que vous regardez apparaîtra ici, prêt à reprendre.";
+"home.matches.placeholder" = "Les scores et résultats apparaîtront ici les jours de match.";
+"home.matches.none_today" = "Aucun match en direct ou terminé aujourd’hui.";
+"home.matches.load_failed" = "Impossible de charger les matchs du jour.";
+"notifications.permission.allow" = "Autoriser les notifications";
+"notifications.permission.off" = "Les notifications sont désactivées";
+"notifications.permission.off_desc" = "Tant que les notifications sont désactivées pour Super X, les rappels de matchs et les alertes d'abonnement n'arriveront pas — même s'ils sont réglés dans l'app.";
+"notifications.permission.on" = "Notifications autorisées";
+"notifications.permission.on_desc" = "Les rappels de matchs et les alertes d'abonnement peuvent vous parvenir.";
+"notifications.permission.open_settings" = "Ouvrir les Réglages iOS";
+"notifications.permission.undecided" = "Les notifications ne sont pas encore autorisées";
+"notifications.permission.undecided_desc" = "Super X ne peut pas envoyer de rappels de matchs ni d'alertes d'abonnement tant que les notifications ne sont pas autorisées.";
+"onboarding.page4.body" = "Suivez les scores et programmes en direct dans Matchs — gratuit, sans playlist. Téléchargez films, épisodes et enregistrements pour les regarder hors ligne.";
+"onboarding.page4.title" = "Sport en direct et téléchargements";
+"settings.icloud.covers" = "Synchronise vos réglages, favoris et historique vers vos autres appareils utilisant le même compte iCloud.";
+"settings.icloud.last_synced_format" = "Dernière synchronisation : %@";
+"settings.icloud.never_synced" = "Pas encore synchronisé sur cet appareil";
+"settings.icloud.off" = "Désactivée";
+"settings.icloud.off_desc" = "Aucun compte iCloud n'est disponible sur cet appareil, donc rien n'est synchronisé.";
+"settings.icloud.on" = "Activée";
+"settings.icloud.playlists_note" = "Les identifiants des listes sont stockés dans le trousseau et se synchronisent uniquement via votre propre trousseau iCloud — ils n'atteignent jamais nos serveurs.";
+"settings.icloud.title" = "Synchronisation iCloud";
+"settings.sign_out.message" = "Cela supprime le mot de passe enregistré de chaque liste de cet appareil et de votre trousseau iCloud. Vos listes, favoris et historique restent sur cet appareil. Pour réutiliser une liste, saisissez à nouveau son mot de passe depuis sa page Compte (Modifier).";
+"storage.database" = "Catalogue et base de données";
+"storage.downloads" = "Téléchargements";
+"storage.image_cache_limit" = "Limite du cache d'images";
+"storage.image_cache_limit.desc" = "L'espace maximal que Super X peut utiliser pour les logos de chaînes et les affiches. Les images les plus anciennes sont supprimées en premier.";
+"storage.total" = "Total";
+"catchup.ago_days_format" = "il y a %d jours";
+"catchup.ago_hours_format" = "il y a %d h";
+"catchup.ago_minutes_format" = "il y a %d min";
+"catchup.custom_start" = "Heure de début personnalisée";
+"catchup.quick_title" = "Reculer";
+"catchup.title" = "Rattrapage";
+"catchup.window_days_format" = "Derniers %d jours disponibles";
+"channels.preview.category" = "Catégorie";
+"channels.unavailable" = "Indisponible";
+"common.more_actions" = "Plus d'actions";
+"detail.loading_movie" = "Chargement des infos du film...";
+"detail.share" = "Partager";
+"meta.age_rating" = "Classification d'âge";
+"meta.original_title" = "Titre original";
+"series.mark_season_unwatched" = "Marquer la saison comme non vue";
+"series.mark_season_watched" = "Marquer la saison comme vue";
+"series.mark_series_unwatched" = "Marquer la série comme non vue";
+"series.mark_series_watched" = "Marquer la série comme vue";
+
+/* Build 94 */
+"player.next_episode.button" = "Épisode suivant";
+"player.glass.appearance_hint" = "Taille de police, couleur et fond";
+
+/* Build 95: Settings hub information architecture */
+"settings.hub.section_playlist_account" = "Playlist et compte";
+"settings.hub.section_playback" = "Lecture";
+"settings.hub.section_appearance" = "Apparence";
+"settings.hub.section_storage_data" = "Stockage et données";
+"settings.hub.section_notifications" = "Notifications";
+"settings.hub.section_privacy_security" = "Confidentialité et sécurité";
+"settings.hub.section_about" = "À propos";
+"pin.shared.desc" = "Ce code PIN unique protège les Réglages, le contrôle parental et le verrouillage de l'app. Il n'existe pas de code PIN d'app séparé.";
+"applock.enable.shared_desc" = "Exiger Face ID, le code de votre appareil ou votre code PIN à chaque ouverture de Super X ou retour dans l'app.";
+"applock.shared_pin_note" = "Le verrouillage de l'app utilise le même code PIN que ci-dessus — définissez-le, modifiez-le ou supprimez-le dans Code PIN parental.";
+"applock.legacy_pin_note" = "Un ancien code PIN d'app séparé est encore enregistré sur cet appareil. Supprimez-le — le code PIN ci-dessus est désormais le seul.";
+"settings.group.motion_sound" = "Mouvement et son";
+"record.error.input_open_failed" = "Échec de l’enregistrement : impossible d’ouvrir la source (%d).";
+"record.error.no_video" = "Échec de l’enregistrement : la chaîne n’a aucun flux vidéo.";
+"record.error.output_open_failed" = "Échec de l’enregistrement : impossible de créer le fichier d’enregistrement (%d).";
+"record.error.write_failed" = "Échec de l’enregistrement : impossible d’écrire l’enregistrement (%d).";
+"record.error.read_failed" = "Échec de l’enregistrement : impossible de lire la source (%d).";
+
+"detail.more_like_this_reason_genre" = "Même genre · %@";
+"detail.more_like_this_reason_person" = "Avec %@";
+"detail.downloaded_size_format" = "Téléchargé · %@";
+
+// Build 96 (Settings gaps-close: #4, #6, #8, #10, #12, #13, #15, #16, #17, #9)
+"common.yes" = "Oui";
+"notifications.expiry_window.title" = "Alerte d’expiration";
+"notifications.expiry_window.days_format" = "%d jours avant";
+"datasaver.active_now" = "Actif maintenant — vous êtes en connexion cellulaire, donc l’actualisation en arrière-plan et le préchauffage sont en pause.";
+"settings.playback.track_prefs.title" = "Choix de pistes mémorisés";
+"settings.playback.track_prefs.audio_format" = "Audio : %@";
+"settings.playback.track_prefs.subtitle_format" = "Sous-titres : %@";
+"settings.playback.track_prefs.subtitle_off" = "Sous-titres : Désactivés";
+"settings.playback.track_prefs.per_content" = "Certains titres ont leurs propres choix de pistes.";
+"settings.playback.track_prefs.clear" = "Effacer les choix de pistes";
+"downloads.sort.size" = "Taille";
+"downloads.auto_delete.title" = "Suppression automatique des vus";
+"downloads.auto_delete.days_format" = "Après %d jours";
+"settings.account.trial" = "Compte d’essai";
+"settings.account.created" = "Compte créé";
+"settings.icloud.sync_now" = "Synchroniser maintenant";
+"settings.backup.last_format" = "Dernière sauvegarde : %@";
+"settings.backup.never" = "Dernière sauvegarde : jamais";
+"settings.backup.excludes_downloads" = "Les sauvegardes incluent les playlists, les favoris, l’historique de visionnage et les réglages — les fichiers vidéo téléchargés ne sont pas inclus et peuvent être retéléchargés après une restauration.";
+"applock.relock.title" = "Exiger le déverrouillage";
+"applock.relock.immediately" = "Immédiatement";
+"favorites.remove_all" = "Supprimer tous les favoris";
+"favorites.remove_all.message_format" = "Cela supprime les %d favoris de cette playlist. Cette action est irréversible.";
+
+/* Build 96: sports gaps close */
+"player.aspect_center" = "1:1";
+"player.aspect_ratio_format" = "Rapport d’aspect : %@";
+"browse.decade_format" = "Années %@ (%@)";

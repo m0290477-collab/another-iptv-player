@@ -1,7 +1,7 @@
 import GRDB
 import SwiftUI
 
-/// “Kaldığın yerden” / geçmişten açılan dizi oynatıcısı; aynı dizi içinde önceki–sonraki bölüme geçer.
+/// The series player opened from "Where you left off" / history; moves to the prev/next episode within the same series.
 struct HistorySeriesPlayerShell: View {
     let playlist: Playlist
     private let initialHistory: DBWatchHistory
@@ -10,6 +10,12 @@ struct HistorySeriesPlayerShell: View {
     @State private var session: SeriesPlaybackSession
     @State private var neighborPrev: DBEpisode?
     @State private var neighborNext: DBEpisode?
+    /// Build 66 (W4, item 5b): a series-info fetch failure is no
+    /// longer swallowed — it surfaces in an alert with a Retry
+    /// action (the same errorMessage pattern Series Detail uses).
+    /// Playback of the current episode is unaffected; only the
+    /// episode-chain fetch failed.
+    @State private var episodeLoadError: String?
     @Environment(\.playerOverlayPresentationID) private var overlayPresentationID
     
     var onNavigateToDetail: ((String, String) -> Void)? = nil
@@ -35,6 +41,10 @@ struct HistorySeriesPlayerShell: View {
             seriesId: session.seriesId,
             resumeTimeMs: session.resumeTimeMs,
             containerExtension: session.containerExtension,
+            // Build 61 (B10, G2): playlist User-Agent to the engine load path.
+            userAgent: playlist.playbackUserAgent(channelUserAgent: nil),
+            // Build 61 (FA, F-2/G2): custom headers alongside the UA.
+            customHeaders: playlist.customHeaders,
             canGoToPreviousEpisode: neighborPrev != nil,
             canGoToNextEpisode: neighborNext != nil,
             onPreviousEpisode: { jumpTo(neighborPrev) },
@@ -43,6 +53,25 @@ struct HistorySeriesPlayerShell: View {
         )
         .task(id: session.streamId) {
             await refreshNeighbors()
+        }
+        // Build 66 (W4, item 5b): visible failure + Retry for the
+        // episode fetch (mirrors Series Detail's errorMessage flow).
+        .alert(L("common.error"), isPresented: Binding(
+            get: { episodeLoadError != nil },
+            set: { if !$0 { episodeLoadError = nil } }
+        )) {
+            Button(L("common.try_again")) {
+                episodeLoadError = nil
+                if let seriesIdStr = session.seriesId, let sid = Int(seriesIdStr) {
+                    Task {
+                        await loadEpisodesFromAPI(seriesId: sid)
+                        await refreshNeighbors()
+                    }
+                }
+            }
+            Button(L("common.ok"), role: .cancel) { episodeLoadError = nil }
+        } message: {
+            Text(episodeLoadError ?? "")
         }
         .onChange(of: overlayPresentationID) { _, _ in
             applyInitialSelectionIfNeeded()
@@ -59,11 +88,13 @@ struct HistorySeriesPlayerShell: View {
 
     private func refreshNeighbors() async {
         guard let seriesIdStr = session.seriesId, let seriesId = Int(seriesIdStr) else {
-            await MainActor.run { neighborPrev = nil; neighborNext = nil }
+            await MainActor.run {
+                neighborPrev = nil; neighborNext = nil
+            }
             return
         }
 
-        // Sync sonrası cascade silinmiş olabilir; seasonsLoaded = false ise API'dan çek
+        // It may have been cascade-deleted after sync; if seasonsLoaded = false, fetch it from the API
         let episodesMissing = (try? await AppDatabase.shared.read { db in
             try DBSeries
                 .filter(Column("seriesId") == seriesId && Column("playlistId") == playlist.id)
@@ -87,74 +118,58 @@ struct HistorySeriesPlayerShell: View {
             neighborPrev = ctx?.previous
             neighborNext = ctx?.next
         }
+        // Build 95 (W7): warm the autoplay-next episode's HTTP
+        // path while this episode plays (single, byte-capped,
+        // health-gated — see StreamPrefetcher).
+        if let next = ctx?.next {
+            let nextId = next.episodeId ?? next.id
+            if let url = PlaybackURLBuilder(playlist: playlist)
+                .seriesURL(streamId: nextId, containerExtension: next.containerExtension) {
+                StreamPrefetcher.shared.prefetchNextEpisode(
+                    .init(url: url,
+                          userAgent: playlist.playbackUserAgent(channelUserAgent: nil),
+                          customHeaders: playlist.customHeaders)
+                )
+            }
+        }
     }
 
     private func loadEpisodesFromAPI(seriesId: Int) async {
-        let client = XtreamAPIClient(playlist: playlist)
-        guard let info = try? await client.getSeriesInfo(seriesId: seriesId) else { return }
-
-        let episodesBySeason = info.episodesBySeasonNumber
-
-        try? await AppDatabase.shared.write { db in
-            for (seasonNum, apiSeason) in info.resolvedSeasons {
-                let seasonId = DBSeason.scopedId(playlistId: playlist.id, seriesId: seriesId, seasonNumber: seasonNum)
-                let eps = episodesBySeason[seasonNum] ?? []
-
-                let dbSeason = DBSeason(
-                    id: seasonId,
-                    seasonNumber: seasonNum,
-                    name: apiSeason?.name,
-                    overview: apiSeason?.overview,
-                    cover: apiSeason?.cover,
-                    airDate: apiSeason?.airDate,
-                    episodeCount: eps.isEmpty ? apiSeason?.episodeCount : eps.count,
-                    voteAverage: apiSeason?.voteAverage,
-                    seriesId: seriesId,
-                    playlistId: playlist.id
-                )
-                try dbSeason.save(db)
-
-                for ep in eps {
-                    let dbEp = DBEpisode(
-                        id: DBEpisode.scopedId(playlistId: playlist.id, panelEpisodeId: ep.id),
-                        episodeId: ep.id,
-                        episodeNum: ep.episodeNum,
-                        title: ep.title,
-                        containerExtension: ep.containerExtension,
-                        info: ep.info?.plot,
-                        cover: ep.info?.movieImage ?? ep.info?.cover,
-                        duration: ep.info?.duration,
-                        rating: ep.info?.rating,
-                        seasonId: seasonId
-                    )
-                    try dbEp.save(db)
-                }
-            }
-
-            // Bir dahaki açılışta tekrar çekilmesin
-            if var s = try DBSeries
-                .filter(Column("seriesId") == seriesId && Column("playlistId") == playlist.id)
-                .fetchOne(db) {
-                s.seasonsLoaded = true
-                try s.save(db)
-            }
+        // Build 92 (a04 F2): the fetch/save/ghost-cleanup pipeline
+        // is the ONE shared SeriesInfoLoader — this shell used to
+        // carry its own near-verbatim copy of it. The failure
+        // handling is unchanged (build 66, W4 item 5b): logged +
+        // surfaced in the alert with Retry (see `body`). One
+        // honest delta: a database WRITE failure now surfaces the
+        // same way instead of being swallowed by the old copy's
+        // `try?`.
+        do {
+            _ = try await SeriesInfoLoader.fetchAndSave(playlist: playlist, seriesId: seriesId)
+        } catch {
+            Log.error("HistorySeriesPlayerShell", "Series info fetch failed: \(error.localizedDescription)")
+            await MainActor.run { episodeLoadError = error.localizedDescription }
         }
     }
 
     private func jumpTo(_ episode: DBEpisode?) {
         guard let ep = episode else { return }
         let targetSid = ep.episodeId ?? ep.id
-        // Aynı bölüme (hızlı çift tap / bayat buton) atlamayı yut ve komşuları hemen
-        // sıfırla: refreshNeighbors ağ turu bitene dek eski bölümün komşuları
-        // butonlarda/Control Center'da geçerli kalıyordu.
+        // Swallow a jump to the same episode (fast double tap / stale button) and immediately reset the neighbors:
+        // until the refreshNeighbors network round finished, the old episode's neighbors
+        // stayed valid on the buttons/in Control Center.
         guard targetSid != session.streamId else { return }
         neighborPrev = nil
         neighborNext = nil
         Task {
             let sid = targetSid
-            // Bölüm indirilmişse local dosyadan oynat; yoksa remote URL kullan.
+            // If the episode is downloaded, play it from the local file; otherwise use the remote URL.
+            // Build 92 (a04 F2): the BOUNDED variant — this was the
+            // app's last unbounded local-file lookup (audit a04),
+            // able to stall an episode jump indefinitely; every
+            // other call site already passes the 1.5 s bound.
             let localURL = await DownloadManager.shared.localURL(
-                forId: DownloadManager.idFor(episode: playlist.id, episodeId: sid)
+                forId: DownloadManager.idFor(episode: playlist.id, episodeId: sid),
+                timeout: 1.5
             )
             let url: URL
             if let localURL {
@@ -201,7 +216,7 @@ private struct SeriesPlaybackSession: Equatable {
         streamId = history.streamId
         title = history.title
         subtitle = history.secondaryTitle
-        artworkURL = history.imageURL.flatMap { URL(string: $0) }
+        artworkURL = history.imageURL.flatMap { ArtworkURL.url(from: $0) }
         resumeTimeMs = history.lastTimeMs
         containerExtension = history.containerExtension
         seriesId = history.seriesId
@@ -211,13 +226,17 @@ private struct SeriesPlaybackSession: Equatable {
         self.url = url
         streamId = episode.episodeId ?? episode.id
         title = {
-            let num = episode.episodeNum.map { "\($0). " } ?? ""
+            // B95-errors: same guard EpisodeDetailRow applies —
+            // some panels bake the number into the title itself
+            // ("1. Pilot"), and prefixing unconditionally rendered
+            // the player title as "1. 1. Pilot".
             let raw = episode.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let t = raw.isEmpty ? L("detail.episode_fallback") : raw
-            return num + t
+            guard let n = episode.episodeNum, !t.hasPrefix("\(n).") else { return t }
+            return "\(n). " + t
         }()
         subtitle = seriesTitle
-        artworkURL = episode.cover.flatMap { URL(string: $0) }
+        artworkURL = episode.cover.flatMap { ArtworkURL.url(from: $0) }
         resumeTimeMs = resumeHistory?.lastTimeMs
         containerExtension = episode.containerExtension
         self.seriesId = seriesId

@@ -88,7 +88,7 @@ final class AirPlayCastPlayer: NSObject {
 
   /// Swaps the current item for a new URL. The AVPlayer (and with it the active
   /// AirPlay route) stays alive across loads.
-  func load(url: URL, startAt: TimeInterval?, autoPlay: Bool, preferredLegible: Bool = false) {
+  func load(url: URL, startAt: TimeInterval?, autoPlay: Bool, preferredLegible: Bool = false, userAgent: String? = nil, referrer: String? = nil, customHeaders: [String: String] = [:]) {
     if let item {
       NotificationCenter.default.removeObserver(
         self, name: .AVPlayerItemDidPlayToEndTime, object: item
@@ -97,7 +97,33 @@ final class AirPlayCastPlayer: NSObject {
     itemObservation = nil
     reportedError = false
     selectLegibleOnReady = preferredLegible
-    let newItem = AVPlayerItem(asset: AVURLAsset(url: url))
+    // Build 96 (headers, F2): a natively cast stream on a
+    // header-gated panel needs the same headers direct playback
+    // sends, under the direct path's precedence rules
+    // (tryFlushPendingLoad + KSPlayerEngine.makeOptions). Header
+    // names are user-typed and case-preserved, so the existence
+    // checks are case-insensitive — a case-sensitive guard could
+    // add a second "Referer" beside an existing "referer", and
+    // which one AVPlayer sends is undefined.
+    var headerFields = customHeaders
+    // Referer: a playlist-configured value (any case) wins over
+    // the per-channel referrer (the tryFlushPendingLoad rule).
+    if let referrer, !referrer.isEmpty,
+       !headerFields.keys.contains(where: { $0.lowercased() == "referer" }) {
+      headerFields["Referer"] = referrer
+    }
+    // User-Agent: the dedicated UA wins over a "User-Agent"
+    // line inside the custom dict (makeOptions applies the
+    // custom dict first, then the dedicated UA overwrites it).
+    // Drop any case-variant so exactly one UA is ever sent.
+    if let userAgent, !userAgent.isEmpty {
+      headerFields = headerFields.filter { $0.key.lowercased() != "user-agent" }
+      headerFields["User-Agent"] = userAgent
+    }
+    let asset = headerFields.isEmpty
+      ? AVURLAsset(url: url)
+      : AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headerFields])
+    let newItem = AVPlayerItem(asset: asset)
     item = newItem
     itemObservation = newItem.observe(\.status) { [weak self] observedItem, _ in
       DispatchQueue.main.async {

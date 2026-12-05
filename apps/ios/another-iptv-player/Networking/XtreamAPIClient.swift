@@ -18,17 +18,55 @@ enum XtreamError: LocalizedError {
     }
 }
 
-/// IPTV panel/playlist istekleri için sınırlı zaman aşımlı oturum. `URLSession.shared`
-/// 60 sn idle + 7 GÜN resource zaman aşımıyla geliyor — yanıt vermeyen bir panel,
-/// ekleme/yenileme akışını dakikalarca iptal edilemez şekilde asılı bırakıyordu.
-/// `nonisolated`: URLSession is Sendable; used from background contexts (EPG download).
+/// A session with bounded timeouts for IPTV panel/playlist requests. `URLSession.shared`
+/// comes with a 60s idle + 7-DAY resource timeout — an unresponsive panel
+/// used to leave the add/refresh flow hanging for minutes, uncancellable.
+/// `nonisolated`: URLSession is Sendable; used from background contexts.
 nonisolated enum PanelURLSession {
     static let shared: URLSession = {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 20
-        config.timeoutIntervalForResource = 300
+        // Build 66 (W4, item 8c): 300 → 90 — a hung panel must not
+        // hold a sync/refresh open for five minutes. This session is
+        // SHARED by XtreamAPIClient and M3UService, so the bound
+        // applies to both.
+        config.timeoutIntervalForResource = 90
+        // Build 95 (W9): connection reuse. The importers fire SIX
+        // panel endpoints concurrently at ONE host (XtreamImporter /
+        // PlaylistContentStore `async let` fan-out); an explicit
+        // per-host cap of 6 guarantees all six get a connection at
+        // once instead of queueing behind an undocumented platform
+        // default, and matches DownloadManager's background session
+        // (also 6) so the app presents ONE consistent pool size per
+        // host. `.default` configuration keeps HTTP keep-alive, so
+        // the six parallel fetches and any follow-up panel call in
+        // the same burst reuse warm TLS connections instead of
+        // re-paying handshakes.
+        config.httpMaximumConnectionsPerHost = 6
+        // Build 95 (W9): `waitsForConnectivity` deliberately stays
+        // OFF here. Instant connection failure is load-bearing on
+        // this session: `XtreamAPIClient.fetch` fails over to the
+        // playlist's backup URL on `.networkError`, and the add
+        // flow maps that failure to `.unreachable` promptly.
+        // Waiting for connectivity would suppress both for up to
+        // the 90 s resource bound. The bounded place that DOES opt
+        // in is the add-flow compatibility probe (see
+        // PlaylistValidationService), whose 8 s resource timeout
+        // caps the wait.
         return URLSession(configuration: config)
     }()
+
+    /// Build 95 (W9): per-request timeout for the SMALL panel
+    /// responses that sit on (or next to) the playback path —
+    /// `verify()` (account check) and the VOD/series info lookups.
+    /// `timeoutIntervalForRequest` bounds the idle gap between
+    /// bytes, which for a small JSON body is effectively
+    /// time-to-first-byte: a hung panel is now declared dead in
+    /// 10 s instead of 20 s (and a backup failover costs at most
+    /// one more 10 s, not another 20 s). The big catalog endpoints
+    /// (streams/categories) keep the session's 20 s — they move
+    /// megabytes and a slow-but-alive panel must not be cut off.
+    static let playbackAdjacentRequestTimeout: TimeInterval = 10
 }
 
 class XtreamAPIClient {
@@ -40,8 +78,8 @@ class XtreamAPIClient {
         self.urlSession = urlSession
     }
 
-    /// Log ve hata metinlerine gidecek URL'lerde kimlik bilgisini maskeler — panel URL'leri
-    /// username/password taşır ve bunlar alert ekran görüntüleriyle/loglarla sızabilir.
+    /// Masks credentials in URLs that will end up in logs and error texts — panel URLs
+    /// carry username/password and those can leak via alert screenshots/logs.
     private static func redacted(_ urlString: String) -> String {
         guard var comps = URLComponents(string: urlString) else { return "<invalid-url>" }
         comps.queryItems = comps.queryItems?.map { item in
@@ -53,9 +91,11 @@ class XtreamAPIClient {
         return comps.string ?? "<invalid-url>"
     }
     
-    // Auto-formatting the base URL
-    private func getBaseURLComponents() -> URLComponents {
-        var baseString = playlist.serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
+    // Auto-formatting the base URL. Build 61 (B10, Q18): an
+    // explicit base override is the playlist's backup server, used
+    // by the one failover retry in `fetch`.
+    private func getBaseURLComponents(baseOverride: String? = nil) -> URLComponents {
+        var baseString = (baseOverride ?? playlist.serverURL).trimmingCharacters(in: .whitespacesAndNewlines)
         
         if !baseString.lowercased().hasPrefix("http://") && !baseString.lowercased().hasPrefix("https://") {
             baseString = "http://\(baseString)"
@@ -76,14 +116,34 @@ class XtreamAPIClient {
         
         comps.queryItems = [
             URLQueryItem(name: "username", value: playlist.username.trimmingCharacters(in: .whitespacesAndNewlines)),
-            URLQueryItem(name: "password", value: playlist.password.trimmingCharacters(in: .whitespacesAndNewlines))
+            // Build 66 (W2, item 6): the working password resolves
+            // from the Keychain via the single resolver — the
+            // database column is legacy and blank.
+            URLQueryItem(name: "password", value: (CredentialStore.password(for: playlist) ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
         ]
         
         return comps
     }
     
-    private func fetch<T: Decodable>(action: String? = nil, queryItems: [URLQueryItem] = []) async throws -> T {
-        var comps = getBaseURLComponents()
+    private func fetch<T: Decodable>(action: String? = nil, queryItems: [URLQueryItem] = [], requestTimeout: TimeInterval? = nil) async throws -> T {
+        do {
+            return try await fetchOnce(action: action, queryItems: queryItems, baseOverride: nil, requestTimeout: requestTimeout)
+        } catch let error as XtreamError {
+            // Build 61 (B10, Q18): automatic failover — a
+            // CONNECTION failure against the primary retries the
+            // same request once against the playlist's backup
+            // server URL. Auth refusals and HTTP errors are NOT
+            // retried (the backup would answer identically).
+            // Silent-but-logged; surfaced in playlist settings via
+            // the backup-URL field's note.
+            guard case .networkError = error, let backup = playlist.trimmedBackupURL else { throw error }
+            Log.info("XtreamAPI", "Primary server unreachable — failing over to the playlist's backup URL")
+            return try await fetchOnce(action: action, queryItems: queryItems, baseOverride: backup, requestTimeout: requestTimeout)
+        }
+    }
+
+    private func fetchOnce<T: Decodable>(action: String? = nil, queryItems: [URLQueryItem] = [], baseOverride: String?, requestTimeout: TimeInterval? = nil) async throws -> T {
+        var comps = getBaseURLComponents(baseOverride: baseOverride)
         
         if let action = action {
             comps.queryItems?.append(URLQueryItem(name: "action", value: action))
@@ -93,32 +153,36 @@ class XtreamAPIClient {
             comps.queryItems?.append(contentsOf: queryItems)
         }
         
-        // '+' RFC 3986'da query'de geçerli olduğundan URLComponents kodlamaz, ama PHP
-        // tabanlı Xtream panelleri $_GET'te '+'yı boşluğa çevirir — 'ab+12' şifresi
-        // 'ab 12' olarak ulaşır ve giriş sessizce reddedilirdi.
+        // '+' is valid in a query per RFC 3986 so URLComponents does not encode it, but PHP-
+        // based Xtream panels turn '+' into a space in $_GET — an 'ab+12' password
+        // would arrive as 'ab 12' and sign-in would be silently rejected.
         comps.percentEncodedQuery = comps.percentEncodedQuery?
             .replacingOccurrences(of: "+", with: "%2B")
 
         guard let url = comps.url else {
-            // Kullanıcıya gösterilen hata metnine ham (kimlik bilgili) URL koyma.
+            // Do not put a raw (credential-bearing) URL in error text shown to the user.
             throw XtreamError.invalidURL(Self.redacted(comps.string ?? ""))
         }
 
 
         do {
-            let (data, response) = try await urlSession.data(from: url)
-
-            #if DEBUG
-            // Debug: Log series info for structure comparison
-            if url.absoluteString.contains("action=get_series_info") {
-                if let jsonString = String(data: data, encoding: .utf8) {
-                    print("--- [DEBUG] SERIES INFO RAW RESPONSE START ---")
-                    print("URL: \(Self.redacted(url.absoluteString))")
-                    print("JSON: \(jsonString)")
-                    print("--- [DEBUG] SERIES INFO RAW RESPONSE END ---")
-                }
+            // Build 61 (B10, G2): the playlist's custom headers +
+            // User-Agent ride on every panel request when set.
+            // Build 95 (W9): ONE request construction for every
+            // call (previously a bare `data(from:)` when no headers
+            // were set) so the per-request timeout below applies
+            // uniformly; behaviour is otherwise identical.
+            var request = URLRequest(url: url)
+            playlist.applyCustomHeaders(to: &request)
+            if let requestTimeout {
+                request.timeoutInterval = requestTimeout
             }
-            #endif
+            let (data, response) = try await urlSession.data(for: request)
+
+            // Round 16 (R7): the debug dump that printed the ENTIRE
+            // get_series_info JSON response on every fetch is
+            // removed — production logging must never carry full
+            // panel payloads.
 
             // Check HTTP status code
             if let httpResponse = response as? HTTPURLResponse, !(200...299).contains(httpResponse.statusCode) {
@@ -130,15 +194,8 @@ class XtreamAPIClient {
                 let decoder = JSONDecoder()
                 return try decoder.decode(T.self, from: data)
             } catch(let error) {
-                #if DEBUG
-                print("--- DECODING ERROR ---")
-                print("URL: \(Self.redacted(url.absoluteString))")
-                if let jsonString = String(data: data, encoding: .utf8) {
-                    print("RAW DATA: \(jsonString)")
-                }
-                print("ERROR: \(error)")
-                print("--- END ERROR ---")
-                #endif
+                // Round 16 (R7): the raw-payload decoding-error
+                // prints are removed with the series-info dump.
                 throw XtreamError.decodingError(error)
             }
         } catch let error as XtreamError {
@@ -151,8 +208,10 @@ class XtreamAPIClient {
     // MARK: - API Methods
     
     func verify() async throws -> XtreamAuthResponse {
-        // Just the base query items, no action for login/verify
-        let response: XtreamAuthResponse = try await fetch()
+        // Just the base query items, no action for login/verify.
+        // Build 95 (W9): playback-adjacent timeout — see
+        // PanelURLSession.playbackAdjacentRequestTimeout.
+        let response: XtreamAuthResponse = try await fetch(requestTimeout: PanelURLSession.playbackAdjacentRequestTimeout)
         
         // Check if userInfo is nil, that usually means unauthorized in Xtream
         if response.userInfo == nil || response.userInfo?.auth == 0 {
@@ -207,32 +266,21 @@ class XtreamAPIClient {
     func getSeriesInfo(seriesId: Int) async throws -> XtreamSeriesInfoResponse {
         var queryItems: [URLQueryItem] = []
         queryItems.append(URLQueryItem(name: "series_id", value: String(seriesId)))
-        return try await fetch(action: "get_series_info", queryItems: queryItems)
+        // Build 95 (W9): this call GATES series playback — the
+        // episode list must land before an episode can be picked
+        // (SeriesInfoLoader.fetchAndSave) — so it gets the tight
+        // playback-adjacent timeout.
+        return try await fetch(action: "get_series_info", queryItems: queryItems, requestTimeout: PanelURLSession.playbackAdjacentRequestTimeout)
     }
 
     func getVODInfo(vodId: Int) async throws -> XtreamVODInfoResponse {
         var queryItems: [URLQueryItem] = []
         queryItems.append(URLQueryItem(name: "vod_id", value: String(vodId)))
-        return try await fetch(action: "get_vod_info", queryItems: queryItems)
-    }
-
-    // MARK: - EPG
-
-    /// Short now/next EPG for one channel — used as the player overlay fallback
-    /// when the XMLTV guide is missing/broken. Never call this per shelf card.
-    func getShortEPG(streamId: Int, limit: Int = EPGConstants.shortEPGLimit) async throws -> XtreamEPGListingsResponse {
-        let queryItems = [
-            URLQueryItem(name: "stream_id", value: String(streamId)),
-            URLQueryItem(name: "limit", value: String(limit))
-        ]
-        return try await fetch(action: "get_short_epg", queryItems: queryItems)
-    }
-
-    /// Full per-channel EPG table (past + future, includes archive flags) — used
-    /// for the channel detail list and catch-up when XMLTV lacks past programmes.
-    func getSimpleDataTable(streamId: Int) async throws -> XtreamEPGListingsResponse {
-        let queryItems = [URLQueryItem(name: "stream_id", value: String(streamId))]
-        return try await fetch(action: "get_simple_data_table", queryItems: queryItems)
+        // Build 95 (W9): detail enrichment — not awaited by the
+        // play action itself, but it competes for the same host
+        // connections while the user is deciding to press Play, so
+        // it gets the tight timeout too.
+        return try await fetch(action: "get_vod_info", queryItems: queryItems, requestTimeout: PanelURLSession.playbackAdjacentRequestTimeout)
     }
 
 }
